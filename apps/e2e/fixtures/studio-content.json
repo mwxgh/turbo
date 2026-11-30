@@ -44,6 +44,22 @@
             "content": "## Observer\n"
           }
         ]
+      },
+      {
+        "slug": "react",
+        "category": "FRAMEWORK",
+        "title": "React",
+        "summary": "Dữ liệu test e2e: framework viết bằng JavaScript",
+        "languages": ["javascript"],
+        "lessons": [
+          {
+            "slug": "component-dau-tien",
+            "title": "Component đầu tiên",
+            "summary": "Dữ liệu test e2e",
+            "minutes": 5,
+            "content": "## Component\n\n```jsx\nfunction Hello() {\n  return <p>Xin chào</p>\n}\n```\n"
+          }
+        ]
       }
     ],
     "roadmaps": [
@@ -51,7 +67,12 @@
         "slug": "frontend",
         "title": "Frontend",
         "summary": "e2e roadmap",
-        "steps": [{ "title": "JavaScript", "track": "javascript" }]
+        "steps": [
+          {
+            "title": "JavaScript",
+            "track": "javascript"
+          }
+        ]
       }
     ]
   }
