@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 
-import { StudioLevel, StudioStatus } from '@repo/db'
+import { type Prisma, StudioLevel, StudioStatus } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
 import {
   addDaysToKey,
@@ -57,9 +57,20 @@ export class LearnService {
   }
 
   /** Every published track with its lesson count and how many the learner finished. */
-  async tracks(userId: string) {
+  tracks(userId: string) {
+    return this.summaries(userId)
+  }
+
+  /**
+   * Published tracks (of `where`) as cards: lesson and done counts, per level too, and a
+   * framework's published languages, main one first.
+   */
+  private async summaries(
+    userId: string,
+    where: Prisma.StudioTrackWhereInput = {},
+  ) {
     const tracks = await this.prisma.studioTrack.findMany({
-      where: published,
+      where: { ...where, ...published },
       orderBy: [{ category: 'asc' }, { order: 'asc' }, { title: 'asc' }],
       select: {
         id: true,
@@ -68,14 +79,20 @@ export class LearnService {
         title: true,
         summary: true,
         lessons: { where: published, select: { id: true, level: true } },
+        languages: {
+          where: { language: published },
+          orderBy: { order: 'asc' },
+          select: { language: { select: { slug: true, title: true } } },
+        },
       },
     })
     const done = await this.doneIds(
       userId,
       tracks.flatMap((track) => track.lessons.map((lesson) => lesson.id)),
     )
-    return tracks.map(({ lessons, ...track }) => ({
+    return tracks.map(({ lessons, languages, ...track }) => ({
       ...track,
+      languages: languages.map((link) => link.language),
       lessons: lessons.length,
       done: lessons.filter((lesson) => done.has(lesson.id)).length,
       /** Lesson and done counts per level present in the track, easiest first */
@@ -94,6 +111,10 @@ export class LearnService {
     }))
   }
 
+  /**
+   * One track with its lessons and the learner's progress. `languages`: a framework's languages
+   * (main one first); `frameworks`: the frameworks written in a language. Both as track cards.
+   */
   async track(userId: string, slug: string) {
     const track = await this.prisma.studioTrack.findFirst({
       where: { slug, ...published },
@@ -115,15 +136,32 @@ export class LearnService {
             level: true,
           },
         },
+        languages: { orderBy: { order: 'asc' }, select: { languageId: true } },
       },
     })
     if (!track) throw new NotFoundException('Track not found')
-    const progress = await this.prisma.studioProgress.findMany({
-      where: { userId, lessonId: { in: track.lessons.map((l) => l.id) } },
-    })
+    const { languages: links, ...detail } = track
+    const [progress, related] = await Promise.all([
+      this.prisma.studioProgress.findMany({
+        where: { userId, lessonId: { in: track.lessons.map((l) => l.id) } },
+      }),
+      this.summaries(userId, {
+        OR: [
+          { frameworks: { some: { frameworkId: track.id } } },
+          { languages: { some: { languageId: track.id } } },
+        ],
+      }),
+    ])
+    const languageIds = links.map((link) => link.languageId)
     const byLesson = new Map(progress.map((row) => [row.lessonId, row]))
     return {
-      ...track,
+      ...detail,
+      languages: related
+        .filter((t) => languageIds.includes(t.id))
+        .sort((a, b) => languageIds.indexOf(a.id) - languageIds.indexOf(b.id)),
+      frameworks: related.filter((t) =>
+        t.languages.some((language) => language.slug === track.slug),
+      ),
       lessons: track.lessons.map((lesson) => {
         const row = byLesson.get(lesson.id)
         return {

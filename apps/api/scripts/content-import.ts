@@ -7,7 +7,8 @@
  *   DATABASE_URL=… pnpm --filter api content:import <file.json> --remote   # stg / prod
  *
  * File: `{ "studio": { "tracks": [...], "roadmaps": [...] }, "lingo": { "exam", "items",
- * "decks", "tests" } }` (StudioContentDto, lingoContentSchema). Every row is validated before
+ * "decks", "tests" } }` (StudioContentDto, lingoContentSchema). A FRAMEWORK track names its
+ * LANGUAGE tracks by slug: `"languages": ["typescript", "javascript"]`. Every row is validated before
  * anything is written. Safe to run twice: rows are matched by slug / content hash / title / term.
  * Lingo rows are owned by the first admin user.
  */

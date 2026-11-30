@@ -202,4 +202,94 @@ describe('Studio learn (e2e)', () => {
       }),
     ).rejects.toThrow('unknown tracks: nope-x')
   })
+
+  it('links frameworks to their languages both ways', async () => {
+    const service = app.get(AdminLearnService)
+    const id = randomUUID().slice(0, 8)
+    const [ts, js, next] = [`ts-${id}`, `js-${id}`, `next-${id}`]
+    const lessons = [{ slug: 'one', title: 'One', content: '## One' }]
+    const language = (slug: string) => ({
+      slug,
+      category: StudioCategory.LANGUAGE,
+      title: slug,
+      lessons,
+    })
+    // The framework comes first: its languages are linked once the whole file is stored
+    await service.importContent({
+      tracks: [
+        {
+          slug: next,
+          category: StudioCategory.FRAMEWORK,
+          title: 'Next.js',
+          languages: [ts, js],
+          lessons,
+        },
+        language(js),
+        language(ts),
+      ],
+    })
+
+    const framework = await http()
+      .get(`/api/studio/tracks/${next}`)
+      .set('authorization', learner)
+      .expect(200)
+    expect(
+      (framework.body as { languages: { slug: string }[] }).languages.map(
+        (t) => t.slug,
+      ),
+    ).toEqual([ts, js])
+    const typescript = await http()
+      .get(`/api/studio/tracks/${ts}`)
+      .set('authorization', learner)
+      .expect(200)
+    expect(typescript.body).toMatchObject({
+      languages: [],
+      frameworks: [{ slug: next, languages: [{ slug: ts }, { slug: js }] }],
+    })
+
+    // Admin: replace the list by id, then refuse a non-language
+    const stored = await prisma.studioTrack.findMany({
+      where: { slug: { in: [next, js] } },
+      select: { id: true, slug: true },
+    })
+    const idOf = (slug: string) => stored.find((t) => t.slug === slug)!.id
+    await http()
+      .put(`/api/studio/admin/tracks/${idOf(next)}`)
+      .set('authorization', admin)
+      .send({
+        slug: next,
+        category: 'FRAMEWORK',
+        title: 'Next.js',
+        languageIds: [idOf(js)],
+      })
+      .expect(200)
+    const edited = await http()
+      .get(`/api/studio/admin/tracks/${idOf(next)}`)
+      .set('authorization', admin)
+      .expect(200)
+    expect(edited.body).toMatchObject({ languages: [{ slug: js }] })
+    await http()
+      .put(`/api/studio/admin/tracks/${idOf(next)}`)
+      .set('authorization', admin)
+      .send({
+        slug: next,
+        category: 'FRAMEWORK',
+        title: 'Next.js',
+        languageIds: [idOf(next)],
+      })
+      .expect(400)
+
+    await expect(
+      service.importContent({
+        tracks: [
+          {
+            slug: next,
+            category: StudioCategory.FRAMEWORK,
+            title: 'Next.js',
+            languages: ['nope-lang'],
+          },
+        ],
+      }),
+    ).rejects.toThrow('unknown languages: nope-lang')
+  })
 })

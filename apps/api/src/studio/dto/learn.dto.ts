@@ -42,6 +42,11 @@ export class TrackDto {
 
   @EnumField(StudioStatus, { optional: true })
   status?: StudioStatus
+
+  /** FRAMEWORK track only: ids of the LANGUAGE tracks it is written in, main one first; replaces
+   * the stored list when sent */
+  @UuidField({ each: true, maxItems: 10, optional: true })
+  languageIds?: string[]
 }
 
 export class QuizQuestionDto {
@@ -131,7 +136,18 @@ export class RoadmapDto {
 }
 
 /** A track of a content file (`scripts/content-import.ts`), with its lessons. */
-export class TrackImportDto extends TrackDto {
+export class TrackImportDto extends OmitType(TrackDto, ['languageIds']) {
+  /** FRAMEWORK track only: slugs of its LANGUAGE tracks (in this file or already stored), main
+   * one first; replaces the stored list when sent */
+  @StringField({
+    maxLength: 80,
+    pattern: SLUG,
+    each: true,
+    maxItems: 10,
+    optional: true,
+  })
+  languages?: string[]
+
   @ClassField(() => LessonDto, { each: true, maxItems: 200, optional: true })
   lessons?: LessonDto[]
 }

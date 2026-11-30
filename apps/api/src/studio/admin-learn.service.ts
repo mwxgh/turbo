@@ -1,6 +1,11 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
 
-import { type Prisma, StudioStatus, toPrismaListArgs } from '@repo/db'
+import {
+  type Prisma,
+  StudioCategory,
+  StudioStatus,
+  toPrismaListArgs,
+} from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
 import { type ListQuery, paginated } from '@repo/utils'
 
@@ -21,6 +26,43 @@ const questionRows = (questions: QuizQuestionDto[]) =>
       )
     return { ...question, order }
   })
+
+/**
+ * Keeps the framework ↔ language links of a saved track consistent with its category, then (when
+ * `languageIds` is given) replaces its languages. Only a FRAMEWORK track has languages and only
+ * LANGUAGE tracks can be one.
+ */
+async function syncLanguages(
+  tx: Prisma.TransactionClient,
+  track: { id: string; category: StudioCategory },
+  languageIds?: string[],
+) {
+  if (track.category !== StudioCategory.LANGUAGE)
+    await tx.studioTrackLanguage.deleteMany({ where: { languageId: track.id } })
+  if (track.category !== StudioCategory.FRAMEWORK) {
+    if (languageIds?.length)
+      throw new BadRequestException('Only a FRAMEWORK track has languages')
+    await tx.studioTrackLanguage.deleteMany({
+      where: { frameworkId: track.id },
+    })
+    return
+  }
+  if (!languageIds) return
+  const ids = [...new Set(languageIds)]
+  const found = await tx.studioTrack.count({
+    where: { id: { in: ids }, category: StudioCategory.LANGUAGE },
+  })
+  if (found !== ids.length)
+    throw new BadRequestException('Languages must be LANGUAGE tracks')
+  await tx.studioTrackLanguage.deleteMany({ where: { frameworkId: track.id } })
+  await tx.studioTrackLanguage.createMany({
+    data: ids.map((languageId, order) => ({
+      frameworkId: track.id,
+      languageId,
+      order,
+    })),
+  })
+}
 
 /** Admin side of Studio: write tracks, lessons (with their quiz) and roadmaps, drafts included. */
 @Injectable()
@@ -43,35 +85,51 @@ export class AdminLearnService {
     return paginated(items, total, query)
   }
 
-  /** Throws P2025 (→ 404) when missing. */
-  track(id: string) {
-    return this.prisma.studioTrack.findUniqueOrThrow({
-      where: { id },
-      include: {
-        lessons: {
-          orderBy: [{ level: 'asc' }, { order: 'asc' }, { title: 'asc' }],
-          select: {
-            id: true,
-            slug: true,
-            title: true,
-            status: true,
-            level: true,
-            order: true,
-            minutes: true,
-            updatedAt: true,
-            _count: { select: { questions: true } },
+  /** Throws P2025 (→ 404) when missing. `languages`: a framework's languages, main one first. */
+  async track(id: string) {
+    const { languages, ...track } =
+      await this.prisma.studioTrack.findUniqueOrThrow({
+        where: { id },
+        include: {
+          languages: {
+            orderBy: { order: 'asc' },
+            select: {
+              language: { select: { id: true, slug: true, title: true } },
+            },
+          },
+          lessons: {
+            orderBy: [{ level: 'asc' }, { order: 'asc' }, { title: 'asc' }],
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              status: true,
+              level: true,
+              order: true,
+              minutes: true,
+              updatedAt: true,
+              _count: { select: { questions: true } },
+            },
           },
         },
-      },
+      })
+    return { ...track, languages: languages.map((link) => link.language) }
+  }
+
+  createTrack({ languageIds, ...data }: TrackDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const track = await tx.studioTrack.create({ data })
+      await syncLanguages(tx, track, languageIds)
+      return track
     })
   }
 
-  createTrack(data: TrackDto) {
-    return this.prisma.studioTrack.create({ data })
-  }
-
-  updateTrack(id: string, data: TrackDto) {
-    return this.prisma.studioTrack.update({ where: { id }, data })
+  updateTrack(id: string, { languageIds, ...data }: TrackDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const track = await tx.studioTrack.update({ where: { id }, data })
+      await syncLanguages(tx, track, languageIds)
+      return track
+    })
   }
 
   async removeTrack(id: string) {
@@ -177,12 +235,17 @@ export class AdminLearnService {
    * (stored ones not in the file are kept), a lesson's quiz and a roadmap's steps replaced.
    * Defaults: lessons and roadmaps PUBLISHED, a track PUBLISHED once it has a published lesson
    * (an outline step stays DRAFT). An omitted `order` keeps the stored one; new rows go last.
+   * A framework's `languages` (slugs) are linked once every track of the file is stored.
    */
   async importContent({ tracks = [], roadmaps = [] }: StudioContentDto) {
     const result = { tracks: 0, lessons: 0, roadmaps: 0 }
     await this.prisma.$transaction(
       async (tx) => {
-        for (const { lessons = [], ...track } of tracks) {
+        const saved: {
+          track: { id: string; category: StudioCategory }
+          languages?: string[]
+        }[] = []
+        for (const { lessons = [], languages, ...track } of tracks) {
           const { id } = await tx.studioTrack.upsert({
             where: { slug: track.slug },
             create: {
@@ -232,9 +295,36 @@ export class AdminLearnService {
               },
             })
           }
+          saved.push({ track: { id, category: track.category }, languages })
           result.tracks++
           result.lessons += lessons.length
         }
+
+        const languageSlugs = saved.flatMap((s) => s.languages ?? [])
+        const languageIdOf = new Map(
+          (
+            await tx.studioTrack.findMany({
+              where: {
+                slug: { in: languageSlugs },
+                category: StudioCategory.LANGUAGE,
+              },
+              select: { id: true, slug: true },
+            })
+          ).map((t) => [t.slug, t.id]),
+        )
+        const unknown = [
+          ...new Set(languageSlugs.filter((s) => !languageIdOf.has(s))),
+        ]
+        if (unknown.length)
+          throw new BadRequestException(
+            `Tracks point at unknown languages: ${unknown.join(', ')}`,
+          )
+        for (const { track, languages } of saved)
+          await syncLanguages(
+            tx,
+            track,
+            languages?.map((slug) => languageIdOf.get(slug)!),
+          )
 
         const slugs = roadmaps.flatMap((r) =>
           (r.steps ?? []).flatMap((s) => s.track ?? []),
