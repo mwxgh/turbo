@@ -56,8 +56,14 @@ describe('LearnService', () => {
           { id: 'b', level: 'ADVANCED' },
           { id: 'c', level: 'BASIC' },
         ],
+        languages: [],
       },
-      { id: 't2', slug: 'go', lessons: [] },
+      {
+        id: 't2',
+        slug: 'next',
+        lessons: [],
+        languages: [{ language: { slug: 'ts', title: 'TypeScript' } }],
+      },
     ])
     prisma.studioProgress.findMany.mockResolvedValue([{ lessonId: 'b' }])
 
@@ -65,6 +71,7 @@ describe('LearnService', () => {
       {
         id: 't1',
         slug: 'ts',
+        languages: [],
         lessons: 3,
         done: 1,
         // Easiest first, only the levels the track has
@@ -73,7 +80,14 @@ describe('LearnService', () => {
           { level: 'ADVANCED', lessons: 1, done: 1 },
         ],
       },
-      { id: 't2', slug: 'go', lessons: 0, done: 0, levels: [] },
+      {
+        id: 't2',
+        slug: 'next',
+        languages: [{ slug: 'ts', title: 'TypeScript' }],
+        lessons: 0,
+        done: 0,
+        levels: [],
+      },
     ])
     expect(prisma.studioProgress.findMany).toHaveBeenCalledWith({
       where: {
@@ -83,6 +97,60 @@ describe('LearnService', () => {
       },
       select: { lessonId: true },
     })
+  })
+
+  it('gives a track its languages in link order and the frameworks written in it', async () => {
+    const card = (id: string, slug: string, languages: string[] = []) => ({
+      id,
+      slug,
+      lessons: [],
+      languages: languages.map((l) => ({ language: { slug: l, title: l } })),
+    })
+    prisma.studioTrack.findFirst.mockResolvedValue({
+      id: 'next',
+      slug: 'nextjs',
+      lessons: [],
+      languages: [{ languageId: 'ts' }, { languageId: 'js' }],
+    })
+    prisma.studioProgress.findMany.mockResolvedValue([])
+    // Category order (js before ts): the link order wins
+    prisma.studioTrack.findMany.mockResolvedValue([
+      card('js', 'javascript'),
+      card('ts', 'typescript'),
+    ])
+
+    const track = await service.track(USER, 'nextjs')
+    expect(track.languages.map((t) => t.slug)).toEqual([
+      'typescript',
+      'javascript',
+    ])
+    expect(track.frameworks).toEqual([])
+    expect(track).not.toHaveProperty('languages.0.languageId')
+    expect(prisma.studioTrack.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [
+            { frameworks: { some: { frameworkId: 'next' } } },
+            { languages: { some: { languageId: 'next' } } },
+          ],
+          status: 'PUBLISHED',
+        },
+      }),
+    )
+
+    prisma.studioTrack.findFirst.mockResolvedValue({
+      id: 'ts',
+      slug: 'typescript',
+      lessons: [],
+      languages: [],
+    })
+    prisma.studioTrack.findMany.mockResolvedValue([
+      card('nest', 'nestjs', ['typescript']),
+      card('next', 'nextjs', ['typescript', 'javascript']),
+    ])
+    const language = await service.track(USER, 'typescript')
+    expect(language.languages).toEqual([])
+    expect(language.frameworks.map((t) => t.slug)).toEqual(['nestjs', 'nextjs'])
   })
 
   it('links the previous and next lesson, and 404s an unknown one', async () => {
@@ -310,9 +378,22 @@ describe('LearnService', () => {
           slug: 'ts',
           title: 'TypeScript',
           lessons: [{ id: 'a' }, { id: 'b' }],
+          languages: [],
         },
-        { id: 't2', slug: 'go', title: 'Go', lessons: [{ id: 'c' }] },
-        { id: 't3', slug: 'empty', title: 'Trống', lessons: [] },
+        {
+          id: 't2',
+          slug: 'go',
+          title: 'Go',
+          lessons: [{ id: 'c' }],
+          languages: [],
+        },
+        {
+          id: 't3',
+          slug: 'empty',
+          title: 'Trống',
+          lessons: [],
+          languages: [],
+        },
       ])
       prisma.studioRoadmap.findMany.mockResolvedValue([
         {

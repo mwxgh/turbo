@@ -572,11 +572,29 @@ model StudioTrack {
   createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  lessons StudioLesson[]
-  steps   StudioRoadmapStep[]
+  lessons    StudioLesson[]
+  steps      StudioRoadmapStep[]
+  /// FRAMEWORK track: the LANGUAGE tracks it is written in
+  languages  StudioTrackLanguage[] @relation("StudioFrameworkLanguages")
+  /// LANGUAGE track: the FRAMEWORK tracks written in it
+  frameworks StudioTrackLanguage[] @relation("StudioLanguageFrameworks")
 
   @@index([category, status, order])
   @@map("studio_tracks")
+}
+
+/// A framework track written in a language track (Next.js → TypeScript, JavaScript)
+model StudioTrackLanguage {
+  frameworkId String      @map("framework_id") @db.Uuid
+  framework   StudioTrack @relation("StudioFrameworkLanguages", fields: [frameworkId], references: [id], onDelete: Cascade)
+  languageId  String      @map("language_id") @db.Uuid
+  language    StudioTrack @relation("StudioLanguageFrameworks", fields: [languageId], references: [id], onDelete: Cascade)
+  /// Position among the framework's languages, main language first
+  order       Int         @default(0)
+
+  @@id([frameworkId, languageId])
+  @@index([languageId])
+  @@map("studio_track_languages")
 }
 
 /// One lesson of a track: Markdown with code blocks, then a short quiz

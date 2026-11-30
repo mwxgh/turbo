@@ -52,12 +52,20 @@ export type FileTree = Record<string, string>
 
 // ─── Learning (apps/api/src/studio/learn.*) ───────────────────────────────────────────────────
 
+/** A track named by another one (a framework's language). */
+export interface TrackLink {
+  slug: string
+  title: string
+}
+
 export interface TrackSummary {
   id: string
   slug: string
   category: StudioCategory
   title: string
   summary: string
+  /** FRAMEWORK: the languages it is written in, main one first; empty otherwise */
+  languages: TrackLink[]
   lessons: number
   done: number
   /** Counts per level present in the track, easiest first */
@@ -78,9 +86,13 @@ export interface TrackLesson {
 
 export interface TrackDetail extends Omit<
   TrackSummary,
-  'lessons' | 'done' | 'levels'
+  'lessons' | 'done' | 'levels' | 'languages'
 > {
   lessons: TrackLesson[]
+  /** FRAMEWORK: its languages to know first, main one first */
+  languages: TrackSummary[]
+  /** LANGUAGE: the frameworks written in it */
+  frameworks: TrackSummary[]
 }
 
 export interface LessonLink {

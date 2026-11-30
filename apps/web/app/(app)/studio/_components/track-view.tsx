@@ -17,6 +17,7 @@ import {
   LEVEL_STYLE,
   LevelBadge,
   PageHeading,
+  RelatedTracks,
 } from './learn-ui'
 
 /** A track: its lessons in a section per level (easiest first), numbered straight through. */
@@ -57,6 +58,13 @@ export function TrackView({ slug }: { slug: string }) {
           </Link>
         )}
       </div>
+
+      <RelatedTracks
+        id="track-languages"
+        title="Cần biết trước"
+        description={`${track.title} viết bằng các ngôn ngữ này. Nắm phần cơ bản của chúng trước sẽ dễ học hơn.`}
+        tracks={track.languages}
+      />
 
       {track.lessons.length ? (
         <div className="flex flex-col gap-6">
@@ -106,6 +114,13 @@ export function TrackView({ slug }: { slug: string }) {
       ) : (
         <Empty>Chủ đề này chưa có bài.</Empty>
       )}
+
+      <RelatedTracks
+        id="track-frameworks"
+        title={`Framework dùng ${track.title}`}
+        description="Học xong ngôn ngữ, dùng nó để xây ứng dụng thật."
+        tracks={track.frameworks}
+      />
     </>
   )
 }

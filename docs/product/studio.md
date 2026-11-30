@@ -34,6 +34,7 @@ Menu là sidebar bên trái (nhóm Học / Chủ đề / Công cụ): thu gọn 
 ```
 Roadmap (Frontend)  → Step (thứ tự, mô tả) → Track? (một chủ đề)
 Track (TypeScript, nhóm LANGUAGE) → Lesson (Markdown, thời lượng, cấp độ) → QuizQuestion (một đáp án đúng)
+Track (Next.js, nhóm FRAMEWORK) ↔ Track (TypeScript, JavaScript: nhóm LANGUAGE), nhiều-nhiều, có thứ tự
 Progress (người học × bài): đã xong lúc nào, điểm quiz cao nhất
 ```
 
@@ -42,6 +43,18 @@ Progress (người học × bài): đã xong lúc nào, điểm quiz cao nhất
 - Một bài tính là xong khi người học bấm "Đã học xong" hoặc làm quiz đúng từ 70% trở lên.
 - Tiến độ của chủ đề hoặc lộ trình = số bài đã xong / số bài đã xuất bản trong đó.
 - Đáp án và giải thích chỉ gửi về sau khi người học nộp quiz.
+
+### Framework và ngôn ngữ
+
+Một chủ đề nhóm Framework gắn với một hoặc nhiều chủ đề nhóm Ngôn ngữ mà nó dùng, ngôn ngữ chính đứng đầu (Next.js → TypeScript, JavaScript). Một ngôn ngữ có thể có nhiều framework. Chỉ chủ đề Framework mới có ngôn ngữ, và chỉ chủ đề Ngôn ngữ mới được gắn vào.
+
+| Trang                | Hiện                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------- |
+| `/studio/frameworks` | Thẻ framework có nhãn ngôn ngữ. Lọc theo ngôn ngữ (`?language=<slug>`), kèm link sang ngôn ngữ đó |
+| Chủ đề framework     | Mục "Cần biết trước": thẻ các ngôn ngữ của nó (kèm tiến độ), đặt trước danh sách bài              |
+| Chủ đề ngôn ngữ      | Mục "Framework dùng …": thẻ các framework viết bằng ngôn ngữ đó, đặt sau danh sách bài            |
+
+Chỉ hiện chủ đề đã `PUBLISHED`. Bộ lọc chỉ liệt kê ngôn ngữ có ít nhất một framework.
 
 ## 3. Khu vườn thành tích (Tổng quan)
 
@@ -68,6 +81,7 @@ Trang một lộ trình vẽ theo kiểu roadmap.sh: các bước nằm trên m�
 - Lộ trình (Frontend, Backend, Full Stack, DevOps, Khoa học máy tính) tham khảo cách chia bước phổ biến của [roadmap.sh](https://roadmap.sh). License của roadmap.sh không cho dùng lại nội dung, nên chỉ lấy thứ tự chủ đề, mọi chữ đều tự viết.
 - Chủ đề chưa có bài được nạp ở trạng thái `DRAFT`: bước lộ trình vẫn hiện nhưng chưa có link, cho tới khi soạn bài và xuất bản.
 - Nội dung chỉ nằm trong DB (ADR 0032): file JSON ngoài repo → audit → `pnpm --filter api content:import <file>` vào DB local, rồi prod. Chạy lại cập nhật theo slug.
+- Chủ đề framework trong file nội dung ghi `"languages": ["typescript", "javascript"]` (slug, ngôn ngữ chính đầu tiên); ngôn ngữ có thể nằm trong cùng file hoặc đã có trong DB. Có trường này thì thay cả danh sách cũ, bỏ trường này thì giữ nguyên. API Quản lý dùng `languageIds` (id).
 - Sửa, thêm bài: dùng trang Quản lý ([ADR 0029](../decisions/0029-noi-dung-studio-trong-db.md)).
 
 ## 6. Phạm vi

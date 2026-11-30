@@ -54,6 +54,28 @@ test.describe('Studio', () => {
     ).toBeVisible()
   })
 
+  test('links frameworks and their languages both ways', async ({ page }) => {
+    await page.goto('/studio/frameworks')
+    const filter = page.getByRole('group', { name: 'Lọc theo ngôn ngữ' })
+    await filter.getByRole('button', { name: 'JavaScript' }).click()
+    await expect(page).toHaveURL(/\/studio\/frameworks\?language=javascript$/)
+    await expect(
+      filter.getByRole('button', { name: 'JavaScript' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+
+    await page.getByRole('link', { name: /^React/ }).click()
+    const before = page.getByRole('region', { name: 'Cần biết trước' })
+    await before.getByRole('link', { name: /^JavaScript/ }).click()
+    await expect(
+      page.getByRole('heading', { name: 'JavaScript', level: 1 }),
+    ).toBeVisible()
+    await expect(
+      page
+        .getByRole('region', { name: 'Framework dùng JavaScript' })
+        .getByRole('link', { name: /^React/ }),
+    ).toBeVisible()
+  })
+
   test('sends old generator links to the new page', async ({ page }) => {
     await page.goto('/studio?name=shop')
     await expect(page).toHaveURL(/\/studio\/generator\?name=shop$/)
