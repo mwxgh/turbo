@@ -36,6 +36,8 @@ describe('TrackView', () => {
         lesson('b2', 'BASIC'),
         lesson('a1', 'ADVANCED'),
       ],
+      languages: [],
+      frameworks: [],
     } satisfies TrackDetail)
     renderWithQuery(<TrackView slug="go" />, queryClient)
 
@@ -51,5 +53,46 @@ describe('TrackView', () => {
     expect(
       screen.getByRole('link', { name: /Học tiếp: Bài b2/ }),
     ).toBeInTheDocument()
+  })
+
+  it("shows a framework's languages first and a language's frameworks last", () => {
+    const card = (slug: string): TrackDetail['languages'][number] => ({
+      id: slug,
+      slug,
+      category: 'LANGUAGE',
+      title: slug,
+      summary: '',
+      languages: [],
+      lessons: 4,
+      done: 1,
+      levels: [{ level: 'BASIC', lessons: 4, done: 1 }],
+    })
+    const queryClient = createTestQueryClient()
+    queryClient.setQueryData(trackQueryOptions('nextjs').queryKey, {
+      id: 'nextjs',
+      slug: 'nextjs',
+      category: 'FRAMEWORK',
+      title: 'Next.js',
+      summary: '',
+      lessons: [lesson('b1', 'BASIC')],
+      languages: [card('typescript'), card('javascript')],
+      frameworks: [],
+    } satisfies TrackDetail)
+    renderWithQuery(<TrackView slug="nextjs" />, queryClient)
+
+    const before = screen.getByRole('region', { name: 'Cần biết trước' })
+    expect(
+      within(before)
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href')),
+    ).toEqual(['/studio/tracks/typescript', '/studio/tracks/javascript'])
+    expect(within(before).getAllByText('1/4 bài')).toHaveLength(2)
+    expect(screen.queryByRole('region', { name: /^Framework dùng/ })).toBeNull()
+    // The lessons come after what to know first
+    expect(
+      before.compareDocumentPosition(
+        screen.getByRole('region', { name: 'Cơ bản' }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 })

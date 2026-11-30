@@ -157,6 +157,20 @@ export function TrackCard({ track }: { track: TrackSummary }) {
             group-hover:translate-x-0.5 motion-reduce:transition-none"
         />
       </span>
+      {track.languages.length > 0 && (
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className="sr-only">Ngôn ngữ:</span>
+          {track.languages.map((language) => (
+            <span
+              key={language.slug}
+              className="rounded-full border px-2 py-0.5 text-xs
+                text-muted-foreground"
+            >
+              {language.title}
+            </span>
+          ))}
+        </span>
+      )}
       <span className="text-sm text-pretty text-muted-foreground">
         {track.summary}
       </span>
@@ -192,6 +206,34 @@ export function TrackGrid({ tracks }: { tracks: TrackSummary[] }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** A titled group of track cards on a track page (its languages, its frameworks). */
+export function RelatedTracks({
+  id,
+  title,
+  description,
+  tracks,
+}: {
+  id: string
+  title: string
+  description: string
+  tracks: TrackSummary[]
+}) {
+  if (!tracks.length) return null
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 id={id} className="text-lg font-medium">
+          {title}
+        </h2>
+        <p className="text-sm text-pretty text-muted-foreground">
+          {description}
+        </p>
+      </div>
+      <TrackGrid tracks={tracks} />
+    </section>
   )
 }
 
