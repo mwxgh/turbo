@@ -2,29 +2,16 @@
 
 // Writes of Lingo. Callers toast the outcome and invalidate `lingoKeys` (see use-lingo-actions).
 import type {
-  ApiErrorBody,
   LingoBatch,
   LingoChat,
+  LingoLesson,
+  LingoLessonModule,
   LingoTest,
 } from '@repo/types'
 
-import type { ActionState } from '@/lib/action-toast'
-import { ApiError, apiFetch } from '@/lib/api'
+import { run } from '@/lib/action-result'
+import { apiFetch } from '@/lib/api'
 import type { Attempt, ImportResult } from '@/lib/queries/lingo'
-
-export type Result<T> = ActionState & { data?: T }
-
-async function run<T>(call: () => Promise<T>): Promise<Result<T>> {
-  try {
-    return { data: await call() }
-  } catch (error) {
-    if (error instanceof ApiError) {
-      const message = (error.body as ApiErrorBody | null)?.message
-      return { errors: [message ?? error.message].flat() }
-    }
-    throw error
-  }
-}
 
 const post = <T>(path: string, body?: unknown, method = 'POST') =>
   apiFetch<T>(path, {
@@ -147,12 +134,6 @@ export async function importCards(
   )
 }
 
-export async function loadSamples() {
-  return run(() =>
-    post<{ items: ImportResult; cards: ImportResult }>('/lingo/admin/samples'),
-  )
-}
-
 // ─── Admin: tests and AI ────────────────────────────────────────────────────
 
 type Kind = 'FULL' | 'MINI'
@@ -242,5 +223,78 @@ export async function createChat() {
 export async function deleteChat(id: string) {
   return run(() =>
     post<null>(`/lingo/chats/${encodeURIComponent(id)}`, undefined, 'DELETE'),
+  )
+}
+
+// ─── Admin: course (lesson modules and lessons) ─────────────────────────────
+
+export interface LessonModuleInput {
+  exam: string
+  slug: string
+  title: string
+  description?: string
+  order?: number
+}
+
+export interface LessonInput {
+  moduleId: string
+  slug: string
+  title: string
+  summary?: string
+  /** Markdown (GFM) */
+  content?: string
+  keyPoints?: string[]
+  parts?: string[]
+  minutes?: number
+  practicePart?: string | null
+  practiceSkillTag?: string | null
+  order?: number
+  status?: 'DRAFT' | 'PUBLISHED'
+}
+
+export async function saveLessonModule(
+  id: string | null,
+  input: LessonModuleInput,
+) {
+  return run(() =>
+    id
+      ? post<LingoLessonModule>(
+          `/lingo/admin/lesson-modules/${encodeURIComponent(id)}`,
+          input,
+          'PUT',
+        )
+      : post<LingoLessonModule>('/lingo/admin/lesson-modules', input),
+  )
+}
+
+export async function deleteLessonModule(id: string) {
+  return run(() =>
+    post<null>(
+      `/lingo/admin/lesson-modules/${encodeURIComponent(id)}`,
+      undefined,
+      'DELETE',
+    ),
+  )
+}
+
+export async function saveLesson(id: string | null, input: LessonInput) {
+  return run(() =>
+    id
+      ? post<LingoLesson>(
+          `/lingo/admin/lessons/${encodeURIComponent(id)}`,
+          input,
+          'PUT',
+        )
+      : post<LingoLesson>('/lingo/admin/lessons', input),
+  )
+}
+
+export async function deleteLesson(id: string) {
+  return run(() =>
+    post<null>(
+      `/lingo/admin/lessons/${encodeURIComponent(id)}`,
+      undefined,
+      'DELETE',
+    ),
   )
 }

@@ -78,3 +78,52 @@ export const LingoChatRole = {
 } as const
 
 export type LingoChatRole = (typeof LingoChatRole)[keyof typeof LingoChatRole]
+
+/** Kanban column of a planner task */
+export const PlannerStatus = {
+  TODO: 'TODO',
+  DOING: 'DOING',
+  DONE: 'DONE',
+} as const
+
+export type PlannerStatus = (typeof PlannerStatus)[keyof typeof PlannerStatus]
+
+export const PlannerPriority = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
+} as const
+
+export type PlannerPriority = (typeof PlannerPriority)[keyof typeof PlannerPriority]
+
+/** Menu group of a track */
+export const StudioCategory = {
+  LANGUAGE: 'LANGUAGE',
+  FRAMEWORK: 'FRAMEWORK',
+  PATTERN: 'PATTERN',
+  FUNDAMENTAL: 'FUNDAMENTAL',
+  TOOL: 'TOOL',
+  DATABASE: 'DATABASE',
+  DEVOPS: 'DEVOPS',
+  CS: 'CS',
+  SECURITY: 'SECURITY',
+} as const
+
+export type StudioCategory = (typeof StudioCategory)[keyof typeof StudioCategory]
+
+/** Difficulty of a Studio lesson; a track lists its lessons from BASIC up */
+export const StudioLevel = {
+  BASIC: 'BASIC',
+  INTERMEDIATE: 'INTERMEDIATE',
+  ADVANCED: 'ADVANCED',
+} as const
+
+export type StudioLevel = (typeof StudioLevel)[keyof typeof StudioLevel]
+
+/** Only PUBLISHED reaches learners */
+export const StudioStatus = {
+  DRAFT: 'DRAFT',
+  PUBLISHED: 'PUBLISHED',
+} as const
+
+export type StudioStatus = (typeof StudioStatus)[keyof typeof StudioStatus]

@@ -1,12 +1,14 @@
+import type { PulsoIcon } from 'pulsoicon-react'
+
 import {
+  CalendarCheck,
   FilePenLine,
   FolderUp,
   Languages,
   LayoutTemplate,
   ListTodo,
-  type LucideIcon,
   MessagesSquare,
-} from 'lucide-react'
+} from '@/components/icons'
 
 /** One app of the launcher (`/`): its card, the header label and the page title. */
 export interface AppEntry {
@@ -14,7 +16,7 @@ export interface AppEntry {
   name: string
   /** One sentence: what you do there. */
   description: string
-  icon: LucideIcon
+  icon: PulsoIcon
   /** Icon tile colours (light / dark), one hue per app so cards are told apart at a glance. */
   tone: string
   /** `ready`: opens `href`. `soon`: shown, not clickable, with the reason. */
@@ -65,11 +67,21 @@ export const APPS: AppEntry[] = [
     id: 'studio',
     name: 'Studio',
     description:
-      'Pick a stack, database first, and preview the monorepo it generates',
+      'Learn programming: roadmaps, languages, frameworks, design patterns; and generate a project',
     icon: LayoutTemplate,
     tone: 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
     status: 'ready',
     href: '/studio',
+  },
+  {
+    id: 'planner',
+    name: 'Planner',
+    description:
+      'Plan your day and month: calendar, timeline and a drag-and-drop kanban board',
+    icon: CalendarCheck,
+    tone: 'bg-indigo-500/10 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300',
+    status: 'ready',
+    href: '/planner',
   },
   {
     id: 'lingo',

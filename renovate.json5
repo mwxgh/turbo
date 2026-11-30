@@ -123,7 +123,7 @@
       groupName: 'react / next',
     },
     {
-      description: 'Expo SDK packages: upgrade with `pnpm --filter mobile exec expo install --fix`',
+      description: 'Expo SDK packages: upgrade with `pnpm --filter mobile exec expo install --fix` (versions must match the SDK), so the PR waits for approval in the Dependency Dashboard',
       matchPackageNames: [
         'expo',
         'expo-*',
@@ -136,6 +136,7 @@
         'sonner-native',
       ],
       groupName: 'expo',
+      dependencyDashboardApproval: true,
     },
     {
       matchManagers: ['github-actions', 'gitlabci'],
@@ -146,7 +147,32 @@
       groupName: 'docker images',
     },
 
+    {
+      description: 'Infra images used in CI, deploy/docker-compose.yml and deploy/.env.example: one PR bumps every place (after "ci" / "docker images")',
+      matchDatasources: ['docker'],
+      matchDepNames: ['postgres', 'redis', 'elasticsearch'],
+      groupName: 'infra images',
+    },
+
     // ---------- guards ----------
+    {
+      description: 'Overrides in pnpm-workspace.yaml are pinned by hand (security patches inside the parent range, known-bad versions): never bumped, dropped when the parent is fixed',
+      matchDepNames: [
+        '@expo/metro-config>lightningcss',
+        'express>body-parser',
+        'flat-cache>flatted',
+        'picomatch@^2',
+        '@humanfs/node',
+        'node-forge@^1',
+        'ajv>fast-uri',
+        '@hono/node-server',
+        'hono',
+        '@prisma/config>effect',
+        '@trivago/prettier-plugin-sort-imports>minimatch',
+        '@swc/cli>minimatch',
+      ],
+      enabled: false,
+    },
     {
       description: 'React is pinned by the Expo SDK: only patches, new minors come with an Expo upgrade',
       matchPackageNames: [
@@ -179,6 +205,25 @@
   ],
 
   customManagers: [
+    {
+      description: 'Local infra images with an overridable tag: image: name:${X_VERSION:-tag} (deploy/docker-compose.yml)',
+      customType: 'regex',
+      managerFilePatterns: ['/(^|/)deploy/docker-compose\\.ya?ml$/'],
+      matchStrings: [
+        'image:\\s*(?<depName>[a-z0-9./_-]+):\\$\\{[A-Z0-9_]+:-(?<currentValue>[^}\\s]+)\\}',
+      ],
+      datasourceTemplate: 'docker',
+    },
+    {
+      description: 'The same tags in deploy/.env.example (copied to deploy/.env)',
+      customType: 'regex',
+      managerFilePatterns: ['/(^|/)deploy/\\.env\\.example$/'],
+      matchStrings: [
+        '(?<depName>POSTGRES|REDIS|ELASTICSEARCH)_VERSION=(?<currentValue>\\S+)',
+      ],
+      depNameTemplate: '{{{lowercase depName}}}',
+      datasourceTemplate: 'docker',
+    },
     {
       description: 'pnpm/turbo installed globally in Dockerfiles',
       customType: 'regex',

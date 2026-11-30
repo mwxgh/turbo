@@ -45,6 +45,7 @@ async function seedHellos() {
   console.log('Seeded hellos.')
 }
 
+/** Accounts and sample rows only: learning content goes to the database with `pnpm --filter api content:import` (ADR 0032). */
 async function main() {
   await seedAdmin()
   await seedHellos()

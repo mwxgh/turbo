@@ -1,9 +1,15 @@
+import { act } from 'react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
+
+import { QueryClientProvider } from '@tanstack/react-query'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Attempt, ExamDetail } from '@/lib/queries/lingo'
-import { renderWithQuery } from '@/lib/test-utils'
+import { createTestQueryClient, renderWithQuery } from '@/lib/test-utils'
 
 import { ExamRoom } from './exam-room'
 
@@ -114,6 +120,47 @@ describe('ExamRoom', () => {
     vi.stubGlobal('SpeechSynthesisUtterance', Utterance)
   })
 
+  it.each([
+    [
+      'the elapsed clock',
+      {
+        mode: 'QUICK' as const,
+        test: null,
+        deadline: null,
+        timeLimitSec: null,
+      },
+    ],
+    ['the countdown', {}],
+  ])('hydrates when %s moved since the server render', (_, extra) => {
+    const room = attempt(extra)
+    const ui = (
+      <QueryClientProvider client={createTestQueryClient()}>
+        <NuqsTestingAdapter>
+          <ExamRoom attempt={room} exam={exam} />
+        </NuqsTestingAdapter>
+      </QueryClientProvider>
+    )
+    const start = Date.parse(room.startedAt)
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start + 3_000)
+    const container = document.createElement('div')
+    let root: ReturnType<typeof hydrateRoot> | undefined
+    try {
+      container.innerHTML = renderToString(ui)
+      document.body.append(container)
+      // The browser hydrates two seconds later
+      clock.mockReturnValue(start + 5_000)
+      const onRecoverableError = vi.fn()
+      act(() => {
+        root = hydrateRoot(container, ui, { onRecoverableError })
+      })
+      expect(onRecoverableError).not.toHaveBeenCalled()
+    } finally {
+      act(() => root?.unmount())
+      container.remove()
+      clock.mockRestore()
+    }
+  })
+
   it('hides heard questions and options, plays the recording once in a full test', async () => {
     const user = userEvent.setup()
     renderWithQuery(<ExamRoom attempt={attempt()} exam={exam} />)
@@ -176,6 +223,41 @@ describe('ExamRoom', () => {
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('group', { name: 'Tốc độ đọc' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows the Part 3 conversation on demand in quick practice only', async () => {
+    const user = userEvent.setup()
+    const quick = {
+      mode: 'QUICK' as const,
+      test: null,
+      deadline: null,
+      timeLimitSec: null,
+      parts: ['P3'],
+      total: 2,
+      questions: [conversation(0), conversation(1)],
+    }
+    const { unmount } = renderWithQuery(
+      <ExamRoom attempt={attempt(quick)} exam={exam} />,
+    )
+    // Questions are printed, the script is not
+    expect(screen.getByText('Question 0?')).toBeInTheDocument()
+    expect(screen.queryByText('Shall we meet at noon?')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Hiện hội thoại' }))
+    expect(screen.getByText('Shall we meet at noon?')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ẩn hội thoại' }))
+    expect(screen.queryByText('Shall we meet at noon?')).not.toBeInTheDocument()
+    unmount()
+
+    // A test never shows the script
+    renderWithQuery(
+      <ExamRoom
+        attempt={attempt({ ...quick, mode: 'FULL_TEST', test: attempt().test })}
+        exam={exam}
+      />,
+    )
+    expect(
+      screen.queryByRole('button', { name: /hội thoại/ }),
     ).not.toBeInTheDocument()
   })
 

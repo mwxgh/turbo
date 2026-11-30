@@ -22,11 +22,16 @@
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-query-devtools": "catalog:",
     "@tanstack/react-virtual": "3.14.21",
-    "lucide-react": "catalog:",
+    "date-fns": "catalog:",
+    "motion": "catalog:",
     "next": "catalog:",
     "nuqs": "catalog:",
+    "pulsoicon-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-markdown": "10.1.0",
+    "rehype-highlight": "7.0.2",
+    "remark-gfm": "4.0.1",
     "socket.io-client": "catalog:"
   },
   "devDependencies": {

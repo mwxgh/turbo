@@ -39,7 +39,7 @@ cp apps/mobile/.env.example apps/mobile/.env
 
 pnpm infra:up       # start PostgreSQL + Redis + Elasticsearch + S3 local (RustFS, tự tạo bucket turbo-dev; đợi healthy)
 pnpm db:deploy      # apply migrations (pnpm build sẽ tự generate Prisma client)
-pnpm db:seed        # dữ liệu mẫu
+pnpm db:seed        # admin đầu tiên (nội dung học: pnpm --filter api content:import, ADR 0032)
 
 pnpm dev            # chạy tất cả (build các package trước)
 pnpm dev:api        # chỉ api
@@ -467,7 +467,7 @@ Version dùng chung được khai báo **một lần** trong `catalog:` (một d
 | Next            | `next`, `@next/eslint-plugin-next`                                                                          | `web`, `@repo/eslint-config`             |
 | Tailwind        | `tailwindcss`, `@tailwindcss/postcss`                                                                       | `web`, `mobile`, `@repo/tailwind-config` |
 | TanStack        | `@tanstack/react-query`, `react-query-devtools`, `react-form`                                               | `web`, `mobile`, `@repo/ui`              |
-| UI / realtime   | `date-fns`, `lucide-react`, `next-themes`, `nuqs`, `socket.io`, `socket.io-client`                          | nhiều app/package                        |
+| UI / realtime   | `date-fns`, `pulsoicon-react`, `motion`, `next-themes`, `nuqs`, `socket.io`, `socket.io-client`             | nhiều app/package                        |
 | Unit test React | `@testing-library/*`, `jsdom`                                                                               | `web`, `@repo/ui`                        |
 
 - Nâng version (vd. Nest 13): sửa trong catalog → `pnpm install`. Renovate gom PR theo nhóm tên package (`renovate.json5`).
