@@ -333,6 +333,20 @@ export interface StudioTrack {
   updatedAt: string
   lessons?: LimitDepth<StudioLesson, 2>[]
   steps?: LimitDepth<StudioRoadmapStep, 2>[]
+  /** FRAMEWORK track: the LANGUAGE tracks it is written in */
+  languages?: LimitDepth<StudioTrackLanguage, 2>[]
+  /** LANGUAGE track: the FRAMEWORK tracks written in it */
+  frameworks?: LimitDepth<StudioTrackLanguage, 2>[]
+}
+
+/** A framework track written in a language track (Next.js → TypeScript, JavaScript) */
+export interface StudioTrackLanguage {
+  frameworkId: string
+  framework?: LimitDepth<StudioTrack, 2>
+  languageId: string
+  language?: LimitDepth<StudioTrack, 2>
+  /** Position among the framework's languages, main language first */
+  order: number
 }
 
 /** One lesson of a track: Markdown with code blocks, then a short quiz */
