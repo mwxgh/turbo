@@ -19,9 +19,9 @@
     "content:import": "tsx --env-file-if-exists=.env scripts/content-import.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1153.0",
-    "@aws-sdk/s3-presigned-post": "3.1153.0",
-    "@aws-sdk/s3-request-presigner": "3.1153.0",
+    "@aws-sdk/client-s3": "3.1179.0",
+    "@aws-sdk/s3-presigned-post": "3.1179.0",
+    "@aws-sdk/s3-request-presigner": "3.1179.0",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "@nestjs/platform-express": "catalog:",
