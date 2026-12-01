@@ -562,10 +562,11 @@ export function ExamRoom({
               }`}
             </Button>
           )}
-          {script.length > 0 && (
+          {(first.audioUrl || script.length > 0) && (
             <ListeningPlayer
               key={group.itemId}
               lines={script}
+              audioUrl={first.audioUrl}
               locked={attempt.mode === 'FULL_TEST' && played.has(group.itemId)}
               fixedSpeed={scored}
               onPlayed={() =>

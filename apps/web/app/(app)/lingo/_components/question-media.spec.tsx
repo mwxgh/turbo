@@ -19,4 +19,11 @@ describe('ListeningPlayer', () => {
     render(<ListeningPlayer lines={lines} />)
     expect(screen.getByText(/không đọc được âm thanh/)).toBeInTheDocument()
   })
+
+  it('plays a recorded audio without needing browser voices', () => {
+    render(<ListeningPlayer lines={lines} audioUrl="https://s3.test/q1.mp3" />)
+    expect(screen.getByRole('button', { name: /Nghe/ })).toBeEnabled()
+    expect(screen.getByText('Bản ghi âm')).toBeInTheDocument()
+    expect(screen.queryByText(/không đọc được/)).not.toBeInTheDocument()
+  })
 })

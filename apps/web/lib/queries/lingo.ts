@@ -98,10 +98,12 @@ export interface AttemptQuestion {
   section: string
   part: string
   passage: string | null
-  /** Read aloud by the browser; shown only on the result page */
+  /** Read aloud by the browser when there is no `audioUrl`; shown only on the result page */
   transcript: ScriptLine[] | null
   accent: ScriptLine['accent'] | null
   imageUrl: string | null
+  /** Recorded audio of the item (temporary URL) */
+  audioUrl: string | null
   text: string | null
   options: string[]
   response: { choice: number } | null
