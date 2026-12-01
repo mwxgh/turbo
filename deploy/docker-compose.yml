@@ -79,7 +79,7 @@ services:
 
   # S3-compatible file storage for local dev (same engine as the servers)
   storage:
-    image: rustfs/rustfs:${RUSTFS_VERSION:-1.0.6}
+    image: rustfs/rustfs:${RUSTFS_VERSION:-1.0.7}
     restart: ${RESTART_POLICY:-no}
     environment:
       RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-dev-access-key}
