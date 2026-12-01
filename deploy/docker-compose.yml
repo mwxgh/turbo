@@ -55,7 +55,7 @@ services:
   # Full-text search (@repo/infra/elasticsearch); indices are prefixed per APP_ENV.
   # Single node, security off: bound to 127.0.0.1 only, never exposed.
   elasticsearch:
-    image: elasticsearch:${ELASTICSEARCH_VERSION:-9.5.3}
+    image: elasticsearch:${ELASTICSEARCH_VERSION:-9.5.7}
     restart: ${RESTART_POLICY:-no}
     environment:
       discovery.type: single-node
