@@ -56,6 +56,7 @@ const answerInclude = {
           section: true,
           content: true,
           imageKey: true,
+          audioKey: true,
           difficulty: true,
           topic: true,
         },
@@ -292,10 +293,14 @@ export class PracticeService {
     }
   }
 
-  /** Questions as the runner / result page shows them, photos as temporary URLs. */
+  /** Questions as the runner / result page shows them, photos and audio as temporary URLs. */
   private async questionViews(rows: AnswerRow[], reveal: boolean) {
     const keys = [
-      ...new Set(rows.flatMap((a) => a.question.item.imageKey ?? [])),
+      ...new Set(
+        rows.flatMap(({ question: { item } }) =>
+          [item.imageKey, item.audioKey].filter((key) => key !== null),
+        ),
+      ),
     ]
     const urls = new Map(
       await Promise.all(
@@ -459,12 +464,12 @@ export class PracticeService {
 
 /**
  * One question for the learner. Listening scripts are sent before submitting: the browser reads
- * them aloud (no recorded audio yet), the runner keeps them hidden until then.
+ * them aloud when the item has no recorded audio, the runner keeps them hidden until then.
  */
 function questionView(
   a: AnswerRow,
   reveal: boolean,
-  imageUrls: Map<string, string>,
+  fileUrls: Map<string, string>,
 ) {
   const q = a.question
   const prompt = q.prompt as unknown as ChoicePrompt
@@ -479,7 +484,8 @@ function questionView(
     passage: content.passage ?? null,
     transcript: content.transcript ?? null,
     accent: content.accent ?? null,
-    imageUrl: q.item.imageKey ? (imageUrls.get(q.item.imageKey) ?? null) : null,
+    imageUrl: q.item.imageKey ? (fileUrls.get(q.item.imageKey) ?? null) : null,
+    audioUrl: q.item.audioKey ? (fileUrls.get(q.item.audioKey) ?? null) : null,
     text: prompt.text ?? null,
     options: prompt.options,
     response: a.response as unknown as ChoiceAnswer | null,

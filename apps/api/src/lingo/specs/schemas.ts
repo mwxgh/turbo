@@ -54,10 +54,19 @@ export function choiceQuestionSchema(exam: ExamSpec, part: PartSpec) {
   })
 }
 
+/** Storage key of a file uploaded through the api (`uploads/…`). */
+const uploadKey = z
+  .string()
+  .trim()
+  .regex(/^uploads\/[\w./-]+$/, 'Not an uploaded file key')
+  .refine((key) => !key.split('/').includes('..'), 'Not an uploaded file key')
+  .max(255)
+
 /** One item (stimulus + its questions) of a part, as admins write it. */
 export function itemSchema(exam: ExamSpec, part: PartSpec) {
   const [min, max] = part.questionsPerItem
   const pictured = part.media.includes('image')
+  const listening = part.media.includes('audio')
   return z.object({
     difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']),
     topic: optionalText(100),
@@ -75,15 +84,13 @@ export function itemSchema(exam: ExamSpec, part: PartSpec) {
     scene: pictured
       ? z.string().trim().min(1).max(1000)
       : forbidden('scene', part),
-    /** Storage key of an uploaded photo (POST /api/files/uploads); required to publish */
-    image: pictured
-      ? z
-          .string()
-          .trim()
-          .regex(/^uploads\/[\w./-]+$/, 'Not an uploaded file key')
-          .max(255)
-          .optional()
-      : forbidden('image', part),
+    /** Storage key of an uploaded photo (required to publish) or printed graphic (optional) */
+    image:
+      pictured || part.graphic
+        ? uploadKey.optional()
+        : forbidden('image', part),
+    /** Storage key of a recorded audio; without one the browser reads the script aloud */
+    audio: listening ? uploadKey.optional() : forbidden('audio', part),
     questions: z.array(choiceQuestionSchema(exam, part)).min(min).max(max),
   })
 }

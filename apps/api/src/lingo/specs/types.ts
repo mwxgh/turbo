@@ -23,6 +23,8 @@ export interface PartSpec {
   transcript: boolean
   /** Question text and options are heard, not printed (Part 1, 2) */
   spokenOptions: boolean
+  /** An item may add a printed graphic (`image`: table, form, map) to its text (TOEIC Part 3, 4, 6, 7) */
+  graphic?: boolean
   /** A question needs its own text (`none`: Part 1 photos; `optional`: Part 6 blanks) */
   questionText: 'required' | 'optional' | 'none'
   /** Roughly how many questions a mini test takes from this part */
