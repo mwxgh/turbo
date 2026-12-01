@@ -56,7 +56,7 @@ catalog:
   '@prisma/client': 7.10.1
   '@prisma/adapter-pg': 7.10.1
   '@prisma/generator-helper': 7.10.1
-  'dotenv': 18.0.8
+  'dotenv': 18.0.10
 
   # React: one version for web, ui and mobile (Expo SDK 58 pins 19.3.0)
   'react': 19.3.0
