@@ -60,7 +60,7 @@
   },
   "dependencies": {
     "@repo/utils": "workspace:*",
-    "jose": "6.2.15",
+    "jose": "6.2.18",
     "nestjs-pino": "catalog:",
     "pino": "catalog:",
     "pino-http": "catalog:",
