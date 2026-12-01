@@ -8,14 +8,14 @@ ARG NODE_VERSION=24-alpine
 
 FROM node:${NODE_VERSION} AS base
 RUN apk add --no-cache libc6-compat
-RUN npm install -g pnpm@11.25.0
+RUN npm install -g pnpm@11.29.0
 # Git hooks are for local development only
 ENV HUSKY=0
 WORKDIR /app
 
 # --- Prune the monorepo down to `web` and its workspace dependencies
 FROM base AS prepare
-RUN npm install -g turbo@2.11.9
+RUN npm install -g turbo@2.11.13
 COPY . .
 RUN turbo prune web --docker
 
