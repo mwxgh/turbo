@@ -37,6 +37,7 @@ const question = (
   transcript: null,
   accent: null,
   imageUrl: null,
+  audioUrl: null,
   text: `Sentence ${n} -------.`,
   options: ['a', 'b', 'c', 'd'],
   response: choice === null ? null : { choice },

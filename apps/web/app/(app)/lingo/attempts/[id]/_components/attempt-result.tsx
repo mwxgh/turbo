@@ -23,6 +23,7 @@ import { cn } from '@repo/ui/lib/utils'
 import { formatDateTime } from '@repo/utils'
 
 import {
+  ListeningPlayer,
   Passage,
   QuestionImage,
   Transcript,
@@ -198,6 +199,9 @@ function GroupReview({ questions }: { questions: AttemptQuestion[] }) {
       {first.imageUrl && <QuestionImage url={first.imageUrl} />}
       {first.scene && (
         <p className="text-sm text-muted-foreground">Ảnh: {first.scene}</p>
+      )}
+      {first.audioUrl && (
+        <ListeningPlayer lines={[]} audioUrl={first.audioUrl} />
       )}
       {first.transcript && (
         <details className="group flex flex-col gap-2 text-sm">

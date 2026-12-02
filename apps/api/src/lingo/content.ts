@@ -43,6 +43,7 @@ export function itemCreateData(
       ...(item.scene && { scene: item.scene }),
     },
     imageKey: item.image ?? null,
+    audioKey: item.audio ?? null,
     status,
     contentHash: itemHash(exam.code, part.code, item),
     ...(batchId && { batch: { connect: { id: batchId } } }),

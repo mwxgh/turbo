@@ -253,9 +253,13 @@ Prompt từ spec của Part (`guide`, mẫu JSON của item, tag kỹ năng) ở
 
 ### 5.3 Audio và ảnh
 
-**Hiện tại:** chưa có audio file. Web đọc transcript (Part 3–4) và câu hỏi / lựa chọn (Part 1–2) bằng
-`speechSynthesis` của trình duyệt, giọng theo `speaker` (M, W, M2, W2, N) và `accent` (US, GB, AU, CA). Full test chỉ
-phát mỗi đoạn một lần. Xem ADR 0017.
+**Hiện tại:** item có `audioKey` (audio ghi âm thật, ví dụ đề ETS số hoá) thì phát file đó qua URL ký tạm. Item không có
+audio thì web đọc transcript (Part 3–4) và câu hỏi / lựa chọn (Part 1–2) bằng `speechSynthesis` của trình duyệt, giọng
+theo `speaker` (M, W, M2, W2, N) và `accent` (US, GB, AU, CA). Full test chỉ phát mỗi đoạn một lần. Xem ADR 0017, 0033.
+
+**Hình in:** Part 3, 4, 6, 7 có thể kèm một ảnh tuỳ chọn (bảng, phiếu, bản đồ, form), chữ vẫn đầy đủ trong
+transcript / passage. Trong file `content:import`, `image` / `audio` là đường dẫn file; script upload lên S3 của môi
+trường (ADR 0033).
 
 **Audio: Google Cloud Text-to-Speech** (đã chốt, chưa làm).
 
