@@ -16,7 +16,7 @@ catalog:
   'jszip': 3.10.2
   # Lingo (api): item / CSV validation and spaced repetition
   'zod': 4.6.7
-  'ts-fsrs': 5.4.2
+  'ts-fsrs': 6.0.1
   '@types/node': 26.4.1
   'tsx': 4.23.15
   'vitest': 5.0.5
