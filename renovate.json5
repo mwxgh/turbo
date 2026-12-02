@@ -21,10 +21,10 @@
   minimumReleaseAge: '3 days',
   postUpdateOptions: ['pnpmDedupe'],
 
-  // Automerge (ADR 0034): non-major updates merge once every check is green.
+  // Automerge (ADR 0035): updates merge once every check is green, majors too.
   // Renovate merges itself (not GitHub auto-merge): it waits for every check
   // on the PR, not only the ones the develop ruleset requires.
-  // Majors and Expo are excluded in packageRules below.
+  // Node, Docker image majors and Expo are excluded in packageRules below.
   automerge: true,
   automergeType: 'pr',
   automergeStrategy: 'merge-commit',
@@ -208,10 +208,22 @@
       enabled: false,
     },
     {
-      description: 'Majors wait for approval in the Dependency Dashboard issue',
+      description: 'Majors merge themselves once CI is green (ADR 0035); a red one waits for a fix',
+      matchUpdateTypes: ['major'],
+      labels: ['dependencies', 'major'],
+    },
+    {
+      description: 'Node majors (.node-version, node images) change the deploy runtime that CI does not run: approval + manual merge',
+      matchDepNames: ['node'],
       matchUpdateTypes: ['major'],
       dependencyDashboardApproval: true,
-      labels: ['dependencies', 'major'],
+      automerge: false,
+    },
+    {
+      description: 'Docker image majors change deploy/CI services that `check` does not exercise: approval + manual merge',
+      matchDatasources: ['docker'],
+      matchUpdateTypes: ['major'],
+      dependencyDashboardApproval: true,
       automerge: false,
     },
   ],
