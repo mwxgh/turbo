@@ -20,8 +20,18 @@
   // Wait before proposing a fresh release (supply-chain safety, like pnpm's minimumReleaseAge)
   minimumReleaseAge: '3 days',
   postUpdateOptions: ['pnpmDedupe'],
+
+  // Automerge (ADR 0034): non-major updates merge once every check is green.
+  // Renovate merges itself (not GitHub auto-merge): develop has no required
+  // checks on GitHub, so platform auto-merge could merge before CI finishes.
+  // Majors and Expo are excluded in packageRules below.
+  automerge: true,
+  automergeType: 'pr',
+  automergeStrategy: 'merge-commit',
+  platformAutomerge: false,
   lockFileMaintenance: {
     enabled: true,
+    automerge: true,
     schedule: ['before 9am on the first day of the month'],
   },
 
@@ -137,6 +147,7 @@
       ],
       groupName: 'expo',
       dependencyDashboardApproval: true,
+      automerge: false,
     },
     {
       matchManagers: ['github-actions', 'gitlabci'],
@@ -201,6 +212,7 @@
       matchUpdateTypes: ['major'],
       dependencyDashboardApproval: true,
       labels: ['dependencies', 'major'],
+      automerge: false,
     },
   ],
 
