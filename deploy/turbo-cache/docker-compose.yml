@@ -6,7 +6,7 @@ name: turbo-cache
 
 services:
   turbo-cache:
-    image: ducktors/turborepo-remote-cache:2.14.5
+    image: ducktors/turborepo-remote-cache:3.0.4
     restart: unless-stopped
     environment:
       TURBO_TOKEN: ${TURBO_TOKEN:?TURBO_TOKEN is required}

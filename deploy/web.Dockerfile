@@ -4,7 +4,7 @@
 #     --build-arg NEXT_PUBLIC_API_URL=https://api.example.com/api \
 #     --build-arg NEXT_PUBLIC_SOCKET_URL=https://socket.example.com .
 
-ARG NODE_VERSION=24-alpine
+ARG NODE_VERSION=26-alpine
 
 FROM node:${NODE_VERSION} AS base
 RUN apk add --no-cache libc6-compat

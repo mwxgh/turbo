@@ -3,7 +3,7 @@
 #   docker build -f deploy/nest.Dockerfile --build-arg APP=api -t turbo-base-api .
 #   docker build -f deploy/nest.Dockerfile --build-arg APP=api --target migrate -t turbo-base-migrate .
 
-ARG NODE_VERSION=24-alpine
+ARG NODE_VERSION=26-alpine
 
 FROM node:${NODE_VERSION} AS base
 RUN apk add --no-cache libc6-compat
