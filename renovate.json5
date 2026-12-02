@@ -22,8 +22,8 @@
   postUpdateOptions: ['pnpmDedupe'],
 
   // Automerge (ADR 0034): non-major updates merge once every check is green.
-  // Renovate merges itself (not GitHub auto-merge): develop has no required
-  // checks on GitHub, so platform auto-merge could merge before CI finishes.
+  // Renovate merges itself (not GitHub auto-merge): it waits for every check
+  // on the PR, not only the ones the develop ruleset requires.
   // Majors and Expo are excluded in packageRules below.
   automerge: true,
   automergeType: 'pr',
