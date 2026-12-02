@@ -24,7 +24,7 @@
   // Automerge (ADR 0035): updates merge once every check is green, majors too.
   // Renovate merges itself (not GitHub auto-merge): it waits for every check
   // on the PR, not only the ones the develop ruleset requires.
-  // Node, Docker image majors and Expo are excluded in packageRules below.
+  // Node, Docker image, pnpm / turbo majors and Expo are excluded in packageRules below.
   automerge: true,
   automergeType: 'pr',
   automergeStrategy: 'merge-commit',
@@ -222,6 +222,13 @@
     {
       description: 'Docker image majors change deploy/CI services that `check` does not exercise: approval + manual merge',
       matchDatasources: ['docker'],
+      matchUpdateTypes: ['major'],
+      dependencyDashboardApproval: true,
+      automerge: false,
+    },
+    {
+      description: 'pnpm / turbo majors also change the deploy Dockerfiles (npm install -g) that `check` does not build: approval + manual merge',
+      matchPackageNames: ['pnpm', 'turbo'],
       matchUpdateTypes: ['major'],
       dependencyDashboardApproval: true,
       automerge: false,
