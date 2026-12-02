@@ -45,13 +45,13 @@
     "test:e2e:browser": "turbo run test:e2e --filter=e2e"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@trivago/prettier-plugin-sort-imports": "catalog:",
     "@turbo/gen": "catalog:",
     "@types/node": "catalog:",
     "husky": "9.1.7",
-    "lint-staged": "17.6.0",
+    "lint-staged": "17.6.3",
     "prettier": "catalog:",
     "prettier-plugin-classnames": "0.10.5",
     "prettier-plugin-merge": "0.10.2",
