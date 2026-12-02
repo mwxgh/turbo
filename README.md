@@ -516,7 +516,7 @@ TypeScript ghim **6.0.3** (bản 6.x mới nhất): TS 7.0 chỉ có binary `tsc
   - `commit-msg`: `commitlint`.
   - `post-checkout`: báo ngay khi tạo nhánh sai tên GitFlow, kèm lệnh đổi tên.
   - `pre-push`: chặn push thẳng / force push / xoá `main`, `master`, `develop`, force push `release/*`, `hotfix/*`, nhánh sai tên; rồi `turbo run lint check-types test` (giống CI, có cache).
-- Hook local bỏ qua được (`--no-verify`) → **bảo vệ thật nằm trên server**: `scripts/gitlab-protect.sh` (GitLab) hoặc import `.github/rulesets/*.json` (GitHub). Chi tiết: [docs/process/gitflow.md](docs/process/gitflow.md#bảo-vệ-nhánh).
+- Hook local bỏ qua được (`--no-verify`) → **bảo vệ thật nằm trên server**: `scripts/gitlab-protect.sh` (GitLab) hoặc import `.github/rulesets/*.json` (GitHub; ruleset nào đang bật: [docs/process/gitflow.md](docs/process/gitflow.md#ruleset-github)). Chi tiết: [docs/process/gitflow.md](docs/process/gitflow.md#bảo-vệ-nhánh).
 - Prettier (`.prettierrc`) tự sắp xếp import: `node:` → react → next → `@nestjs` → thư viện ngoài → `@repo/*` → relative.
 - Class Tailwind: `prettier-plugin-tailwindcss` sắp xếp class (cả trong `cn()`/`cva()`), `prettier-plugin-classnames` ngắt chuỗi class dài theo `printWidth` 80 (Prettier mặc định không bao giờ ngắt string), `prettier-plugin-merge` cho các plugin chạy cùng nhau. Comment và một class đơn lẻ quá dài vẫn có thể vượt 80.
 - JSON: `prettier-plugin-sort-json` sắp xếp key cấp đầu của file `*.json` (tsconfig, `turbo.json`, `components.json`…). `package.json` không bị đụng (Prettier dùng parser riêng cho file này).
