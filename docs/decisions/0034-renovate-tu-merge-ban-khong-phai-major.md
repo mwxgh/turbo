@@ -1,11 +1,13 @@
 ---
 title: '0034: Renovate tự merge bản nâng không phải major khi CI xanh'
 status: reviewed
-decision: accepted
+decision: superseded by 0035
 date: 2026-12-02
 ---
 
 # 0034: Renovate tự merge bản nâng không phải major khi CI xanh
+
+> Thay bởi [0035](0035-renovate-tu-merge-ca-major.md): major cũng tự merge, trừ Node, Docker image và Expo.
 
 ## Bối cảnh
 
