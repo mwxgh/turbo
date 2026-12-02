@@ -95,7 +95,7 @@ services:
 
   # One-shot: create the dev bucket + allow browser uploads (CORS); idempotent
   storage-init:
-    image: amazon/aws-cli:${AWS_CLI_VERSION:-2.40.3}
+    image: amazon/aws-cli:${AWS_CLI_VERSION:-2.42.5}
     restart: 'no'
     entrypoint:
       - sh
