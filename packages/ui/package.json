@@ -28,7 +28,7 @@
     "motion": "catalog:",
     "pulsoicon-react": "catalog:",
     "react-day-picker": "10.0.2",
-    "react-dropzone": "20.1.4",
+    "react-dropzone": "20.2.1",
     "sonner": "2.0.8"
   },
   "devDependencies": {
