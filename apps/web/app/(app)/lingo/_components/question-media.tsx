@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Headphones, Square, Volume2 } from 'pulsoicon-react'
 
 import { Button } from '@repo/ui/components/button'
+import { cn } from '@repo/ui/lib/utils'
 
 import type { ScriptLine } from '@/lib/queries/lingo'
 import { SPEEDS, canSpeak, speak, splitPassage } from '@/lib/speech'
@@ -143,7 +144,10 @@ export function ListeningPlayer({
         disabled={locked && !playing}
         onClick={toggle}
       >
-        {playing ? <Square aria-hidden /> : <Volume2 aria-hidden />}
+        {/* Both icons stay mounted: swapping them while the button turns disabled lets the
+            focusout of the unmounting icon animate it after unmount (motion dev invariant) */}
+        <Square aria-hidden className={cn(!playing && 'hidden')} />
+        <Volume2 aria-hidden className={cn(playing && 'hidden')} />
         {playing ? 'Dừng' : locked ? 'Đã nghe' : 'Nghe'}
       </Button>
       {!fixedSpeed && (
