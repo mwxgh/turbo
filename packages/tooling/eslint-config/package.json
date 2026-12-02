@@ -13,12 +13,12 @@
     "@eslint/js": "10.0.1",
     "@next/eslint-plugin-next": "catalog:",
     "eslint": "catalog:",
-    "eslint-config-prettier": "10.1.8",
+    "eslint-config-prettier": "10.1.9",
     "eslint-plugin-only-warn": "1.2.1",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-turbo": "catalog:",
     "globals": "catalog:",
     "typescript": "catalog:",
-    "typescript-eslint": "8.72.0"
+    "typescript-eslint": "8.74.0"
   }
 }
