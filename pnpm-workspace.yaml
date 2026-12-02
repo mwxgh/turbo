@@ -79,7 +79,7 @@ catalog:
 
   # UI and realtime libs shared by several workspaces
   'date-fns': 4.4.0
-  'motion': 14.11.1
+  'motion': 14.14.0
   'nuqs': 2.10.2
   'pulsoicon-react': 6.2.0
   'socket.io': 4.8.4
