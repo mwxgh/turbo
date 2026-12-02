@@ -167,5 +167,19 @@ Hai lớp:
 1. **Local – husky `pre-push`** (`scripts/gitflow-check.sh --push`): báo sớm, nhưng **bỏ qua được** bằng `git push --no-verify` hoặc máy chưa cài hook. Maintainer cần push đặc biệt (khởi tạo repo…): `ALLOW_PROTECTED_PUSH=1 git push …`.
 2. **Server – lớp chặn thật** (cấu hình một lần khi tạo repo):
    - **GitLab:** `GITLAB_TOKEN=glpat-… sh scripts/gitlab-protect.sh <group/project>` (xem trước: `DRY_RUN=1`). Protect `main`/`master`/`develop` (push: không ai, merge: maintainer/developer), `release/*`, `hotfix/*` (cấm force push), tag `v*` (maintainer), MR chỉ merge khi pipeline xanh.
-   - **GitHub:** Settings → Rules → Rulesets → _Import a ruleset_, lần lượt các file trong `.github/rulesets/` (`protected-branches.json` – bắt buộc PR + 1 approve + check `gitflow`, `check`; `release-branches.json`; `release-tags.json`). Environment `prod`: thêm _Required reviewers_.
+   - **GitHub:** Settings → Rules → Rulesets → _Import a ruleset_, chọn file trong `.github/rulesets/`. Environment `prod`: thêm _Required reviewers_.
    - Nhánh mặc định cho MR/PR mới: `develop`.
+
+### Ruleset GitHub
+
+| File trong `.github/rulesets/` | Luật                                                                                                   | Trên `mwxgh/turbo`           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| `develop-required-checks.json` | `develop`: check `gitflow` và `check` phải xanh trước khi merge; không bắt nhánh PR cập nhật theo base | **đang bật** (từ 2026-12-02) |
+| `protected-branches.json`      | `main`, `master`, `develop`: bắt buộc PR + 1 approve, check `gitflow`, `check`; cấm force push và xoá  | chưa bật                     |
+| `release-branches.json`        | `release/*`, `hotfix/*`: cấm force push                                                                | chưa bật                     |
+| `release-tags.json`            | tag `v*`: cấm sửa, xoá, force push                                                                     | chưa bật                     |
+
+- Repo hiện chỉ có một người: `protected-branches.json` bắt 1 approve và không có `bypass_actors`, nên không ai merge được PR của chính mình, Renovate cũng không tự merge được ([ADR 0034](../decisions/0034-renovate-tu-merge-ban-khong-phai-major.md)). Vì vậy `develop` chỉ dùng `develop-required-checks.json`.
+- Khi repo có từ hai người review: bật `protected-branches.json`, rồi tắt `develop-required-checks.json` (trùng luật check).
+- Bảng _Bảo vệ nhánh_ ở trên là mức bảo vệ khi bật đủ các ruleset. Chừng nào chưa bật, các luật chưa bật chỉ được chặn bởi hook local (bỏ qua được).
+- Đổi ruleset trên GitHub thì cập nhật file JSON và bảng này cho khớp: `gh api repos/<owner>/<repo>/rulesets` liệt kê ruleset đang bật.
