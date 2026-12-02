@@ -8,7 +8,7 @@ ARG NODE_VERSION=24-alpine
 
 FROM node:${NODE_VERSION} AS base
 RUN apk add --no-cache libc6-compat
-RUN npm install -g pnpm@11.29.0
+RUN npm install -g pnpm@12.24.0
 # Git hooks are for local development only
 ENV HUSKY=0
 WORKDIR /app

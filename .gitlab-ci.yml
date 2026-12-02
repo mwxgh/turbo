@@ -34,7 +34,7 @@ stages:
 
 variables:
   NODE_VERSION: '24'
-  PNPM_VERSION: '11.29.0'
+  PNPM_VERSION: '12.24.0'
   # Default: this project's GitLab Container Registry
   REGISTRY_IMAGE: ${CI_REGISTRY_IMAGE}
   REGISTRY_HOST: ${CI_REGISTRY}
