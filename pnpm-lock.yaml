@@ -148,8 +148,8 @@ catalogs:
       specifier: 3.9.6
       version: 3.9.6
     prettier-plugin-sort-json:
-      specifier: 4.2.0
-      version: 4.2.0
+      specifier: 4.3.0
+      version: 4.3.0
     prisma:
       specifier: 7.10.1
       version: 7.10.1
@@ -246,7 +246,7 @@ importers:
         version: 0.10.1(prettier@3.9.6)
       prettier-plugin-sort-json:
         specifier: 'catalog:'
-        version: 4.2.0(prettier@3.9.6)
+        version: 4.3.0(prettier@3.9.6)
       prettier-plugin-tailwindcss:
         specifier: 0.8.1
         version: 0.8.1(@trivago/prettier-plugin-sort-imports@6.0.2(prettier@3.9.6)(supports-color@8.1.1))(prettier@3.9.6)
@@ -321,7 +321,7 @@ importers:
         version: 3.9.6
       prettier-plugin-sort-json:
         specifier: 'catalog:'
-        version: 4.2.0(prettier@3.9.6)
+        version: 4.3.0(prettier@3.9.6)
       reflect-metadata:
         specifier: 'catalog:'
         version: 0.2.2
@@ -7925,8 +7925,8 @@ packages:
     peerDependencies:
       prettier: ^3
 
-  prettier-plugin-sort-json@4.2.0:
-    resolution: {integrity: sha512-jK1w3/7otTvHtv1eoLji2U9mEoOGeyl7QQQ/afLnjht1YtRLSUUk8o0rIIC/HUVXhoGPCFe4SVZbRGYjjUVgvA==}
+  prettier-plugin-sort-json@4.3.0:
+    resolution: {integrity: sha512-pH0+aCOHLvu6ketEQb/Kjdcu4TrwmgHSDCCZMdlm/lrZzXnW5ieyuaT9Hn1RtITgAmpyX6bJIG4fiyQiw3Hpbw==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       prettier: ^3.0.0
@@ -16780,7 +16780,7 @@ snapshots:
       diff: 5.2.2
       prettier: 3.9.6
 
-  prettier-plugin-sort-json@4.2.0(prettier@3.9.6):
+  prettier-plugin-sort-json@4.3.0(prettier@3.9.6):
     dependencies:
       prettier: 3.9.6
 
