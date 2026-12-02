@@ -69,8 +69,8 @@ catalog:
   '@next/eslint-plugin-next': 16.4.6
 
   # Tailwind v4 for web, ui and mobile (NativeWind 5)
-  'tailwindcss': 4.3.3
-  '@tailwindcss/postcss': 4.3.3
+  'tailwindcss': 4.3.5
+  '@tailwindcss/postcss': 4.3.5
 
   # TanStack
   '@tanstack/react-query': 5.108.4
