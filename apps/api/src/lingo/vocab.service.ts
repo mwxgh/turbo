@@ -38,27 +38,49 @@ const visibleDecks = (
   ...(exam && { exam }),
 })
 
+const FSRS_STATES: readonly number[] = Object.values(State)
+
+/** The Int column as a ts-fsrs `State`; anything else is corrupt data. */
+function toFsrsState(value: number): State {
+  if (!FSRS_STATES.includes(value)) {
+    throw new Error(`Invalid FSRS state in lingo_card_states: ${value}`)
+  }
+  return value as State
+}
+
+/** Whole days from the previous review to `now` (0 for a first review). */
+export function daysSinceReview(card: Card, now: Date): number {
+  if (!card.last_review) return 0
+  return Math.max(
+    0,
+    Math.floor((now.getTime() - card.last_review.getTime()) / 86_400_000),
+  )
+}
+
 export function toFsrsCard(state: LingoCardState): Card {
   return {
     due: state.due,
     stability: state.stability,
     difficulty: state.difficulty,
-    elapsed_days: state.elapsedDays,
     scheduled_days: state.scheduledDays,
     learning_steps: state.learningSteps,
     reps: state.reps,
     lapses: state.lapses,
-    state: state.state,
+    state: toFsrsState(state.state),
     last_review: state.lastReview ?? undefined,
   }
 }
 
-function fromFsrsCard(card: Card) {
+/**
+ * The scheduled card as DB columns. ts-fsrs 6 dropped `Card.elapsed_days`, so `elapsedDays` (days
+ * between the previous review and this one) is passed in, computed by `daysSinceReview`.
+ */
+export function fromFsrsCard(card: Card, elapsedDays: number) {
   return {
     due: card.due,
     stability: card.stability,
     difficulty: card.difficulty,
-    elapsedDays: card.elapsed_days,
+    elapsedDays,
     scheduledDays: card.scheduled_days,
     learningSteps: card.learning_steps,
     reps: card.reps,
@@ -239,7 +261,10 @@ export class VocabService {
     const current = card.states[0]
       ? toFsrsCard(card.states[0])
       : createEmptyCard(now)
-    const next = fromFsrsCard(scheduler.next(current, now, rating).card)
+    const next = fromFsrsCard(
+      scheduler.next(current, now, rating).card,
+      daysSinceReview(current, now),
+    )
     return this.prisma.lingoCardState.upsert({
       where: { userId_cardId: { userId, cardId } },
       create: { userId, cardId, ...next },
@@ -262,7 +287,10 @@ export class VocabService {
       ? toFsrsCard(card.states[0])
       : createEmptyCard(now)
     const next = {
-      ...fromFsrsCard(scheduler.next(current, now, Rating.Easy).card),
+      ...fromFsrsCard(
+        scheduler.next(current, now, Rating.Easy).card,
+        daysSinceReview(current, now),
+      ),
       state: REVIEW_STATE,
       scheduledDays: KNOWN_DAYS,
       due: new Date(now.getTime() + KNOWN_DAYS * 86_400_000),
