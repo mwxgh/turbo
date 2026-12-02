@@ -428,8 +428,8 @@ return <DataTable list={list} searchPlaceholder="Search…" /> // keyword
 Thêm component shadcn (CLI tự cài dependency, có thể thêm biến màu vào theme):
 
 ```bash
-pnpm dlx shadcn@4.22.0 add dialog select --cwd packages/ui   # component dùng chung
-pnpm dlx shadcn@4.22.0 add <block> --cwd apps/web            # block/trang chỉ cho web
+pnpm dlx shadcn@4.23.1 add dialog select --cwd packages/ui   # component dùng chung
+pnpm dlx shadcn@4.23.1 add <block> --cwd apps/web            # block/trang chỉ cho web
 ```
 
 Dữ liệu: **đọc** qua TanStack Query (server prefetch, sau đó trình duyệt gọi thẳng API Nest bằng `NEXT_PUBLIC_API_URL` – cần `CORS_ORIGINS`), **ghi** qua Server Actions (server → api) rồi `invalidateQueries`. Thêm dữ liệu mới: query options + key trong `lib/queries/<tên>.ts`, prefetch trong `page.tsx`, đọc bằng `useQuery` trong component client.
