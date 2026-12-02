@@ -37,5 +37,8 @@ Mỗi file ghi một quyết định: bối cảnh → quyết định → hệ 
 | 0030 | [Icon động bằng pulsoicon-react thay lucide-react](0030-icon-dong-bang-pulsoicon.md) | accepted | 2026-11-26 |
 | 0031 | [Giáo trình Lingo lưu trong DB, soạn ở khu ra đề](0031-giao-trinh-lingo-trong-db.md) | accepted | 2026-11-26 |
 | 0032 | [Nội dung học chỉ nằm trong DB, nạp bằng content:import sau khi audit](0032-noi-dung-hoc-chi-nam-trong-db.md) | accepted | 2026-11-27 |
+| 0033 | [Item Lingo có audio ghi âm và hình minh hoạ, nạp kèm content:import](0033-audio-ghi-am-va-hinh-minh-hoa-cho-item-lingo.md) | accepted | 2026-12-02 |
+| 0034 | [Renovate tự merge bản nâng không phải major khi CI xanh](0034-renovate-tu-merge-ban-khong-phai-major.md) | superseded by 0035 | 2026-12-02 |
+| 0035 | [Renovate tự merge cả bản major khi CI xanh, trừ Node, Docker image và Expo](0035-renovate-tu-merge-ca-major.md) | accepted | 2026-12-02 |
 
 `Ngày` của 0002–0007 = ngày commit đưa quyết định vào code (ADR viết lại sau, ngày 2026-11-11). `UNKNOWN` trong ADR = không có tài liệu về lý do; ai biết thì bổ sung.

@@ -210,7 +210,7 @@ export class AdminService {
     return { updated: count }
   }
 
-  /** Attaches an uploaded photo (TOEIC Part 1) to an item. */
+  /** Attaches an uploaded photo (TOEIC Part 1) or printed graphic (Part 3, 4, 6, 7) to an item. */
   async setImage(id: string, key: string) {
     if (!/^uploads\/[\w./-]+$/.test(key) || key.split('/').includes('..'))
       throw new BadRequestException('Not an uploaded file key')
@@ -219,7 +219,8 @@ export class AdminService {
       select: { exam: true, part: true },
     })
     if (!item) throw new NotFoundException('Item not found')
-    if (!findPart(getExam(item.exam), item.part)?.part.media.includes('image'))
+    const part = findPart(getExam(item.exam), item.part)?.part
+    if (!part?.media.includes('image') && !part?.graphic)
       throw new BadRequestException(`${item.part} items have no photo`)
     return this.prisma.lingoItem.update({
       where: { id },

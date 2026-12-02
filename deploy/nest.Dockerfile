@@ -3,11 +3,11 @@
 #   docker build -f deploy/nest.Dockerfile --build-arg APP=api -t turbo-base-api .
 #   docker build -f deploy/nest.Dockerfile --build-arg APP=api --target migrate -t turbo-base-migrate .
 
-ARG NODE_VERSION=24-alpine
+ARG NODE_VERSION=26-alpine
 
 FROM node:${NODE_VERSION} AS base
 RUN apk add --no-cache libc6-compat
-RUN npm install -g pnpm@11.25.0
+RUN npm install -g pnpm@12.24.0
 # Git hooks are for local development only
 ENV HUSKY=0
 WORKDIR /app
@@ -15,7 +15,7 @@ WORKDIR /app
 # --- Prune the monorepo down to $APP and its workspace dependencies
 FROM base AS prepare
 ARG APP
-RUN npm install -g turbo@2.11.9
+RUN npm install -g turbo@2.11.13
 COPY . .
 RUN turbo prune ${APP} --docker
 

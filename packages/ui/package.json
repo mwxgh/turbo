@@ -23,12 +23,12 @@
     "@repo/utils": "workspace:*",
     "@tanstack/react-table": "9.3.1",
     "class-variance-authority": "0.7.1",
-    "cn": "0.5.0",
+    "cn": "0.5.2",
     "date-fns": "catalog:",
     "motion": "catalog:",
     "pulsoicon-react": "catalog:",
     "react-day-picker": "10.0.2",
-    "react-dropzone": "20.1.4",
+    "react-dropzone": "20.2.1",
     "sonner": "2.0.8"
   },
   "devDependencies": {

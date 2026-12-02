@@ -114,6 +114,55 @@ describe('itemSchema by part', () => {
     ).toBe(false)
   })
 
+  it('Part 3: an optional graphic and recorded audio, uploaded keys only', () => {
+    const p3 = schemaOf('P3')
+    const item = {
+      difficulty: 'EASY',
+      transcript: [{ speaker: 'W', text: 'Hi' }],
+      questions: [
+        question({ text: 'Q' }),
+        question({ text: 'Q' }),
+        question({ text: 'Q' }),
+      ],
+    }
+    const parsed = p3.parse({
+      ...item,
+      image: 'uploads/lingo/a.png',
+      audio: 'uploads/lingo/b.mp3',
+    })
+    expect(parsed).toMatchObject({
+      image: 'uploads/lingo/a.png',
+      audio: 'uploads/lingo/b.mp3',
+    })
+    expect(p3.safeParse({ ...item, audio: 'media/b.mp3' }).success).toBe(false)
+    expect(
+      p3.safeParse({ ...item, audio: 'uploads/../secret.mp3' }).success,
+    ).toBe(false)
+  })
+
+  it('Reading parts take no audio; Part 5 takes no image', () => {
+    const base = {
+      difficulty: 'EASY',
+      questions: [question({ text: 'A -------.' })],
+    }
+    expect(
+      schemaOf('P5').safeParse({ ...base, audio: 'uploads/lingo/b.mp3' })
+        .success,
+    ).toBe(false)
+    expect(
+      schemaOf('P5').safeParse({ ...base, image: 'uploads/lingo/a.png' })
+        .success,
+    ).toBe(false)
+    expect(
+      schemaOf('P7').safeParse({
+        ...base,
+        passage: 'Text',
+        questions: [question({ text: 'Q' }), question({ text: 'Q' })],
+        image: 'uploads/lingo/a.png',
+      }).success,
+    ).toBe(true)
+  })
+
   it('Part 6: question text may be omitted', () => {
     const p6 = schemaOf('P6')
     expect(

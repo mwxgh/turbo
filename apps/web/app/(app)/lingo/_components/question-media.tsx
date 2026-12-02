@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Headphones, Square, Volume2 } from 'pulsoicon-react'
 
 import { Button } from '@repo/ui/components/button'
+import { cn } from '@repo/ui/lib/utils'
 
 import type { ScriptLine } from '@/lib/queries/lingo'
 import { SPEEDS, canSpeak, speak, splitPassage } from '@/lib/speech'
@@ -62,17 +63,37 @@ const noSubscribe = () => () => {}
 const useCanSpeak = () =>
   useSyncExternalStore(noSubscribe, canSpeak, () => true)
 
+/** Plays a recorded audio file; returns a stop function. `onEnd` runs once, when done or stopped. */
+function playFile(url: string, onEnd: () => void, speed: number) {
+  const audio = new Audio(url)
+  audio.playbackRate = speed
+  let ended = false
+  const end = () => {
+    if (ended) return
+    ended = true
+    audio.pause()
+    onEnd()
+  }
+  audio.addEventListener('ended', end)
+  audio.addEventListener('error', end)
+  audio.play().catch(end)
+  return end
+}
+
 /**
- * Plays a script with the browser's voices. `locked`: already heard once in a full test (the real
- * exam plays each recording once). `fixedSpeed`: scored attempts play at normal speed only.
+ * Plays the item's recorded audio, or else its script with the browser's voices. `locked`: already
+ * heard once in a full test (the real exam plays each recording once). `fixedSpeed`: scored
+ * attempts play at normal speed only.
  */
 export function ListeningPlayer({
   lines,
+  audioUrl = null,
   locked = false,
   fixedSpeed = false,
   onPlayed,
 }: {
   lines: ScriptLine[]
+  audioUrl?: string | null
   locked?: boolean
   fixedSpeed?: boolean
   onPlayed?: () => void
@@ -83,12 +104,12 @@ export function ListeningPlayer({
   const stop = useRef<() => void>(undefined)
   const speechSupported = useCanSpeak()
 
-  // Leaving the question stops the voice. Keyed on the text, not the array: parents re-render
+  // Leaving the question stops the sound. Keyed on the text, not the array: parents re-render
   // (the exam clock ticks every second) with an equal new array, which used to cut the reading
-  const script = lines.map((line) => line.text).join('\n')
+  const script = audioUrl ?? lines.map((line) => line.text).join('\n')
   useEffect(() => () => stop.current?.(), [script])
 
-  if (!speechSupported)
+  if (!audioUrl && !speechSupported)
     return (
       <p className="text-sm text-muted-foreground">
         Trình duyệt này không đọc được âm thanh. Hãy dùng Chrome, Edge hoặc
@@ -103,14 +124,13 @@ export function ListeningPlayer({
     }
     setPlaying(true)
     onPlayed?.()
-    stop.current = speak(
-      lines,
-      () => {
-        setPlaying(false)
-        stop.current = undefined
-      },
-      speed,
-    )
+    const done = () => {
+      setPlaying(false)
+      stop.current = undefined
+    }
+    stop.current = audioUrl
+      ? playFile(audioUrl, done, speed)
+      : speak(lines, done, speed)
   }
 
   return (
@@ -124,7 +144,10 @@ export function ListeningPlayer({
         disabled={locked && !playing}
         onClick={toggle}
       >
-        {playing ? <Square aria-hidden /> : <Volume2 aria-hidden />}
+        {/* Both icons stay mounted: swapping them while the button turns disabled lets the
+            focusout of the unmounting icon animate it after unmount (motion dev invariant) */}
+        <Square aria-hidden className={cn(!playing && 'hidden')} />
+        <Volume2 aria-hidden className={cn(playing && 'hidden')} />
         {playing ? 'Dừng' : locked ? 'Đã nghe' : 'Nghe'}
       </Button>
       {!fixedSpeed && (
@@ -152,7 +175,7 @@ export function ListeningPlayer({
       )}
       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Headphones aria-hidden className="size-4" />
-        Giọng đọc của trình duyệt
+        {audioUrl ? 'Bản ghi âm' : 'Giọng đọc của trình duyệt'}
       </span>
     </div>
   )

@@ -86,6 +86,7 @@ export const toeicLr: ExamSpec = {
             questionsPerItem: [3, 3],
             media: ['audio'],
             transcript: true,
+            graphic: true,
           },
         ),
         choice(
@@ -99,6 +100,7 @@ export const toeicLr: ExamSpec = {
             questionsPerItem: [3, 3],
             media: ['audio'],
             transcript: true,
+            graphic: true,
           },
         ),
       ],
@@ -127,6 +129,7 @@ export const toeicLr: ExamSpec = {
             questionsPerItem: [4, 4],
             passage: true,
             questionText: 'optional',
+            graphic: true,
           },
         ),
         choice(
@@ -139,6 +142,7 @@ export const toeicLr: ExamSpec = {
             miniCount: 25,
             questionsPerItem: [2, 5],
             passage: true,
+            graphic: true,
           },
         ),
       ],

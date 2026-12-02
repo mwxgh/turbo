@@ -88,6 +88,7 @@ const attempt = (extra: Partial<Attempt> = {}): Attempt => ({
       transcript: null,
       accent: 'US',
       imageUrl: null,
+      audioUrl: null,
       text: 'Where is the meeting?',
       options: ['Upstairs.', 'At noon.', 'Yes.'],
       response: null,

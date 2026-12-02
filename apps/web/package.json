@@ -21,7 +21,7 @@
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-query-devtools": "catalog:",
-    "@tanstack/react-virtual": "3.14.21",
+    "@tanstack/react-virtual": "3.14.28",
     "date-fns": "catalog:",
     "motion": "catalog:",
     "next": "catalog:",
