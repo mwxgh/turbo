@@ -15,6 +15,7 @@ describe('PlannerService', () => {
     plannerTask: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
+      findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -78,6 +79,7 @@ describe('PlannerService', () => {
         status: 'DOING',
         date: new Date('2026-11-24T00:00:00Z'),
         position: 5,
+        completedAt: null,
       },
     })
   })
@@ -92,15 +94,54 @@ describe('PlannerService', () => {
         status: 'TODO',
         date: undefined,
         position: 0.5,
+        completedAt: null,
       },
     })
   })
 
+  it('stamps a task created as done', async () => {
+    await service.create(userId, { title: 'Done', status: 'DONE', position: 1 })
+    expect(prisma.plannerTask.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ completedAt: expect.any(Date) }),
+    })
+  })
+
+  it('stamps completedAt on DONE, keeps an old stamp and clears it on leaving DONE', async () => {
+    const before = Date.now()
+    prisma.plannerTask.findUnique.mockResolvedValueOnce({ completedAt: null })
+    await service.update(userId, id, { status: 'DONE' })
+    const stamp = prisma.plannerTask.update.mock.lastCall?.[0] as {
+      data: { completedAt: Date }
+    }
+    expect(stamp.data.completedAt.getTime()).toBeGreaterThanOrEqual(before)
+
+    const old = new Date('2026-11-20T03:00:00Z')
+    prisma.plannerTask.findUnique.mockResolvedValueOnce({ completedAt: old })
+    await service.update(userId, id, { status: 'DONE', position: 2 })
+    expect(prisma.plannerTask.update).toHaveBeenLastCalledWith({
+      where: { id, userId },
+      data: { status: 'DONE', position: 2, date: undefined, completedAt: old },
+    })
+
+    await service.update(userId, id, { status: 'TODO' })
+    expect(prisma.plannerTask.update).toHaveBeenLastCalledWith({
+      where: { id, userId },
+      data: { status: 'TODO', date: undefined, completedAt: null },
+    })
+
+    await service.update(userId, id, { title: 'Renamed' })
+    expect(prisma.plannerTask.update).toHaveBeenLastCalledWith({
+      where: { id, userId },
+      data: { title: 'Renamed', date: undefined, completedAt: undefined },
+    })
+  })
+
   it('updates and deletes only the owner’s task', async () => {
-    await service.update(userId, id, { date: null, status: 'DONE' })
+    prisma.plannerTask.findUnique.mockResolvedValue(null)
+    await service.update(userId, id, { date: null, status: 'TODO' })
     expect(prisma.plannerTask.update).toHaveBeenCalledWith({
       where: { id, userId },
-      data: { status: 'DONE', date: null },
+      data: { status: 'TODO', date: null, completedAt: null },
     })
     await service.remove(userId, id)
     expect(prisma.plannerTask.delete).toHaveBeenCalledWith({

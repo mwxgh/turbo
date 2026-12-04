@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { PrismaService } from '@repo/db/nest'
 import { AccessTokens } from '@repo/nest-common/auth'
+import { toDateKey } from '@repo/utils'
 
 import { createApp } from './create-app'
 
@@ -17,6 +18,19 @@ interface Task {
   date: string | null
   startMinute: number | null
   position: number
+  completedAt: string | null
+}
+
+interface Habit {
+  id: string
+  name: string
+  days: string[]
+  streak: { current: number; best: number }
+}
+
+interface Page<T> {
+  items: T[]
+  total: number
 }
 
 describe('Planner (e2e)', () => {
@@ -124,5 +138,178 @@ describe('Planner (e2e)', () => {
       .get(`${tasks}?from=2026-01-01&to=2026-12-31`)
       .set('authorization', owner)
       .expect(400)
+  })
+
+  it('stamps completedAt when a task is done and clears it when reopened', async () => {
+    const { body } = await http()
+      .post(tasks)
+      .set('authorization', owner)
+      .send({ title: 'Ship it' })
+      .expect(201)
+    const id = (body as Task).id
+    const done = await http()
+      .patch(`${tasks}/${id}`)
+      .set('authorization', owner)
+      .send({ status: 'DONE' })
+      .expect(200)
+    expect((done.body as Task).completedAt).toEqual(expect.any(String))
+    const reopened = await http()
+      .patch(`${tasks}/${id}`)
+      .set('authorization', owner)
+      .send({ status: 'TODO' })
+      .expect(200)
+    expect((reopened.body as Task).completedAt).toBeNull()
+  })
+
+  it('ticks habit days once, refuses the future and others’ habits', async () => {
+    const habits = '/api/planner/habits'
+    const today = toDateKey(new Date())
+    const { body } = await http()
+      .post(habits)
+      .set('authorization', owner)
+      .send({ name: 'Read 20 minutes', why: 'Calm evenings' })
+      .expect(201)
+    const id = (body as Habit).id
+    await http()
+      .post(habits)
+      .set('authorization', owner)
+      .send({ name: 'Read 20 minutes' })
+      .expect(409)
+
+    for (let i = 0; i < 2; i++)
+      await http()
+        .put(`${habits}/${id}/checks/${today}`)
+        .set('authorization', owner)
+        .expect(204)
+    await http()
+      .put(`${habits}/${id}/checks/2999-01-01`)
+      .set('authorization', owner)
+      .expect(400)
+    await http()
+      .put(`${habits}/${id}/checks/${today}`)
+      .set('authorization', other)
+      .expect(404)
+
+    const list = await http()
+      .get(habits)
+      .set('authorization', owner)
+      .expect(200)
+    expect(list.body).toEqual([
+      expect.objectContaining({
+        id,
+        days: [today],
+        streak: { current: 1, best: 1 },
+      }),
+    ])
+    const dash = await http()
+      .get('/api/planner/dashboard')
+      .set('authorization', owner)
+      .expect(200)
+    expect(dash.body).toMatchObject({
+      today,
+      stats: { habitsToday: { done: 1, total: 1 } },
+    })
+
+    // Someone else cannot clear it; the owner can, twice
+    await http()
+      .delete(`${habits}/${id}/checks/${today}`)
+      .set('authorization', other)
+      .expect(204)
+    for (let i = 0; i < 2; i++)
+      await http()
+        .delete(`${habits}/${id}/checks/${today}`)
+        .set('authorization', owner)
+        .expect(204)
+    const after = await http()
+      .get(habits)
+      .set('authorization', owner)
+      .expect(200)
+    expect((after.body as Habit[])[0]!.days).toEqual([])
+
+    await http()
+      .delete(`${habits}/${id}`)
+      .set('authorization', other)
+      .expect(404)
+    await http()
+      .delete(`${habits}/${id}`)
+      .set('authorization', owner)
+      .expect(204)
+  })
+
+  it('lists journal entries and notes of the owner only, with filters', async () => {
+    const journal = '/api/planner/journal'
+    const notes = '/api/planner/notes'
+    const entry = await http()
+      .post(journal)
+      .set('authorization', owner)
+      .send({ mood: 'GREAT', body: 'Finished the draft' })
+      .expect(201)
+    expect(entry.body).toMatchObject({
+      date: `${toDateKey(new Date())}T00:00:00.000Z`,
+    })
+    await http()
+      .post(journal)
+      .set('authorization', owner)
+      .send({ mood: 'TOUGH', body: 'Long meeting', date: '2026-11-02' })
+      .expect(201)
+    await http()
+      .post(journal)
+      .set('authorization', owner)
+      .send({ mood: 'SAD', body: 'x' })
+      .expect(400)
+
+    const great = await http()
+      .get(`${journal}?filter[mood]=GREAT`)
+      .set('authorization', owner)
+      .expect(200)
+    expect(
+      (great.body as Page<{ body: string }>).items.map((e) => e.body),
+    ).toEqual(['Finished the draft'])
+    const theirs = await http()
+      .get(journal)
+      .set('authorization', other)
+      .expect(200)
+    expect((theirs.body as Page<unknown>).total).toBe(0)
+
+    await http()
+      .post(notes)
+      .set('authorization', owner)
+      .send({ title: 'Old idea', tag: 'Ý tưởng' })
+      .expect(201)
+    const pinned = await http()
+      .post(notes)
+      .set('authorization', owner)
+      .send({ title: 'Pinned plan', pinned: true })
+      .expect(201)
+    await http()
+      .post(notes)
+      .set('authorization', owner)
+      .send({ title: 'Newest' })
+      .expect(201)
+
+    const list = await http().get(notes).set('authorization', owner).expect(200)
+    expect(
+      (list.body as Page<{ title: string }>).items.map((n) => n.title),
+    ).toEqual(['Pinned plan', 'Newest', 'Old idea'])
+    const tagged = await http()
+      .get(`${notes}?keyword=idea&filter[tag]=${encodeURIComponent('Ý tưởng')}`)
+      .set('authorization', owner)
+      .expect(200)
+    expect((tagged.body as Page<unknown>).total).toBe(1)
+
+    const id = (pinned.body as { id: string }).id
+    await http()
+      .patch(`${notes}/${id}`)
+      .set('authorization', other)
+      .send({ pinned: false })
+      .expect(404)
+    const dash = await http()
+      .get('/api/planner/dashboard')
+      .set('authorization', owner)
+      .expect(200)
+    expect(dash.body).toMatchObject({
+      checkin: { mood: 'GREAT', body: 'Finished the draft' },
+      pinnedNotes: [{ title: 'Pinned plan' }],
+    })
   })
 })

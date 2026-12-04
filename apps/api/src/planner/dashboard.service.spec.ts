@@ -1,0 +1,125 @@
+import { Test } from '@nestjs/testing'
+
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { PrismaService } from '@repo/db/nest'
+
+import { PlannerDashboardService } from './dashboard.service'
+
+const userId = '11111111-1111-4111-8111-111111111111'
+// 10:00 on Saturday 2026-12-05 in Vietnam
+const now = new Date('2026-12-05T03:00:00Z')
+const day = (key: string) => new Date(`${key}T00:00:00Z`)
+const task = (id: string, date: string, status = 'TODO') => ({
+  id,
+  date: day(date),
+  status,
+})
+
+describe('PlannerDashboardService', () => {
+  let service: PlannerDashboardService
+  const prisma = {
+    plannerTask: { findMany: vi.fn(), count: vi.fn() },
+    plannerHabit: { findMany: vi.fn() },
+    plannerJournalEntry: { findMany: vi.fn(), findFirst: vi.fn() },
+    plannerNote: { findMany: vi.fn() },
+  }
+
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        PlannerDashboardService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile()
+    service = moduleRef.get(PlannerDashboardService)
+  })
+
+  it('sums up today, this week, habits and the streak', async () => {
+    prisma.plannerTask.findMany
+      // this week (Mon 30/11 – Sun 06/12)
+      .mockResolvedValueOnce([
+        task('a', '2026-12-05', 'DONE'),
+        task('b', '2026-12-05'),
+        task('c', '2026-12-01', 'DONE'),
+      ])
+      // coming up
+      .mockResolvedValueOnce([task('d', '2026-12-07')])
+      // done tasks: Thu 3rd (Vietnam) and today
+      .mockResolvedValueOnce([
+        { completedAt: new Date('2026-12-03T05:00:00Z') },
+        { completedAt: new Date('2026-12-05T02:00:00Z') },
+      ])
+    prisma.plannerTask.count.mockResolvedValue(2)
+    prisma.plannerHabit.findMany.mockResolvedValue([
+      {
+        id: 'h1',
+        name: 'Read',
+        color: 'sky',
+        checks: [{ date: day('2026-12-04') }],
+      },
+      {
+        id: 'h2',
+        name: 'Walk',
+        color: 'rose',
+        checks: [{ date: day('2026-12-05') }],
+      },
+    ])
+    prisma.plannerJournalEntry.findMany.mockResolvedValue([
+      { date: day('2026-12-02'), mood: 'TOUGH' },
+      { date: day('2026-12-02'), mood: 'GREAT' },
+    ])
+    const checkin = {
+      id: 'j',
+      date: day('2026-12-05'),
+      mood: 'OKAY',
+      body: 'Hi',
+    }
+    prisma.plannerJournalEntry.findFirst.mockResolvedValue(checkin)
+    prisma.plannerNote.findMany.mockResolvedValue([])
+
+    const dash = await service.dashboard(userId, now)
+
+    expect(dash.today).toBe('2026-12-05')
+    expect(dash.stats).toEqual({
+      tasksToday: { done: 1, total: 2 },
+      overdue: 2,
+      habitsToday: { done: 1, total: 2 },
+      // 2nd (journal), 3rd (task), 4th (habit), 5th (task, habit)
+      streak: { current: 4, best: 4 },
+    })
+    expect(dash.tasks.map((t) => t.id)).toEqual(['a', 'b'])
+    expect(dash.week.map((d) => d.date)).toEqual([
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+    ])
+    expect(dash.week[1]).toEqual({
+      date: '2026-12-01',
+      total: 1,
+      done: 1,
+      active: false,
+      mood: null,
+    })
+    // The last mood written about the day wins
+    expect(dash.week[2]).toMatchObject({ active: true, mood: 'GREAT' })
+    expect(dash.habits).toEqual([
+      { id: 'h1', name: 'Read', color: 'sky', doneToday: false, streak: 1 },
+      { id: 'h2', name: 'Walk', color: 'rose', doneToday: true, streak: 1 },
+    ])
+    expect(dash.activity.at(-1)).toEqual({ date: '2026-12-05', count: 1 })
+    expect(dash.checkin).toBe(checkin)
+    expect(prisma.plannerTask.count).toHaveBeenCalledWith({
+      where: {
+        userId,
+        status: { not: 'DONE' },
+        date: { lt: day('2026-12-05') },
+      },
+    })
+  })
+})
