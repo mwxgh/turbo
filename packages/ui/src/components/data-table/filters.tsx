@@ -257,7 +257,7 @@ export function DataTableToolbar<TData extends RowData>({
 }
 
 /** Text input that reports changes after typing pauses (one request, not one per key). */
-function DebouncedInput({
+export function DebouncedInput({
   value,
   onChange,
   delay = 300,
