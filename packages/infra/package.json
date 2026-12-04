@@ -10,6 +10,10 @@
       "types": "./dist/redis/index.d.ts",
       "default": "./dist/redis/index.js"
     },
+    "./redis/socket-emitter": {
+      "types": "./dist/redis/socket-emitter.d.ts",
+      "default": "./dist/redis/socket-emitter.js"
+    },
     "./redis/socket-io": {
       "types": "./dist/redis/socket-io.d.ts",
       "default": "./dist/redis/socket-io.js"

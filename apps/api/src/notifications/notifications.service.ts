@@ -13,7 +13,7 @@ import {
   toPrismaListArgs,
 } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
-import type { SocketEmitter } from '@repo/infra/redis/socket-io'
+import type { SocketEmitter } from '@repo/infra/redis/socket-emitter'
 import {
   type NotificationPayload,
   SOCKET_NAMESPACE,

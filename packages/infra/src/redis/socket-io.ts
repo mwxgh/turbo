@@ -2,7 +2,6 @@ import type { INestApplicationContext } from '@nestjs/common'
 import { IoAdapter } from '@nestjs/platform-socket.io'
 
 import { createAdapter } from '@socket.io/redis-adapter'
-import { Emitter } from '@socket.io/redis-emitter'
 import type { Redis } from 'ioredis'
 import type { Server, ServerOptions } from 'socket.io'
 
@@ -40,19 +39,3 @@ export class RedisIoAdapter extends IoAdapter {
     await Promise.all([this.pub.quit(), this.sub.quit()])
   }
 }
-
-/**
- * Emits Socket.IO events from a process without a socket server (the api): they go through
- * Redis to the socket instances of `RedisIoAdapter`. Same `channel` as the adapter.
- *
- *   createSocketEmitter<ServerToClientEvents>(redis, `${env.redisKeyPrefix}socket.io`)
- *     .of(SOCKET_NAMESPACE).to(userRoom(id)).emit('notification:new', payload)
- */
-export function createSocketEmitter<
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Emitter's own EventsMap constraint, which the package does not export
-  Events extends Record<string, any>,
->(redis: Redis, channel: string): Emitter<Events> {
-  return new Emitter<Events>(redis, { key: channel })
-}
-
-export type { Emitter as SocketEmitter } from '@socket.io/redis-emitter'
