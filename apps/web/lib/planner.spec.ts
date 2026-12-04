@@ -4,13 +4,17 @@ import type { PlannerTask } from '@repo/types'
 
 import {
   formatMinute,
+  greeting,
+  lastDays,
   layoutDay,
   monthGrid,
   normalizeDay,
   parseMinute,
+  plannerListQuery,
   plannerRange,
   positionBetween,
   shiftDay,
+  shortWeekday,
   taskDay,
   timeLabel,
   weekDays,
@@ -96,5 +100,38 @@ describe('planner time helpers', () => {
       ['c', 0, 2],
       ['d', 0, 1],
     ])
+  })
+})
+
+describe('habits, journal and notes helpers', () => {
+  it('lists the last days ending today and labels them', () => {
+    expect(lastDays(3, '2026-12-01')).toEqual([
+      '2026-11-29',
+      '2026-11-30',
+      '2026-12-01',
+    ])
+    expect(shortWeekday('2026-12-05')).toBe('T7 05/12')
+    expect(shortWeekday('2026-12-06')).toBe('CN 06/12')
+  })
+
+  it('greets by the hour in Vietnam', () => {
+    expect(greeting(new Date('2026-12-05T00:30:00Z'))).toBe('Chào buổi sáng')
+    expect(greeting(new Date('2026-12-05T07:00:00Z'))).toBe('Chào buổi chiều')
+    expect(greeting(new Date('2026-12-05T13:00:00Z'))).toBe('Chào buổi tối')
+  })
+
+  it('turns the URL state into an API list query', () => {
+    expect(plannerListQuery({ keyword: null, mood: null, page: 1 })).toEqual({
+      page: 1,
+      pageSize: 20,
+    })
+    expect(
+      plannerListQuery({ keyword: ' plan ', tag: 'Ý tưởng', page: 0 }),
+    ).toEqual({
+      page: 1,
+      pageSize: 20,
+      keyword: 'plan',
+      filter: { tag: 'Ý tưởng' },
+    })
   })
 })

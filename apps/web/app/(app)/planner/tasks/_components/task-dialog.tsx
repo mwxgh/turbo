@@ -18,10 +18,14 @@ import { Input } from '@repo/ui/components/input'
 import { Textarea } from '@repo/ui/components/textarea'
 import { cn } from '@repo/ui/lib/utils'
 
+import {
+  ColorPicker,
+  Segmented,
+  SubmitError,
+} from '@/app/(app)/planner/_components/form-parts'
 import type { PlannerTaskInput } from '@/app/(app)/planner/actions'
 import type { ActionState } from '@/lib/action-toast'
 import {
-  COLORS,
   PRIORITIES,
   STATUSES,
   formatMinute,
@@ -97,45 +101,6 @@ export function TaskDialog({ draft, onClose, ...props }: TaskDialogProps) {
         )}
       </DialogContent>
     </Dialog>
-  )
-}
-
-function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string
-  value: T
-  options: { value: T; label: string }[]
-  onChange: (value: T) => void
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="flex rounded-lg bg-muted p-0.5"
-    >
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={value === option.value}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            `flex-1 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap
-            transition-all`,
-            value === option.value
-              ? 'bg-background text-foreground shadow-xs'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
   )
 }
 
@@ -323,36 +288,16 @@ function TaskForm({
         {(field) => (
           <Field>
             <FieldLabel>Màu</FieldLabel>
-            <div role="radiogroup" aria-label="Màu" className="flex gap-2">
-              {Object.entries(COLORS).map(([key, color]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="radio"
-                  aria-label={key}
-                  aria-checked={field.state.value === key}
-                  onClick={() => field.handleChange(key)}
-                  className={cn(
-                    `size-7 rounded-full ring-offset-2 ring-offset-popover
-                    transition-transform hover:scale-110`,
-                    color.dot,
-                    field.state.value === key && 'ring-2 ring-foreground/70',
-                  )}
-                />
-              ))}
-            </div>
+            <ColorPicker
+              value={field.state.value}
+              onChange={field.handleChange}
+            />
           </Field>
         )}
       </form.Field>
 
       <form.Subscribe selector={(s) => s.errorMap.onSubmit}>
-        {(error) =>
-          error ? (
-            <p role="alert" className="text-sm text-destructive">
-              {String(error)}
-            </p>
-          ) : null
-        }
+        {(error) => <SubmitError error={error} />}
       </form.Subscribe>
 
       <DialogFooter className="items-center sm:justify-between">

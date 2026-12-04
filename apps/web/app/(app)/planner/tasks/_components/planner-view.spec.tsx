@@ -37,6 +37,7 @@ const task = (id: string, patch: Partial<PlannerTask>): PlannerTask => ({
   durationMinutes: 60,
   color: 'sky',
   position: 1,
+  completedAt: null,
   createdAt: '2026-11-01T00:00:00.000Z',
   updatedAt: '2026-11-01T00:00:00.000Z',
   ...patch,
