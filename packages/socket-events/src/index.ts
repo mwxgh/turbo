@@ -18,6 +18,7 @@ export interface NotificationPayload {
   id: string
   kind:
     | 'STUDY_REMINDER'
+    | 'PLANNER_REMINDER'
     | 'JOB_DONE'
     | 'JOB_FAILED'
     | 'CONTENT_PUBLISHED'

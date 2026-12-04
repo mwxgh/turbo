@@ -10,6 +10,7 @@ export const notificationListSpec = defineListSpecFor<Notification>()({
       type: 'enum',
       values: [
         'STUDY_REMINDER',
+        'PLANNER_REMINDER',
         'JOB_DONE',
         'JOB_FAILED',
         'CONTENT_PUBLISHED',
