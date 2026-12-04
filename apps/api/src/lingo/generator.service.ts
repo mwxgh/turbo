@@ -11,10 +11,12 @@ import {
   LingoBatchStatus,
   LingoContentStatus,
   type LingoTestKind,
+  NotificationKind,
   type Prisma,
 } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
 
+import { NotificationsService } from '../notifications/notifications.service'
 import { AdminService, type ImportResult, type RowError } from './admin.service'
 import { ArkModel, extractJson } from './ark-model'
 import { partTarget, pickItems } from './assemble'
@@ -142,6 +144,7 @@ export class GeneratorService implements OnModuleInit {
     private readonly model: ArkModel,
     private readonly admin: AdminService,
     private readonly tests: TestsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** Runs live in this process: one cut off by a restart will never finish. */
@@ -267,11 +270,23 @@ export class GeneratorService implements OnModuleInit {
     job: (progress: Progress) => Promise<void>,
   ) {
     const progress = new Progress()
-    const finish = (status: LingoBatchStatus, message?: string) =>
-      this.prisma.lingoBatch.update({
+    const finish = async (status: LingoBatchStatus, message?: string) => {
+      const batch = await this.prisma.lingoBatch.update({
         where: { id: batchId },
         data: { ...progress.data, status, message: message?.slice(0, 1000) },
       })
+      const done = status === LingoBatchStatus.DONE
+      const what = `AI sinh nội dung ${batch.exam}${batch.part ? ` ${batch.part}` : ''}`
+      await this.notifications.notify([batch.createdById], {
+        kind: done ? NotificationKind.JOB_DONE : NotificationKind.JOB_FAILED,
+        title: done ? `${what}: xong` : `${what}: lỗi`,
+        body: done
+          ? `${progress.succeeded} câu mới đang chờ duyệt.`
+          : (message ?? ''),
+        href: done ? '/teach/items' : '/teach',
+        dedupeKey: `batch:${batchId}`,
+      })
+    }
     void job(progress)
       .then(() =>
         progress.succeeded

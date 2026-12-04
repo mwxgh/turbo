@@ -13,6 +13,28 @@ export interface ChatMessage {
   sentAt: string
 }
 
+/** A notification as the bell shows it (a `Notification` row of @repo/db, dates as ISO strings). */
+export interface NotificationPayload {
+  id: string
+  kind:
+    | 'STUDY_REMINDER'
+    | 'JOB_DONE'
+    | 'JOB_FAILED'
+    | 'CONTENT_PUBLISHED'
+    | 'ANNOUNCEMENT'
+  title: string
+  body: string
+  href: string | null
+  readAt: string | null
+  createdAt: string
+}
+
+/**
+ * Room of one user's sockets: the gateway joins every connection to it, the api emits a user's
+ * notifications to it (through Redis, `@repo/infra/redis/socket-io`).
+ */
+export const userRoom = (userId: string) => `user:${userId}`
+
 /** Ack payload returned by every client → server event. */
 export type Ack<T = undefined> =
   { ok: true; data: T } | { ok: false; errors: string[] }
@@ -21,6 +43,7 @@ export type Ack<T = undefined> =
 export interface ServerToClientEvents {
   'chat:message': (message: ChatMessage) => void
   'room:joined': (payload: { room: string; socketId: string }) => void
+  'notification:new': (notification: NotificationPayload) => void
 }
 
 /** Events clients emit to the server. */

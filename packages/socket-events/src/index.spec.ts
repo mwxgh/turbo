@@ -6,11 +6,16 @@ import {
   type ClientToServerEvents,
   SOCKET_NAMESPACE,
   type ServerToClientEvents,
+  userRoom,
 } from './index.js'
 
 describe('socket contract', () => {
   it('uses the /events namespace', () => {
     expect(SOCKET_NAMESPACE).toBe('/events')
+  })
+
+  it('names one room per user', () => {
+    expect(userRoom('u1')).toBe('user:u1')
   })
 
   // Compile-time checks (enforced by `check-types`): renaming an event or
@@ -20,7 +25,7 @@ describe('socket contract', () => {
       'room:join' | 'chat:send'
     >()
     expectTypeOf<keyof ServerToClientEvents>().toEqualTypeOf<
-      'chat:message' | 'room:joined'
+      'chat:message' | 'room:joined' | 'notification:new'
     >()
     expectTypeOf<
       Parameters<ClientToServerEvents['chat:send']>[0]

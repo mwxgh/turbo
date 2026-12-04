@@ -150,7 +150,7 @@ Giống study4: chỉ chế độ **Full test** mới có điểm quy đổi. Ch
 ### 4.1 Hồ sơ theo kỳ thi
 
 - Người học chọn kỳ thi đang ôn (có thể nhiều): mỗi kỳ có **mục tiêu** (TOEIC 650, IELTS 6.5, HSK 4 đạt) và **ngày thi** (tuỳ chọn).
-- Dashboard theo kỳ thi đang chọn: thẻ cần ôn hôm nay, điểm dự đoán gần nhất và mục tiêu, 3 dạng câu yếu nhất, streak.
+- Dashboard (`/lingo`, kỳ thi theo `?exam=`, mặc định TOEIC): thẻ cần ôn hôm nay, streak, độ chính xác, điểm dự đoán và mục tiêu; số câu đã làm mỗi ngày (14 ngày), giai đoạn lộ trình và tuần đang học, tiến độ giáo trình và bài học tiếp, 3 dạng câu yếu nhất, bài gần đây. Bố cục chung của trang tổng quan: ADR 0037.
 
 ### 4.2 Thư viện đề (`/lingo/[exam]/tests`)
 
@@ -331,7 +331,7 @@ Mọi route cần đăng nhập. Route admin có `@Roles(Role.ADMIN)`. Controlle
 | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `GET /lingo/exams`                                                                                               | Danh sách kỳ thi đang mở (từ spec)                                                         |
 | `GET/PUT /lingo/goals/:exam`                                                                                     | Mục tiêu, ngày thi, cài đặt                                                                |
-| `GET /lingo/:exam/dashboard`                                                                                     | Thẻ cần ôn, điểm dự đoán, dạng câu yếu, streak                                             |
+| `GET /lingo/dashboard/:exam`                                                                                     | Dashboard: số liệu, câu mỗi ngày, lộ trình, giáo trình                                     |
 | `GET /lingo/:exam/tests` · `GET /lingo/tests/:id`                                                                | Thư viện đề (`ListQueryDto`), chi tiết đề                                                  |
 | `POST /lingo/attempts`                                                                                           | `{ exam, testId?, mode, parts?, timeLimitSec?, placement? }` → câu hỏi (không có đáp án)   |
 | `GET /lingo/roadmap/:exam`                                                                                       | Lộ trình: giai đoạn, nhiệm vụ, lịch 12 tuần (`plan`), tiến độ tính từ hoạt động            |
@@ -347,6 +347,7 @@ Mọi route cần đăng nhập. Route admin có `@Roles(Role.ADMIN)`. Controlle
 | `POST /lingo/questions/:id/report`                                                                               | Báo câu sai                                                                                |
 | `POST /lingo/admin/imports` · `POST /lingo/admin/decks/:id/import`                                               | Nhập file JSON đề / CSV từ vựng → kết quả từng dòng                                        |
 | `/lingo/admin/items`, `PUT /lingo/admin/items/:id/image`                                                         | Item: danh sách, duyệt, gắn ảnh Part 1                                                     |
+| `GET /lingo/admin/dashboard/:exam`                                                                               | Dashboard khu ra đề: câu / đề / bài theo trạng thái, học viên hoạt động, bài nộp mỗi ngày  |
 | `GET /lingo/exams/:exam/tests` · `GET /lingo/tests/:id`                                                          | Thư viện đề (đã xuất bản), chi tiết đề + lần làm của tôi                                   |
 | `GET/POST /lingo/admin/tests` · `POST .../tests/:id/status`                                                      | Danh sách đề, ghép đề từ câu đã duyệt, xuất bản / gỡ (`DELETE` xoá)                        |
 | `GET /lingo/admin/courses/:exam` · `/lingo/admin/lesson-modules`, `/lingo/admin/lessons` (`POST`/`PUT`/`DELETE`) | Giáo trình: module và bài (cả bản nháp), soạn Markdown (ADR 0031)                          |
@@ -361,25 +362,25 @@ Mọi route cần đăng nhập. Route admin có `@Roles(Role.ADMIN)`. Controlle
 
 Hai site trong `apps/web` (ADR 0019): site học viên `/lingo`, khu ra đề `/teach` (chỉ admin). Phòng thi nằm ngoài layout app.
 
-| Route                                    | Nội dung                                                                                              |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `/lingo`                                 | Chọn kỳ thi (TOEIC; IELTS, HSK hiện "Sắp có")                                                         |
-| `/lingo/roadmap`                         | Lộ trình 4 giai đoạn, lịch 12 tuần, bài kiểm tra đầu vào, việc hôm nay (ADR 0020, 0021)               |
-| `/lingo/lessons`, `/lingo/lessons/[id]`  | Giáo trình (khởi đầu 26 bài, 5 chương), luyện ngay theo dạng câu (ADR 0022, 0031)                     |
-| `/lingo/[exam]/tests`                    | Thư viện đề: lọc Full / Mini, số câu, thời gian, lượt làm                                             |
-| `/lingo/tests/[id]`                      | Trang đề: Luyện tập (chọn Part, thời gian) / Full test                                                |
-| `/lingo/attempts/[id]/take`              | Phòng thi (`app/(room)`): câu theo nhóm, bảng số câu theo Part, đồng hồ, toàn màn hình                |
-| `/lingo/attempts/[id]`                   | Kết quả: điểm quy đổi, đúng / sai / bỏ trống, theo Part, kỹ năng cần luyện, phiếu trả lời, giải thích |
-| `/lingo/history`                         | Lịch sử: biểu đồ điểm full test (hoặc độ chính xác), các lần làm, làm tiếp bài dở                     |
-| `/lingo/[exam]`                          | Luyện tập: dashboard, luyện nhanh theo Part                                                           |
-| `/lingo/[exam]/mistakes`                 | Sổ câu sai                                                                                            |
-| `/lingo/review`                          | Phiên ôn thẻ (Space lật, 1–4 chấm)                                                                    |
-| `/lingo/chat?c=<id>`                     | Hỏi AI tutor, danh sách hội thoại                                                                     |
-| `/teach`                                 | Khu ra đề: việc cần làm, lịch sử nhập và sinh AI                                                      |
-| `/teach/tests`                           | Ghép đề, AI sinh trọn đề, duyệt và xuất bản đề                                                        |
-| `/teach/items`                           | Ngân hàng câu hỏi: duyệt / loại, ảnh Part 1                                                           |
-| `/teach/lessons` · `/teach/lessons/[id]` | Giáo trình: thêm / sửa / xoá module và bài, xem trước Markdown, xuất bản                              |
-| `/teach/ai` · `/teach/import`            | AI sinh câu và thẻ từ · nhập JSON / CSV, dữ liệu mẫu                                                  |
+| Route                                    | Nội dung                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `/lingo`                                 | Tổng quan: dashboard của kỳ thi đang ôn (đổi kỳ thi khi mở từ 2 kỳ)                                           |
+| `/lingo/roadmap`                         | Lộ trình 4 giai đoạn, lịch 12 tuần, bài kiểm tra đầu vào, việc hôm nay (ADR 0020, 0021)                       |
+| `/lingo/lessons`, `/lingo/lessons/[id]`  | Giáo trình (khởi đầu 26 bài, 5 chương), luyện ngay theo dạng câu (ADR 0022, 0031)                             |
+| `/lingo/[exam]/tests`                    | Thư viện đề: lọc Full / Mini, số câu, thời gian, lượt làm                                                     |
+| `/lingo/tests/[id]`                      | Trang đề: Luyện tập (chọn Part, thời gian) / Full test                                                        |
+| `/lingo/attempts/[id]/take`              | Phòng thi (`app/(room)`): câu theo nhóm, bảng số câu theo Part, đồng hồ, toàn màn hình                        |
+| `/lingo/attempts/[id]`                   | Kết quả: điểm quy đổi, đúng / sai / bỏ trống, theo Part, kỹ năng cần luyện, phiếu trả lời, giải thích         |
+| `/lingo/history`                         | Lịch sử: biểu đồ điểm full test (hoặc độ chính xác), các lần làm, làm tiếp bài dở                             |
+| `/lingo/[exam]`                          | Luyện tập: luyện nhanh theo Part, vào thư viện đề                                                             |
+| `/lingo/[exam]/mistakes`                 | Sổ câu sai                                                                                                    |
+| `/lingo/review`                          | Phiên ôn thẻ (Space lật, 1–4 chấm)                                                                            |
+| `/lingo/chat?c=<id>`                     | Hỏi AI tutor, danh sách hội thoại                                                                             |
+| `/teach`                                 | Khu ra đề: dashboard (việc cần làm, bài học viên nộp mỗi ngày, nội dung đã xuất bản), lịch sử nhập và sinh AI |
+| `/teach/tests`                           | Ghép đề, AI sinh trọn đề, duyệt và xuất bản đề                                                                |
+| `/teach/items`                           | Ngân hàng câu hỏi: duyệt / loại, ảnh Part 1                                                                   |
+| `/teach/lessons` · `/teach/lessons/[id]` | Giáo trình: thêm / sửa / xoá module và bài, xem trước Markdown, xuất bản                                      |
+| `/teach/ai` · `/teach/import`            | AI sinh câu và thẻ từ · nhập JSON / CSV, dữ liệu mẫu                                                          |
 
 Màn làm bài dựng từ spec + `type` của câu: mỗi `QuestionType` một component (`SingleChoice`, `GapFill`…).
 Thêm kỳ thi mới không cần màn mới. Giao diện theo skill `ui-ux-pro-max`, component `@repo/ui`, kiểm tra light và dark.

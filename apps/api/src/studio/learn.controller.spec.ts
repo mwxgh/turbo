@@ -15,7 +15,7 @@ describe('Studio learn controllers', () => {
   let learn: LearnController
   let admin: AdminLearnController
   const learnService = {
-    overview: vi.fn(),
+    dashboard: vi.fn(),
     garden: vi.fn(),
     tracks: vi.fn(),
     track: vi.fn(),
@@ -53,11 +53,13 @@ describe('Studio learn controllers', () => {
     await learn.setDone(user, ID, { done: true })
     await learn.submitQuiz(user, ID, { answers: [0, 1] })
     await learn.garden(user)
+    await learn.dashboard(user)
 
     expect(learnService.lesson).toHaveBeenCalledWith(ID, 'ts', 'intro')
     expect(learnService.setDone).toHaveBeenCalledWith(ID, ID, true)
     expect(learnService.submitQuiz).toHaveBeenCalledWith(ID, ID, [0, 1])
     expect(learnService.garden).toHaveBeenCalledWith(ID)
+    expect(learnService.dashboard).toHaveBeenCalledWith(ID)
   })
 
   it('delegates admin routes', async () => {

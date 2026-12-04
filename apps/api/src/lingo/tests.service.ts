@@ -13,6 +13,7 @@ import {
 import { PrismaService } from '@repo/db/nest'
 import { type ListQuery, paginated } from '@repo/utils'
 
+import { NotificationsService } from '../notifications/notifications.service'
 import { partTarget, pickItems, shuffle, timeLimitSec } from './assemble'
 import { testListSpec } from './lingo.list-spec'
 import { type ExamSpec, getExam } from './specs'
@@ -70,7 +71,10 @@ function summary(
 
 @Injectable()
 export class TestsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   /** Published tests of an exam: the learner's submitted attempts and everyone's (`takers`). */
   async list(userId: string, examCode: string, query: ListQuery) {
@@ -231,7 +235,17 @@ export class TestsService {
           `${pending} item(s) of this test are not published yet`,
         )
     }
-    return this.prisma.lingoTest.update({ where: { id }, data: { status } })
+    const updated = await this.prisma.lingoTest.update({
+      where: { id },
+      data: { status },
+    })
+    if (status === LingoContentStatus.PUBLISHED)
+      await this.notifications.contentPublished(`lingo-test:${id}`, {
+        title: `Đề mới: ${updated.title}`,
+        body: 'Một đề thi mới vừa được mở trong thư viện đề Lingo.',
+        href: `/lingo/tests/${id}`,
+      })
+    return updated
   }
 
   async remove(id: string) {

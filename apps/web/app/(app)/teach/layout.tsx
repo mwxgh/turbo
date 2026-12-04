@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { currentUser } from '@/lib/lingo'
+import { currentUser } from '@/lib/current-user'
 
 import { TeachNav } from './_components/teach-nav'
 
@@ -12,14 +12,13 @@ export default async function TeachLayout({ children }: LayoutProps<'/teach'>) {
   const user = await currentUser()
   if (user?.role !== 'ADMIN') notFound()
   return (
-    <div
-      className="mx-auto grid w-full max-w-7xl lg:grid-cols-[15rem_1fr]
-        lg:gap-6"
-    >
-      <TeachNav />
-      <main className="flex min-w-0 flex-col gap-8 px-4 py-8 sm:py-10">
+    <TeachNav user={user}>
+      <main
+        className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-8 px-4
+          py-8"
+      >
         {children}
       </main>
-    </div>
+    </TeachNav>
   )
 }

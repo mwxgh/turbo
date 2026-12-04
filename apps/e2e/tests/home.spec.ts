@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('home lists the apps and shows the API as online', async ({ page }) => {
+test('home lists the apps and the support card', async ({ page }) => {
   await page.goto('/')
 
   await expect(
@@ -16,10 +16,14 @@ test('home lists the apps and shows the API as online', async ({ page }) => {
     await expect(
       page.getByRole('link', { name: new RegExp(name) }),
     ).toHaveCount(0)
-  await expect(page.getByText('online')).toBeVisible()
+  // The Ko-fi panel itself is not opened: e2e stays off the network
+  await expect(
+    page.getByRole('heading', { name: 'Buy me a coffee', level: 2 }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: /Support/ })).toBeVisible()
 })
 
-test('opens an app from its card and comes back from the header', async ({
+test('opens an app from its card and comes back from its sidebar', async ({
   page,
 }) => {
   await page.goto('/')
@@ -28,12 +32,16 @@ test('opens an app from its card and comes back from the header', async ({
   await expect(
     page.getByRole('heading', { name: 'Studio', level: 1 }),
   ).toBeVisible()
-  // The header names the current app
-  await expect(
-    page.getByRole('navigation', { name: 'Location' }).getByText('Studio'),
-  ).toHaveAttribute('aria-current', 'page')
+  // The top bar names the app and the section
+  const where = page.getByRole('navigation', { name: 'Vị trí' })
+  await expect(where).toContainText('Studio')
+  await expect(where.getByText('Tổng quan')).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
 
-  await page.getByRole('link', { name: 'Turbo' }).click()
+  await page.getByRole('button', { name: 'Studio: đổi ứng dụng' }).click()
+  await page.getByRole('menuitem', { name: 'Tất cả ứng dụng' }).click()
   await expect(page).toHaveURL(/\/$/)
 })
 

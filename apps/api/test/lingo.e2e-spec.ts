@@ -111,6 +111,17 @@ describe('Lingo (e2e)', () => {
   it('keeps admin routes for admins', async () => {
     await as(learner).post('/admin/items/import', {}).expect(403)
     await as(learner).get('/admin/items').expect(403)
+    await as(learner).get('/admin/dashboard/TOEIC_LR').expect(403)
+    const dashboard = await as(admin)
+      .get('/admin/dashboard/TOEIC_LR')
+      .expect(200)
+    expect(dashboard.body).toMatchObject({
+      items: { PUBLISHED: expect.any(Number) as number },
+      activeLearners: expect.any(Number) as number,
+    })
+    expect((dashboard.body as { activity: unknown[] }).activity).toHaveLength(
+      14,
+    )
   })
 
   it('imports a content file once', async () => {
@@ -415,13 +426,17 @@ describe('Lingo (e2e)', () => {
       review: { new: number }
       totals: { attempts: number; answered: number }
       streak: number
+      activity: { date: string; count: number }[]
     }
     expect(dashboard).toMatchObject({
       goal: { targetScore: 650 },
       review: { new: 4 },
       totals: { attempts: 1, answered: 3 },
       streak: 1,
+      roadmap: { target: 650 },
+      lessons: { total: expect.any(Number) as number },
     })
+    expect(dashboard.activity.at(-1)?.count).toBe(3)
   })
 
   it('learns the "từ mở rộng" of a card in the learner\'s own deck', async () => {

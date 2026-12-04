@@ -1,14 +1,19 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
 
+import { LingoContentStatus } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
 
+import { NotificationsService } from '../notifications/notifications.service'
 import type { LessonDto, LessonModuleDto } from './dto/lessons.dto'
 import { getExam } from './specs'
 
 /** Admin side of the Lingo course: modules and lessons, drafts included. */
 @Injectable()
 export class AdminLessonsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   /** Every module of the exam with all its lessons (any status), in study order. */
   course(code: string) {
@@ -63,12 +68,27 @@ export class AdminLessonsService {
 
   async createLesson(data: LessonDto) {
     await this.check(data)
-    return this.prisma.lingoLesson.create({ data })
+    return this.announce(await this.prisma.lingoLesson.create({ data }))
   }
 
   async updateLesson(id: string, data: LessonDto) {
     await this.check(data)
-    return this.prisma.lingoLesson.update({ where: { id }, data })
+    return this.announce(
+      await this.prisma.lingoLesson.update({ where: { id }, data }),
+    )
+  }
+
+  /** A lesson published for the first time tells learners (once per lesson). */
+  private async announce<
+    T extends { id: string; slug: string; title: string; status: string },
+  >(lesson: T) {
+    if (lesson.status === LingoContentStatus.PUBLISHED)
+      await this.notifications.contentPublished(`lingo-lesson:${lesson.id}`, {
+        title: `Bài học mới: ${lesson.title}`,
+        body: 'Giáo trình Lingo vừa có thêm một bài.',
+        href: `/lingo/lessons/${lesson.slug}`,
+      })
+    return lesson
   }
 
   async removeLesson(id: string) {

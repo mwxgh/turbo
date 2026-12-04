@@ -13,6 +13,7 @@ import { ThrottlerGuard } from '@nestjs/throttler'
 import { type AuthUser, CurrentUser } from '@repo/nest-common/auth/nest'
 
 import { CardSearchService } from './card-search.service'
+import { DashboardService } from './dashboard.service'
 import { UpdateGoalDto } from './dto/goal.dto'
 import { CardSearchQueryDto, ReviewQueueQueryDto } from './dto/vocab.dto'
 import { LessonsService } from './lessons.service'
@@ -30,6 +31,7 @@ export class LingoController {
     private readonly cardSearch: CardSearchService,
     private readonly roadmaps: RoadmapService,
     private readonly lessons: LessonsService,
+    private readonly dashboards: DashboardService,
   ) {}
 
   @Get('exams')
@@ -56,9 +58,10 @@ export class LingoController {
     return this.lingo.updateGoal(user.id, exam, body)
   }
 
+  /** Stats, activity, roadmap position and course progress for one exam */
   @Get('dashboard/:exam')
   dashboard(@CurrentUser() user: AuthUser, @Param('exam') exam: string) {
-    return this.lingo.dashboard(user.id, exam)
+    return this.dashboards.dashboard(user.id, exam)
   }
 
   /** Stages and tasks toward the learner's target score, progress from their activity */

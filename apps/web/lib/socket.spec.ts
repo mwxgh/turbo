@@ -14,6 +14,7 @@ const { io, handlers, fake, refreshSession, redirectToLogin } = vi.hoisted(
         handlers[event] = fn
       }),
       connect: vi.fn(),
+      disconnect: vi.fn(),
     }
     return {
       handlers,
@@ -27,7 +28,7 @@ const { io, handlers, fake, refreshSession, redirectToLogin } = vi.hoisted(
 vi.mock('socket.io-client', () => ({ io }))
 vi.mock('./auth', () => ({ refreshSession, redirectToLogin }))
 
-const { ACK_TIMEOUT_MS, SOCKET_UNAUTHORIZED, getSocket } =
+const { ACK_TIMEOUT_MS, SOCKET_UNAUTHORIZED, acquireSocket, getSocket } =
   await import('./socket')
 
 describe('getSocket', () => {
@@ -68,5 +69,20 @@ describe('getSocket', () => {
     handlers.connect!()
     handlers.connect_error!(new Error('xhr poll error'))
     expect(refreshSession).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('acquireSocket', () => {
+  it('connects for the first user and disconnects after the last one', () => {
+    fake.connect.mockClear()
+    const chat = acquireSocket()
+    const bell = acquireSocket()
+    expect(fake.connect).toHaveBeenCalledTimes(1)
+
+    chat.release()
+    chat.release() // twice is harmless
+    expect(fake.disconnect).not.toHaveBeenCalled()
+    bell.release()
+    expect(fake.disconnect).toHaveBeenCalledTimes(1)
   })
 })

@@ -1,35 +1,13 @@
-import { cookies } from 'next/headers'
-
-import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
-
-import type { User } from '@repo/types'
-
 import { GrowingTree } from '@/components/growing-tree'
-import { apiFetch } from '@/lib/api'
 import { launcherApps } from '@/lib/apps'
-import { authCookies } from '@/lib/env'
-import { healthQueryOptions } from '@/lib/queries/health'
-import { getQueryClient } from '@/lib/query-client'
+import { currentUser } from '@/lib/current-user'
 
 import { AppCard } from './_components/app-card'
-import { HealthCard } from './_components/health-card'
+import { SupportCard } from './_components/support-card'
 
-// Always render at request time so the first health status is fresh.
-export const dynamic = 'force-dynamic'
-
-async function signedInUser(): Promise<User | null> {
-  if (!(await cookies()).has(authCookies.access)) return null
-  return apiFetch<User>('/auth/me', { cache: 'no-store' }).catch(() => null)
-}
-
-/** Launcher: one card per app (`lib/apps.ts`) beside the daily-growth tree, then the system status. */
+/** Launcher: one card per app (`lib/apps.ts`) beside the daily-growth tree, then "buy me a coffee". */
 export default async function Home() {
-  const queryClient = getQueryClient()
-  // Errors are swallowed: the client retries and shows "offline"
-  const [user] = await Promise.all([
-    signedInUser(),
-    queryClient.prefetchQuery(healthQueryOptions()),
-  ])
+  const user = await currentUser()
   const apps = launcherApps(user?.role === 'ADMIN')
 
   return (
@@ -73,17 +51,7 @@ export default async function Home() {
         </section>
       </div>
 
-      <section aria-labelledby="status-heading" className="flex flex-col gap-3">
-        <h2
-          id="status-heading"
-          className="text-sm font-medium text-muted-foreground"
-        >
-          System status
-        </h2>
-        <HydrationBoundary state={dehydrate(queryClient)}>
-          <HealthCard />
-        </HydrationBoundary>
-      </section>
+      <SupportCard />
     </main>
   )
 }

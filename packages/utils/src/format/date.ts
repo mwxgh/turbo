@@ -152,3 +152,41 @@ export function longestDayStreak(days: Iterable<string>): number {
   })
   return best
 }
+
+/** A count for one calendar day (`yyyy-MM-dd`). */
+export interface DailyCount {
+  date: string
+  count: number
+}
+
+/** Days of a dashboard activity chart, ending today. */
+export const ACTIVITY_DAYS = 14
+
+/** Lower bound for querying the rows of `dailyCounts(…, ACTIVITY_DAYS)` (a day of slack for time zones). */
+export const activitySince = (now: DateInput = new Date()) =>
+  new Date(toDate(now).getTime() - (ACTIVITY_DAYS + 1) * DAY_MS)
+
+/**
+ * How many of `dates` fall on each of the last `days` calendar days, oldest first, today last;
+ * for activity charts. Older and future dates are left out.
+ */
+export function dailyCounts(
+  dates: Iterable<DateInput>,
+  days: number,
+  now: DateInput = new Date(),
+  timeZone: string = DEFAULT_TIME_ZONE,
+): DailyCount[] {
+  const today = toDateKey(now, timeZone)
+  const counts = new Map(
+    Array.from({ length: days }, (_, i) => [
+      addDaysToKey(today, i - days + 1),
+      0,
+    ]),
+  )
+  for (const date of dates) {
+    const key = toDateKey(date, timeZone)
+    const count = counts.get(key)
+    if (count !== undefined) counts.set(key, count + 1)
+  }
+  return [...counts].map(([date, count]) => ({ date, count }))
+}

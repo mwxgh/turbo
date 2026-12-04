@@ -33,6 +33,12 @@ import { itemListSpec } from './lingo.list-spec'
 export class AdminController {
   constructor(private readonly admin: AdminService) {}
 
+  /** Content per status and learner activity for one exam */
+  @Get('dashboard/:exam')
+  dashboard(@Param('exam') exam: string) {
+    return this.admin.dashboard(exam)
+  }
+
   @Get('items')
   @ApiListQuery(itemListSpec)
   items(@Query() query: ListQueryDto) {

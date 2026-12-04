@@ -48,3 +48,23 @@ export function getSocket(): AppSocket {
   socket = created
   return socket
 }
+
+let users = 0
+
+/**
+ * Opens the shared connection for one user of it (the chat, the notification bell) and returns
+ * its release: the connection closes when the last user releases it.
+ */
+export function acquireSocket(): { socket: AppSocket; release: () => void } {
+  const shared = getSocket()
+  if (users++ === 0) shared.connect()
+  let released = false
+  return {
+    socket: shared,
+    release: () => {
+      if (released) return
+      released = true
+      if (--users === 0) shared.disconnect()
+    },
+  }
+}

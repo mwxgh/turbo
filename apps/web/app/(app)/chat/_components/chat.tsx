@@ -14,7 +14,7 @@ import {
 } from '@repo/ui/components/card'
 import { Input } from '@repo/ui/components/input'
 
-import { type ChatMessage, getSocket } from '@/lib/socket'
+import { type ChatMessage, acquireSocket, getSocket } from '@/lib/socket'
 
 const ROOM = 'lobby'
 const ROW_HEIGHT = 28
@@ -40,7 +40,7 @@ export function Chat() {
   })
 
   useEffect(() => {
-    const socket = getSocket()
+    const { socket, release } = acquireSocket()
 
     const onConnect = () => {
       setConnected(true)
@@ -57,13 +57,14 @@ export function Chat() {
     socket.on('connect', onConnect)
     socket.on('disconnect', onDisconnect)
     socket.on('chat:message', onMessage)
-    socket.connect()
+    // Already open (the bell holds it): join now, `connect` will not fire
+    if (socket.connected) onConnect()
 
     return () => {
       socket.off('connect', onConnect)
       socket.off('disconnect', onDisconnect)
       socket.off('chat:message', onMessage)
-      socket.disconnect()
+      release()
     }
   }, [])
 

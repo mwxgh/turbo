@@ -3,152 +3,149 @@
 import Link from 'next/link'
 
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Check, Route } from 'pulsoicon-react'
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  Flame,
+  Layers,
+  Route,
+} from 'pulsoicon-react'
 
 import {
-  overviewQueryOptions,
-  roadmapsQueryOptions,
-  tracksQueryOptions,
-} from '@/lib/queries/studio'
-import { CATEGORIES, lessonHref } from '@/lib/studio'
+  ActivityChart,
+  DashboardGrid,
+  DashboardHeader,
+  EmptyState,
+  Panel,
+  ProgressRow,
+  StatCard,
+  StatGrid,
+} from '@/components/dashboard'
+import { dashboardQueryOptions, gardenQueryOptions } from '@/lib/queries/studio'
+import { lessonHref } from '@/lib/studio'
 
 import { GardenView } from './garden-view'
-import { DoneBar, PageHeading, TrackGrid } from './learn-ui'
 
-/** Studio home: the learner's garden, lessons to continue, roadmaps, then every group. */
+/** Studio dashboard: totals, the garden, lessons per day, lessons to continue, roadmaps. */
 export function OverviewView() {
-  const { data: overview } = useQuery(overviewQueryOptions())
-  const { data: tracks = [] } = useQuery(tracksQueryOptions())
-  const { data: roadmaps = [] } = useQuery(roadmapsQueryOptions())
+  const { data: dash } = useQuery(dashboardQueryOptions())
+  const { data: garden } = useQuery(gardenQueryOptions())
+  if (!dash)
+    return (
+      <p role="status" className="text-muted-foreground">
+        Không tải được dữ liệu Studio. Thử tải lại trang.
+      </p>
+    )
+  const { lessons, tracks, roadmaps } = dash.totals
 
   return (
     <>
-      <PageHeading title="Studio">
-        <p>
-          Học lập trình theo lộ trình: ngôn ngữ, framework, design pattern và
-          kiến thức nền tảng. Mỗi bài có ví dụ code và quiz ngắn.
-        </p>
-      </PageHeading>
+      <DashboardHeader
+        title="Studio"
+        description="Học lập trình theo lộ trình: ngôn ngữ, framework, design pattern và kiến thức nền tảng."
+      />
+
+      <StatGrid label="Tiến độ">
+        <StatCard
+          icon={BookOpen}
+          label="Bài đã học"
+          value={lessons.done}
+          hint={`/ ${lessons.total} bài`}
+        />
+        <StatCard
+          icon={Layers}
+          label="Chủ đề hoàn thành"
+          value={tracks.done}
+          hint={`/ ${tracks.total}`}
+        />
+        <StatCard
+          icon={Route}
+          label="Lộ trình hoàn thành"
+          value={roadmaps.done}
+          hint={`/ ${roadmaps.total}`}
+          href="/studio/roadmaps"
+        />
+        <StatCard
+          icon={Flame}
+          label="Chuỗi ngày học"
+          value={garden?.streak.current ?? 0}
+          hint={garden ? `ngày · dài nhất ${garden.streak.best}` : 'ngày'}
+        />
+      </StatGrid>
 
       <GardenView />
 
-      {overview && overview.recent.length > 0 && (
-        <section
-          aria-labelledby="recent-heading"
-          className="flex flex-col gap-3"
-        >
-          <h2 id="recent-heading" className="text-lg font-medium">
-            Học tiếp
-          </h2>
-          <ul
-            className="flex flex-col divide-y rounded-xl border bg-card
-              shadow-xs"
-          >
-            {overview.recent.map((lesson) => (
-              <li key={`${lesson.track.slug}/${lesson.slug}`}>
-                <Link
-                  href={lessonHref(lesson.track.slug, lesson.slug)}
-                  className="flex items-center gap-3 px-5 py-3 text-sm
-                    transition-colors outline-none first:rounded-t-xl
-                    last:rounded-b-xl hover:bg-muted/50 focus-visible:ring-3
-                    focus-visible:ring-ring/50"
-                >
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-medium">{lesson.title}</span>
-                    <span className="text-muted-foreground">
-                      {lesson.track.title}
-                    </span>
-                  </span>
-                  {lesson.done ? (
-                    <span
-                      className="flex items-center gap-1 text-muted-foreground"
-                    >
-                      <Check aria-hidden className="size-4" />
-                      Đã xong
-                    </span>
-                  ) : (
-                    <ArrowRight
-                      aria-hidden
-                      className="size-4 text-muted-foreground"
-                    />
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <DashboardGrid>
+        <Panel title="Bài hoàn thành mỗi ngày">
+          <ActivityChart data={dash.activity} unit="bài" />
+        </Panel>
 
-      {roadmaps.length > 0 && (
-        <section
-          aria-labelledby="roadmaps-heading"
-          className="flex flex-col gap-3"
-        >
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 id="roadmaps-heading" className="text-lg font-medium">
-              Lộ trình
-            </h2>
-            <Link
-              href="/studio/roadmaps"
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              Xem tất cả
-            </Link>
-          </div>
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {roadmaps.map((roadmap) => (
-              <li key={roadmap.slug} className="flex [&>a]:flex-1">
-                <Link
+        <Panel title="Học tiếp">
+          {dash.recent.length ? (
+            <ul className="-mx-2 flex flex-col">
+              {dash.recent.map((lesson) => (
+                <li key={`${lesson.track.slug}/${lesson.slug}`}>
+                  <Link
+                    href={lessonHref(lesson.track.slug, lesson.slug)}
+                    className="flex items-center gap-3 rounded-lg px-2 py-2
+                      text-sm transition-colors outline-none hover:bg-muted/50
+                      focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-medium">
+                        {lesson.title}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {lesson.track.title}
+                      </span>
+                    </span>
+                    {lesson.done ? (
+                      <span
+                        className="flex items-center gap-1
+                          text-muted-foreground"
+                      >
+                        <Check aria-hidden className="size-4" />
+                        Đã xong
+                      </span>
+                    ) : (
+                      <ArrowRight
+                        aria-hidden
+                        className="size-4 text-muted-foreground"
+                      />
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState>
+              Chưa học bài nào. Chọn một lộ trình hoặc chủ đề ở menu bên trái để
+              bắt đầu.
+            </EmptyState>
+          )}
+        </Panel>
+
+        {dash.roadmaps.length > 0 && (
+          <Panel
+            title="Lộ trình"
+            action={{ href: '/studio/roadmaps', label: 'Xem tất cả' }}
+            wide
+          >
+            <div className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
+              {dash.roadmaps.map((roadmap) => (
+                <ProgressRow
+                  key={roadmap.slug}
+                  label={roadmap.title}
+                  value={roadmap.lessons ? roadmap.done / roadmap.lessons : 0}
+                  detail={`${roadmap.done}/${roadmap.lessons} bài`}
                   href={`/studio/roadmaps/${roadmap.slug}`}
-                  className="flex flex-col gap-3 rounded-xl border bg-card p-5
-                    shadow-xs transition-colors outline-none hover:bg-muted/40
-                    focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  <span className="flex items-center gap-2 font-medium">
-                    <Route
-                      aria-hidden
-                      className="size-4 text-emerald-600 dark:text-emerald-400"
-                    />
-                    {roadmap.title}
-                  </span>
-                  <span className="text-sm text-pretty text-muted-foreground">
-                    {roadmap.summary}
-                  </span>
-                  <DoneBar done={roadmap.done} total={roadmap.lessons} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {CATEGORIES.map((category) => {
-        const inGroup = tracks.filter((t) => t.category === category.category)
-        if (!inGroup.length) return null
-        return (
-          <section
-            key={category.segment}
-            aria-labelledby={`group-${category.segment}`}
-            className="flex flex-col gap-3"
-          >
-            <div className="flex items-baseline justify-between gap-4">
-              <h2
-                id={`group-${category.segment}`}
-                className="text-lg font-medium"
-              >
-                {category.label}
-              </h2>
-              <Link
-                href={`/studio/${category.segment}`}
-                className="text-sm text-muted-foreground hover:text-foreground"
-              >
-                Xem tất cả
-              </Link>
+                />
+              ))}
             </div>
-            <TrackGrid tracks={inGroup.slice(0, 3)} />
-          </section>
-        )
-      })}
+          </Panel>
+        )}
+      </DashboardGrid>
     </>
   )
 }

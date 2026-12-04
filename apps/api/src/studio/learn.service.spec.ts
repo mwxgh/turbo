@@ -335,6 +335,77 @@ describe('LearnService', () => {
     })
   })
 
+  it('sums the dashboard totals and counts lessons finished per day', async () => {
+    // 12:00 on 2026-11-18 in Vietnam
+    const now = new Date('2026-11-18T05:00:00Z')
+    prisma.studioProgress.findMany.mockImplementation(
+      ({ select }: { select: Record<string, unknown> }) =>
+        Promise.resolve(
+          'lesson' in select
+            ? [
+                {
+                  completedAt: null,
+                  updatedAt: now,
+                  lesson: {
+                    slug: 'c',
+                    title: 'C',
+                    track: { slug: 'go', title: 'Go' },
+                  },
+                },
+              ]
+            : 'lessonId' in select
+              ? [{ lessonId: 'a' }, { lessonId: 'b' }]
+              : [
+                  { completedAt: new Date('2026-11-18T01:00:00Z') },
+                  { completedAt: new Date('2026-11-17T03:00:00Z') },
+                  { completedAt: new Date('2026-11-17T04:00:00Z') },
+                ],
+        ),
+    )
+    prisma.studioTrack.findMany.mockResolvedValue([
+      {
+        id: 't1',
+        slug: 'ts',
+        lessons: [{ id: 'a' }, { id: 'b' }],
+        languages: [],
+      },
+      { id: 't2', slug: 'go', lessons: [{ id: 'c' }], languages: [] },
+      { id: 't3', slug: 'empty', lessons: [], languages: [] },
+    ])
+    prisma.studioRoadmap.findMany.mockResolvedValue([
+      {
+        slug: 'todo',
+        title: 'Todo',
+        summary: '',
+        steps: [{ track: { status: 'PUBLISHED', lessons: [{ id: 'c' }] } }],
+      },
+      {
+        slug: 'mini',
+        title: 'Mini',
+        summary: '',
+        steps: [{ track: { status: 'PUBLISHED', lessons: [{ id: 'a' }] } }],
+      },
+    ])
+
+    const dashboard = await service.dashboard(USER, now)
+
+    expect(dashboard.totals).toEqual({
+      lessons: { done: 2, total: 3 },
+      tracks: { done: 1, total: 2 },
+      roadmaps: { done: 1, total: 2 },
+    })
+    expect(dashboard.activity).toHaveLength(14)
+    expect(dashboard.activity.slice(-2)).toEqual([
+      { date: '2026-11-17', count: 2 },
+      { date: '2026-11-18', count: 1 },
+    ])
+    expect(dashboard.recent).toEqual([
+      expect.objectContaining({ slug: 'c', done: false }),
+    ])
+    // Started roadmaps first
+    expect(dashboard.roadmaps.map((r) => r.slug)).toEqual(['mini', 'todo'])
+  })
+
   describe('garden', () => {
     // 12:00 on 2026-11-18 in Vietnam
     const now = new Date('2026-11-18T05:00:00Z')

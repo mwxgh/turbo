@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 
 import type { StudioCategory, StudioLevel } from '@repo/types'
+import type { DailyCount } from '@repo/utils'
 
 import { apiFetch } from '@/lib/api'
 
@@ -193,8 +194,14 @@ export interface StudioGarden {
   }
 }
 
-export interface StudioOverview {
-  done: number
+/** GET /api/studio/dashboard */
+export interface StudioDashboard {
+  totals: Record<
+    'lessons' | 'tracks' | 'roadmaps',
+    { done: number; total: number }
+  >
+  /** Lessons finished per day */
+  activity: DailyCount[]
   recent: {
     track: { slug: string; title: string }
     slug: string
@@ -202,6 +209,8 @@ export interface StudioOverview {
     done: boolean
     updatedAt: string
   }[]
+  /** Started ones first */
+  roadmaps: RoadmapSummary[]
 }
 
 export const studioKeys = {
@@ -209,7 +218,7 @@ export const studioKeys = {
   options: ['studio', 'options'] as const,
   /** Everything that shows the learner's progress */
   learn: ['studio', 'learn'] as const,
-  overview: () => [...studioKeys.learn, 'overview'] as const,
+  dashboard: () => [...studioKeys.learn, 'dashboard'] as const,
   garden: () => [...studioKeys.learn, 'garden'] as const,
   tracks: () => [...studioKeys.learn, 'tracks'] as const,
   track: (slug: string) => [...studioKeys.learn, 'tracks', slug] as const,
@@ -222,10 +231,10 @@ export const studioKeys = {
 const get = <T>(path: string) => apiFetch<T>(path, { cache: 'no-store' })
 const enc = encodeURIComponent
 
-export const overviewQueryOptions = () =>
+export const dashboardQueryOptions = () =>
   queryOptions({
-    queryKey: studioKeys.overview(),
-    queryFn: () => get<StudioOverview>('/studio/overview'),
+    queryKey: studioKeys.dashboard(),
+    queryFn: () => get<StudioDashboard>('/studio/dashboard'),
   })
 
 export const gardenQueryOptions = () =>

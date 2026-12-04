@@ -1,0 +1,30 @@
+---
+title: Thông báo và ủng hộ (Buy me a coffee)
+status: draft
+applies-to: api, socket, web, db
+---
+
+# Thông báo và ủng hộ
+
+## 1. Thông báo
+
+Chuông ở thanh trên của mọi trang đã đăng nhập: số chưa đọc, 20 thông báo mới nhất, "Đánh dấu đã đọc". Thông báo mới tới ngay (socket) kèm một toast; bấm vào thì mở trang của nó và tính là đã đọc. Kiến trúc: ADR 0038.
+
+| Loại (`NotificationKind`) | Khi nào                                                                   | Gửi cho              | Mở trang                     |
+| ------------------------- | ------------------------------------------------------------------------- | -------------------- | ---------------------------- |
+| `STUDY_REMINDER`          | 19:00 giờ Việt Nam mỗi ngày: còn thẻ từ vựng Lingo đến hạn ôn             | Người có thẻ đến hạn | `/lingo/review`              |
+| `STUDY_REMINDER`          | 19:00: hôm qua có học Studio, hôm nay chưa (chuỗi ngày học sắp đứt)       | Người đó             | `/studio`                    |
+| `JOB_DONE` / `JOB_FAILED` | Một lần AI sinh câu / sinh đề ở Lingo Teach xong hoặc lỗi                 | Admin đã bấm chạy    | `/teach/items` hoặc `/teach` |
+| `CONTENT_PUBLISHED`       | Đề Lingo được xuất bản (ở `/teach/tests` hoặc `content:import`)           | Mọi người dùng       | `/lingo/tests/<id>`          |
+| `CONTENT_PUBLISHED`       | Bài học Lingo được lưu ở trạng thái xuất bản                              | Mọi người dùng       | `/lingo/lessons/<slug>`      |
+| `CONTENT_PUBLISHED`       | Chủ đề (track) Studio được xuất bản (trang quản lý hoặc `content:import`) | Mọi người dùng       | `/studio/tracks/<slug>`      |
+| `ANNOUNCEMENT`            | Admin gửi ở `/teach/announcements` (tiêu đề, nội dung, trang mở tuỳ chọn) | Mọi người dùng       | Trang admin chọn             |
+
+- Mỗi nhắc nhở / nội dung chỉ gửi **một lần** cho mỗi người (`dedupeKey`: `reminder:lingo:<ngày>`, `published:lingo-test:<id>`…). Gỡ rồi xuất bản lại không gửi lại.
+- `content:import` lưu thông báo vào DB nhưng không đẩy realtime (script không có socket): người dùng thấy khi tải trang.
+- API: `GET /notifications` (danh sách, `ListQueryDto`), `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `POST /notifications/announcements` (chỉ admin).
+- Chưa làm: push trình duyệt / mobile khi không mở app, tuỳ chọn tắt từng loại, app mobile.
+
+## 2. Ủng hộ (Buy me a coffee)
+
+Thẻ "Buy me a coffee" ở trang chủ (`/`), dưới các ứng dụng: nút "Support" mở hộp thoại có khung ủng hộ của **Ko-fi** (`https://ko-fi.com/novamei`, iframe; tiền về PayPal của chủ app; bước trả tiền có thể mở cửa sổ PayPal), kèm link "Open on Ko-fi" (tab mới) khi khung không tải được. Link đặt ở `SUPPORT_URL` (`apps/web/lib/support.ts`); chỉ nhận `https://ko-fi.com/<tên>`, để trống thì thẻ không hiện. Không dùng script / nút nổi của Ko-fi; app không giữ khoá thanh toán và không ghi lại người ủng hộ (ADR 0038).

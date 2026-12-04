@@ -25,9 +25,10 @@ import { LearnService } from './learn.service'
 export class LearnController {
   constructor(private readonly learn: LearnService) {}
 
-  @Get('overview')
-  overview(@CurrentUser() user: AuthUser) {
-    return this.learn.overview(user.id)
+  /** Totals, lessons finished per day, lessons to continue, roadmaps */
+  @Get('dashboard')
+  dashboard(@CurrentUser() user: AuthUser) {
+    return this.learn.dashboard(user.id)
   }
 
   @Get('garden')

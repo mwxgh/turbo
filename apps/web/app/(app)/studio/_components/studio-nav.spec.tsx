@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { SidebarProvider } from '@repo/ui/components/sidebar'
+import { renderWithQuery } from '@/lib/test-utils'
 
 import { StudioNav } from './studio-nav'
 
@@ -10,11 +10,7 @@ vi.mock('next/navigation', () => ({ usePathname: () => pathname }))
 
 describe('StudioNav', () => {
   it('lists the learning groups, every category and the generator', () => {
-    render(
-      <SidebarProvider>
-        <StudioNav />
-      </SidebarProvider>,
-    )
+    renderWithQuery(<StudioNav user={null}>page</StudioNav>)
     for (const name of [
       'Tổng quan',
       'Lộ trình',
@@ -36,11 +32,7 @@ describe('StudioNav', () => {
 
   it('marks a section active on its sub-pages, the overview only on itself', () => {
     pathname = '/studio/roadmaps/backend'
-    render(
-      <SidebarProvider>
-        <StudioNav />
-      </SidebarProvider>,
-    )
+    renderWithQuery(<StudioNav user={null}>page</StudioNav>)
     expect(screen.getByRole('link', { name: 'Lộ trình' })).toHaveAttribute(
       'aria-current',
       'page',
