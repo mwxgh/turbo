@@ -4,6 +4,7 @@ import { describe, it } from 'vitest'
 
 import {
   addDaysToKey,
+  dailyCounts,
   dayRange,
   dayStreak,
   daysBetween,
@@ -88,5 +89,25 @@ describe('day streaks', () => {
       4,
     )
     assert.equal(longestDayStreak([]), 0)
+  })
+
+  it('counts dates per day over the last days, in the business time zone', () => {
+    assert.deepEqual(
+      dailyCounts(
+        [
+          '2026-11-18T01:00:00Z',
+          '2026-11-17T18:00:00Z', // 01:00 on the 18th in Vietnam
+          '2026-11-16T05:00:00Z',
+          '2026-11-10T05:00:00Z', // too old
+        ],
+        3,
+        now,
+      ),
+      [
+        { date: '2026-11-16', count: 1 },
+        { date: '2026-11-17', count: 0 },
+        { date: '2026-11-18', count: 2 },
+      ],
+    )
   })
 })

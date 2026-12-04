@@ -127,3 +127,14 @@ export const StudioStatus = {
 } as const
 
 export type StudioStatus = (typeof StudioStatus)[keyof typeof StudioStatus]
+
+/** What a notification is about (docs/product/notifications.md) */
+export const NotificationKind = {
+  STUDY_REMINDER: 'STUDY_REMINDER',
+  JOB_DONE: 'JOB_DONE',
+  JOB_FAILED: 'JOB_FAILED',
+  CONTENT_PUBLISHED: 'CONTENT_PUBLISHED',
+  ANNOUNCEMENT: 'ANNOUNCEMENT',
+} as const
+
+export type NotificationKind = (typeof NotificationKind)[keyof typeof NotificationKind]

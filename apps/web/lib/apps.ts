@@ -26,6 +26,8 @@ export interface AppEntry {
   adminOnly?: boolean
   /** Off the launcher and the sign-in page; the page still opens by URL (reference code) */
   hidden?: boolean
+  /** Its layout is a `SectionNav` (sidebar + top bar), so the app header stays away (ADR 0036) */
+  sections?: boolean
 }
 
 /** Launcher order. Add an app here and give it a page under `app/(app)/<href>`. */
@@ -72,6 +74,7 @@ export const APPS: AppEntry[] = [
     tone: 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
     status: 'ready',
     href: '/studio',
+    sections: true,
   },
   {
     id: 'planner',
@@ -92,6 +95,7 @@ export const APPS: AppEntry[] = [
     tone: 'bg-rose-500/10 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
     status: 'ready',
     href: '/lingo',
+    sections: true,
   },
   {
     id: 'teach',
@@ -102,6 +106,7 @@ export const APPS: AppEntry[] = [
     tone: 'bg-rose-500/10 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
     status: 'ready',
     href: '/teach',
+    sections: true,
     adminOnly: true,
   },
 ]

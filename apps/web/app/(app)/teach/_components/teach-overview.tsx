@@ -1,104 +1,105 @@
 'use client'
 
-import Link from 'next/link'
-
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight } from 'pulsoicon-react'
+import { FileStack, ListChecks, TriangleAlert, Users } from 'pulsoicon-react'
+
+import type { LingoContentStatus } from '@repo/types'
+import { ACTIVITY_DAYS } from '@repo/utils'
 
 import {
-  adminItemsQueryOptions,
-  adminTestsQueryOptions,
-} from '@/lib/queries/lingo'
+  ActivityChart,
+  DashboardGrid,
+  DashboardHeader,
+  Panel,
+  ProgressRow,
+  StatCard,
+  StatGrid,
+} from '@/components/dashboard'
+import { teachDashboardQueryOptions } from '@/lib/queries/lingo'
 
-import { sectionHeadingClass } from './panel'
+const sum = (counts: Record<LingoContentStatus, number>) =>
+  Object.values(counts).reduce((a, b) => a + b, 0)
 
-/** One count: only the total of a one-row page is read. */
-const one = { page: 1, pageSize: 1 }
-
-function Stat({
-  label,
-  value,
-  href,
-  hint,
-}: {
-  label: string
-  value: number | undefined
-  href: string
-  hint: string
-}) {
-  return (
-    <Link
-      href={href}
-      className="group flex flex-col gap-2 rounded-xl border bg-card p-5
-        shadow-xs transition-colors outline-none hover:border-foreground/20
-        focus-visible:border-ring focus-visible:ring-3
-        focus-visible:ring-ring/50"
-    >
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="text-3xl font-medium tracking-tight tabular-nums">
-        {value ?? '–'}
-      </span>
-      <span
-        className="mt-auto flex items-center gap-1 text-sm text-muted-foreground
-          transition-colors group-hover:text-foreground"
-      >
-        {hint}
-        <ChevronRight
-          aria-hidden="true"
-          className="size-4 transition-transform group-hover:translate-x-0.5
-            motion-reduce:transition-none"
-        />
-      </span>
-    </Link>
-  )
-}
-
-/** What waits for the teacher: items to review, tests to publish. */
+/** Teacher dashboard: what waits for review, what learners see, how much they practise. */
 export function TeachOverview({ exam }: { exam: string }) {
-  const items = (status: string) =>
-    adminItemsQueryOptions({ ...one, filter: { exam, status } })
-  const tests = (status?: string) =>
-    adminTestsQueryOptions({
-      ...one,
-      filter: { exam, ...(status && { status }) },
-    })
-  const draft = useQuery(items('DRAFT')).data?.total
-  const review = useQuery(items('NEEDS_REVIEW')).data?.total
-  const published = useQuery(items('PUBLISHED')).data?.total
-  const allTests = useQuery(tests()).data?.total
-  const liveTests = useQuery(tests('PUBLISHED')).data?.total
+  const { data: dash } = useQuery(teachDashboardQueryOptions(exam))
+  const header = (
+    <DashboardHeader
+      title="Khu ra đề"
+      description="Soạn câu hỏi, để AI sinh nội dung, duyệt và xuất bản đề cho học viên."
+    />
+  )
+  if (!dash)
+    return (
+      <>
+        {header}
+        <p role="status" className="text-muted-foreground">
+          Không tải được số liệu khu ra đề. Thử tải lại trang.
+        </p>
+      </>
+    )
+
+  const content = [
+    { label: 'Câu hỏi', counts: dash.items, href: '/teach/items' },
+    { label: 'Đề', counts: dash.tests, href: '/teach/tests' },
+    { label: 'Bài học', counts: dash.lessons, href: '/teach/lessons' },
+  ]
 
   return (
-    <section aria-labelledby="todo-heading" className="flex flex-col gap-3">
-      <h2 id="todo-heading" className={sectionHeadingClass}>
-        Việc cần làm
-      </h2>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat
+    <>
+      {header}
+
+      <StatGrid label="Việc cần làm">
+        <StatCard
+          icon={ListChecks}
           label="Câu nháp chờ duyệt"
-          value={draft}
+          value={dash.items.DRAFT}
+          hint="câu"
           href="/teach/items"
-          hint="Duyệt câu"
         />
-        <Stat
+        <StatCard
+          icon={TriangleAlert}
           label="Câu AI tự kiểm thấy sai"
-          value={review}
+          value={dash.items.NEEDS_REVIEW}
+          hint="câu"
           href="/teach/items"
-          hint="Xem lại"
         />
-        <Stat
-          label="Câu đã xuất bản"
-          value={published}
-          href="/teach/tests"
-          hint="Ghép đề"
-        />
-        <Stat
+        <StatCard
+          icon={FileStack}
           label="Đề đang mở cho học viên"
-          value={liveTests}
+          value={dash.tests.PUBLISHED}
+          hint={`/ ${sum(dash.tests)} đề`}
           href="/teach/tests"
-          hint={allTests === undefined ? 'Bộ đề' : `${allTests} đề tất cả`}
         />
-      </div>
-    </section>
+        <StatCard
+          icon={Users}
+          label="Học viên hoạt động"
+          value={dash.activeLearners}
+          hint={`trong ${ACTIVITY_DAYS} ngày`}
+        />
+      </StatGrid>
+
+      <DashboardGrid>
+        <Panel title="Bài học viên nộp mỗi ngày">
+          <ActivityChart data={dash.activity} unit="bài" />
+        </Panel>
+        <Panel title="Đã xuất bản">
+          <div className="flex flex-col gap-2">
+            {content.map(({ label, counts, href }) => {
+              const total = sum(counts)
+              return (
+                <ProgressRow
+                  key={label}
+                  label={label}
+                  value={total ? counts.PUBLISHED / total : 0}
+                  detail={`${counts.PUBLISHED}/${total}`}
+                  href={href}
+                />
+              )
+            })}
+          </div>
+        </Panel>
+      </DashboardGrid>
+    </>
   )
 }

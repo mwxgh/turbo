@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { ScheduleModule } from '@nestjs/schedule'
 import { ThrottlerModule } from '@nestjs/throttler'
 
 import { PrismaModule } from '@repo/db/nest'
@@ -18,6 +19,7 @@ import { FilesModule } from './files/files.module'
 import { HealthModule } from './health/health.module'
 import { HellosModule } from './hellos/hellos.module'
 import { LingoModule } from './lingo/lingo.module'
+import { NotificationsModule } from './notifications/notifications.module'
 import { OAuthModule } from './oauth/oauth.module'
 import { PlannerModule } from './planner/planner.module'
 import { StudioModule } from './studio/studio.module'
@@ -59,6 +61,7 @@ import { StudioModule } from './studio/studio.module'
       accessCookie: env.authCookies.access,
       revocationStore: REDIS,
     }),
+    ScheduleModule.forRoot(),
     AuthModule,
     OAuthModule,
     HealthModule,
@@ -67,6 +70,7 @@ import { StudioModule } from './studio/studio.module'
     StudioModule,
     LingoModule,
     PlannerModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}

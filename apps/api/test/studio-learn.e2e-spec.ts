@@ -106,6 +106,24 @@ describe('Studio learn (e2e)', () => {
     expect(tracks.body).toContainEqual(
       expect.objectContaining({ slug, lessons: 1, done: 1 }),
     )
+
+    const dashboard = (
+      await http()
+        .get('/api/studio/dashboard')
+        .set('authorization', learner)
+        .expect(200)
+    ).body as {
+      totals: { lessons: { done: number }; tracks: { done: number } }
+      activity: { count: number }[]
+      recent: { slug: string; done: boolean }[]
+    }
+    expect(dashboard.totals.lessons.done).toBeGreaterThanOrEqual(1)
+    expect(dashboard.totals.tracks.done).toBeGreaterThanOrEqual(1)
+    expect(dashboard.activity).toHaveLength(14)
+    expect(dashboard.activity.at(-1)!.count).toBeGreaterThanOrEqual(1)
+    expect(dashboard.recent).toContainEqual(
+      expect.objectContaining({ slug: 'intro', done: true }),
+    )
   })
 
   it('keeps the admin area and drafts away from learners', async () => {

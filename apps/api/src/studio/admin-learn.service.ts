@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common'
+import { BadRequestException, Injectable, Optional } from '@nestjs/common'
 
 import {
   type Prisma,
@@ -9,6 +9,7 @@ import {
 import { PrismaService } from '@repo/db/nest'
 import { type ListQuery, paginated } from '@repo/utils'
 
+import { NotificationsService } from '../notifications/notifications.service'
 import type {
   LessonDto,
   QuizQuestionDto,
@@ -67,7 +68,26 @@ async function syncLanguages(
 /** Admin side of Studio: write tracks, lessons (with their quiz) and roadmaps, drafts included. */
 @Injectable()
 export class AdminLearnService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    // Absent in scripts unless passed (content-import passes one)
+    @Optional() private readonly notifications?: NotificationsService,
+  ) {}
+
+  /** Published tracks among `ids` tell learners, once per track. */
+  private async announceTracks(ids: string[]) {
+    if (!this.notifications || !ids.length) return
+    const tracks = await this.prisma.studioTrack.findMany({
+      where: { id: { in: ids }, status: StudioStatus.PUBLISHED },
+      select: { id: true, slug: true, title: true },
+    })
+    for (const track of tracks)
+      await this.notifications.contentPublished(`studio-track:${track.id}`, {
+        title: `Chủ đề mới: ${track.title}`,
+        body: 'Studio vừa có thêm một chủ đề để học.',
+        href: `/studio/tracks/${track.slug}`,
+      })
+  }
 
   async tracks(query: ListQuery) {
     const { where, ...args } = toPrismaListArgs<
@@ -116,20 +136,24 @@ export class AdminLearnService {
     return { ...track, languages: languages.map((link) => link.language) }
   }
 
-  createTrack({ languageIds, ...data }: TrackDto) {
-    return this.prisma.$transaction(async (tx) => {
+  async createTrack({ languageIds, ...data }: TrackDto) {
+    const track = await this.prisma.$transaction(async (tx) => {
       const track = await tx.studioTrack.create({ data })
       await syncLanguages(tx, track, languageIds)
       return track
     })
+    await this.announceTracks([track.id])
+    return track
   }
 
-  updateTrack(id: string, { languageIds, ...data }: TrackDto) {
-    return this.prisma.$transaction(async (tx) => {
+  async updateTrack(id: string, { languageIds, ...data }: TrackDto) {
+    const track = await this.prisma.$transaction(async (tx) => {
       const track = await tx.studioTrack.update({ where: { id }, data })
       await syncLanguages(tx, track, languageIds)
       return track
     })
+    await this.announceTracks([track.id])
+    return track
   }
 
   async removeTrack(id: string) {
@@ -239,6 +263,7 @@ export class AdminLearnService {
    */
   async importContent({ tracks = [], roadmaps = [] }: StudioContentDto) {
     const result = { tracks: 0, lessons: 0, roadmaps: 0 }
+    const trackIds: string[] = []
     await this.prisma.$transaction(
       async (tx) => {
         const saved: {
@@ -296,6 +321,7 @@ export class AdminLearnService {
             })
           }
           saved.push({ track: { id, category: track.category }, languages })
+          trackIds.push(id)
           result.tracks++
           result.lessons += lessons.length
         }
@@ -365,6 +391,7 @@ export class AdminLearnService {
       },
       { timeout: 120_000 },
     )
+    await this.announceTracks(trackIds)
     return result
   }
 }

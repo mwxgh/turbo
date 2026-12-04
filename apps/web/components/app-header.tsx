@@ -8,13 +8,16 @@ import { ChevronRight } from 'pulsoicon-react'
 import type { User } from '@repo/types'
 import { ModeToggle } from '@repo/ui/components/mode-toggle'
 
+import { NotificationBell } from '@/components/notification-bell'
 import { UserMenu } from '@/components/user-menu'
 import { Wordmark } from '@/components/wordmark'
 import { appOf } from '@/lib/apps'
 
-/** Same on every signed-in page: home (launcher) link, the current app, account and theme. */
+/** Signed-in pages without a SectionNav: home (launcher) link, the current app, account and theme. */
 export function AppHeader({ user }: { user: User | null }) {
   const app = appOf(usePathname())
+  // Apps with sections show the account and theme in their own SectionNav
+  if (app?.sections) return null
   return (
     <header className="border-b">
       <div
@@ -45,6 +48,7 @@ export function AppHeader({ user }: { user: User | null }) {
           )}
         </nav>
         <div className="ml-auto flex items-center gap-3">
+          {user && <NotificationBell />}
           {user && <UserMenu user={user} />}
           <ModeToggle />
         </div>

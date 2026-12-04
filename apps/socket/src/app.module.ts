@@ -7,6 +7,7 @@ import { createLoggerModule } from '@repo/nest-common/logger'
 import { ChatModule } from './chat/chat.module'
 import { env } from './env'
 import { HealthModule } from './health/health.module'
+import { NotificationsModule } from './notifications/notifications.module'
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { HealthModule } from './health/health.module'
     }),
     HealthModule,
     ChatModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}

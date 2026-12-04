@@ -7,7 +7,10 @@ import {
 import { type Prisma, StudioLevel, StudioStatus } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
 import {
+  ACTIVITY_DAYS,
+  activitySince,
   addDaysToKey,
+  dailyCounts,
   dayStreak,
   daysBetween,
   longestDayStreak,
@@ -354,9 +357,14 @@ export class LearnService {
   }
 
   /** The learner's latest lessons (to continue) and how many lessons they finished. */
-  async overview(userId: string) {
+  /**
+   * Studio dashboard: lesson / track / roadmap totals, lessons finished per day, the lessons
+   * touched last and the roadmaps, started ones first.
+   */
+  async dashboard(userId: string, now = new Date()) {
     const visible = { ...published, track: published }
-    const [recent, done] = await Promise.all([
+    const since = activitySince(now)
+    const [recent, completed, tracks, roadmaps] = await Promise.all([
       this.prisma.studioProgress.findMany({
         where: { userId, lesson: visible },
         orderBy: { updatedAt: 'desc' },
@@ -373,12 +381,32 @@ export class LearnService {
           },
         },
       }),
-      this.prisma.studioProgress.count({
-        where: { userId, completedAt: { not: null }, lesson: visible },
+      this.prisma.studioProgress.findMany({
+        where: { userId, lesson: visible, completedAt: { gte: since } },
+        select: { completedAt: true },
       }),
+      this.tracks(userId),
+      this.roadmaps(userId),
     ])
+    const sum = (items: { lessons: number; done: number }[]) => ({
+      done: items.filter(finished).length,
+      total: items.filter((item) => item.lessons).length,
+    })
     return {
-      done,
+      totals: {
+        lessons: {
+          done: tracks.reduce((n, t) => n + t.done, 0),
+          total: tracks.reduce((n, t) => n + t.lessons, 0),
+        },
+        tracks: sum(tracks),
+        roadmaps: sum(roadmaps),
+      },
+      /** Lessons finished per day, the last ACTIVITY_DAYS days, today last */
+      activity: dailyCounts(
+        completed.map((row) => row.completedAt!),
+        ACTIVITY_DAYS,
+        now,
+      ),
       recent: recent.map(({ lesson, completedAt, updatedAt }) => ({
         track: lesson.track,
         slug: lesson.slug,
@@ -386,6 +414,9 @@ export class LearnService {
         done: Boolean(completedAt),
         updatedAt,
       })),
+      roadmaps: roadmaps
+        .filter((r) => r.lessons)
+        .sort((a, b) => Number(b.done > 0) - Number(a.done > 0)),
     }
   }
 
