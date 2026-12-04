@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PrismaService } from '@repo/db/nest'
 
+import { NotificationsService } from '../notifications/notifications.service'
 import { AdminLessonsService } from './admin-lessons.service'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -19,6 +20,7 @@ describe('AdminLessonsService', () => {
     },
     lingoLesson: { create: vi.fn(), update: vi.fn() },
   }
+  const notifications = { contentPublished: vi.fn() }
 
   beforeEach(async () => {
     vi.clearAllMocks()
@@ -29,6 +31,7 @@ describe('AdminLessonsService', () => {
       providers: [
         AdminLessonsService,
         { provide: PrismaService, useValue: prisma },
+        { provide: NotificationsService, useValue: notifications },
       ],
     }).compile()
     service = moduleRef.get(AdminLessonsService)
@@ -41,8 +44,27 @@ describe('AdminLessonsService', () => {
       practicePart: 'P5',
       practiceSkillTag: 'grammar.word-form',
     }
+    prisma.lingoLesson.create.mockResolvedValue({ id: ID, ...data })
     await service.createLesson(data)
     expect(prisma.lingoLesson.create).toHaveBeenCalledWith({ data })
+    // A draft tells nobody
+    expect(notifications.contentPublished).not.toHaveBeenCalled()
+  })
+
+  it('tells learners about a published lesson, once per lesson', async () => {
+    prisma.lingoLesson.update.mockResolvedValue({
+      id: ID,
+      ...lesson,
+      status: 'PUBLISHED',
+    })
+    await service.updateLesson(ID, { ...lesson, status: 'PUBLISHED' })
+    expect(notifications.contentPublished).toHaveBeenCalledWith(
+      `lingo-lesson:${ID}`,
+      expect.objectContaining({
+        title: 'Bài học mới: Từ loại',
+        href: '/lingo/lessons/word-form',
+      }),
+    )
   })
 
   it.each([

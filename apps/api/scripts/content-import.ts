@@ -29,6 +29,7 @@ import { AdminService } from '../src/lingo/admin.service'
 import { contentIssues, lingoContentSchema } from '../src/lingo/content-file'
 import { attachMedia } from '../src/lingo/content-media'
 import { issueLines } from '../src/lingo/specs/schemas'
+import { NotificationsService } from '../src/notifications/notifications.service'
 import { AdminLearnService } from '../src/studio/admin-learn.service'
 import { StudioContentDto } from '../src/studio/dto/learn.dto'
 
@@ -148,10 +149,12 @@ const prisma = createPrismaClient(url)
 try {
   // The services only need the client: no Nest container for a one-off script
   const db = prisma as unknown as PrismaService
+  // New tests and tracks notify every user (stored only: no socket here, the bell loads them)
+  const notifications = new NotificationsService(db)
   if (studio?.ok)
     console.log(
       'Studio:',
-      await new AdminLearnService(db).importContent(studio.data),
+      await new AdminLearnService(db, notifications).importContent(studio.data),
     )
   if (lingo?.success) {
     const admin = await prisma.user.findFirst({
@@ -160,10 +163,11 @@ try {
       select: { id: true },
     })
     if (!admin) throw new Error('No admin user: run `pnpm db:seed` first')
-    const { items, cards, tests } = await new AdminService(db).importContent(
-      admin.id,
-      lingo.data,
-    )
+    const { items, cards, tests } = await new AdminService(
+      db,
+      undefined,
+      notifications,
+    ).importContent(admin.id, lingo.data)
     console.log(
       `Lingo items: ${items.succeeded} new, ${items.duplicates} kept, ${items.failed} invalid`,
     )

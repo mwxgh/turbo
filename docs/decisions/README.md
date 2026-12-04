@@ -40,5 +40,8 @@ Mỗi file ghi một quyết định: bối cảnh → quyết định → hệ 
 | 0033 | [Item Lingo có audio ghi âm và hình minh hoạ, nạp kèm content:import](0033-audio-ghi-am-va-hinh-minh-hoa-cho-item-lingo.md) | accepted | 2026-12-02 |
 | 0034 | [Renovate tự merge bản nâng không phải major khi CI xanh](0034-renovate-tu-merge-ban-khong-phai-major.md) | superseded by 0035 | 2026-12-02 |
 | 0035 | [Renovate tự merge cả bản major khi CI xanh, trừ Node, Docker image và Expo](0035-renovate-tu-merge-ca-major.md) | accepted | 2026-12-02 |
+| 0036 | [Menu các khu trong web dùng chung SectionNav (sidebar)](0036-menu-cac-khu-dung-chung-section-nav.md) | accepted | 2026-12-04 |
+| 0037 | [Trang tổng quan của mỗi khu là dashboard dựng từ bộ khối chung](0037-trang-tong-quan-la-dashboard.md) | accepted | 2026-12-04 |
+| 0038 | [Thông báo lưu trong DB, đẩy realtime qua socket bằng Redis emitter; ủng hộ qua trang Ko-fi](0038-thong-bao-luu-db-day-qua-socket.md) | accepted | 2026-12-04 |
 
 `Ngày` của 0002–0007 = ngày commit đưa quyết định vào code (ADR viết lại sau, ngày 2026-11-11). `UNKNOWN` trong ADR = không có tài liệu về lý do; ai biết thì bổ sung.

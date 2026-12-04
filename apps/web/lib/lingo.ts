@@ -1,12 +1,4 @@
-import type { User } from '@repo/types'
-
-import { apiFetch } from '@/lib/api'
-
-/** Signed-in user (server only); null when the api cannot be reached. */
-export const currentUser = () =>
-  apiFetch<User>('/auth/me', { cache: 'no-store' }).catch(() => null)
-
-/** Only TOEIC has content for now; the other exams show on /lingo as "coming soon". */
+/** The exam a page shows when none is chosen (only TOEIC has content for now). */
 export const DEFAULT_EXAM = 'TOEIC_LR'
 
 /** The exam room (open attempt) and the result page (submitted). */

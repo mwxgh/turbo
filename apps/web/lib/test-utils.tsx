@@ -10,6 +10,8 @@ import {
 import userEvent from '@testing-library/user-event'
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing'
 
+import { ThemeProvider } from '@repo/ui/components/theme'
+
 /** Fresh QueryClient per test: no retries, no shared cache between tests. */
 export function createTestQueryClient() {
   return new QueryClient({
@@ -20,7 +22,7 @@ export function createTestQueryClient() {
   })
 }
 
-/** Query cache + URL state (nuqs, starting from `searchParams`) like the app's Providers. */
+/** Query cache, URL state (nuqs, starting from `searchParams`) and a light theme, like the app's Providers. */
 export function renderWithQuery(
   ui: ReactElement,
   queryClient: QueryClient = createTestQueryClient(),
@@ -31,7 +33,7 @@ export function renderWithQuery(
     ...render(
       <QueryClientProvider client={queryClient}>
         <NuqsTestingAdapter searchParams={searchParams} hasMemory>
-          {ui}
+          <ThemeProvider defaultTheme="light">{ui}</ThemeProvider>
         </NuqsTestingAdapter>
       </QueryClientProvider>,
     ),

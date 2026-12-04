@@ -13,8 +13,16 @@ import {
   toPrismaListArgs,
 } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
-import { type ListQuery, paginated } from '@repo/utils'
+import {
+  ACTIVITY_DAYS,
+  type ListQuery,
+  activitySince,
+  dailyCounts,
+  paginated,
+  toDateKey,
+} from '@repo/utils'
 
+import { NotificationsService } from '../notifications/notifications.service'
 import { CardSearchService } from './card-search.service'
 import { itemCreateData, itemHash } from './content'
 import type { DeckContent, LingoContent, TestContent } from './content-file'
@@ -44,12 +52,71 @@ export class AdminService {
     private readonly prisma: PrismaService,
     // Absent in scripts (content-import): the api re-indexes at start
     @Optional() private readonly search?: CardSearchService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   /**
    * Validates every item against the part's schema; valid, new ones are stored as `status`
    * (DRAFT by default: they wait for review). Invalid rows are reported, not fatal.
    */
+  /**
+   * Teacher dashboard for one exam: items, tests and lessons per status, learners active in the
+   * last ACTIVITY_DAYS days and the attempts they submitted per day.
+   */
+  async dashboard(code: string, now = new Date()) {
+    const exam = getExam(code).code
+    const since = activitySince(now)
+    const [items, tests, lessons, attempts] = await Promise.all([
+      this.prisma.lingoItem.groupBy({
+        by: ['status'],
+        where: { exam },
+        _count: { _all: true },
+      }),
+      this.prisma.lingoTest.groupBy({
+        by: ['status'],
+        where: { exam },
+        _count: { _all: true },
+      }),
+      this.prisma.lingoLesson.groupBy({
+        by: ['status'],
+        where: { module: { exam } },
+        _count: { _all: true },
+      }),
+      this.prisma.lingoAttempt.findMany({
+        where: { exam, submittedAt: { gte: since } },
+        select: { userId: true, submittedAt: true },
+      }),
+    ])
+    const byStatus = (
+      rows: { status: LingoContentStatus; _count: { _all: number } }[],
+    ) =>
+      Object.fromEntries(
+        Object.values(LingoContentStatus).map((status) => [
+          status,
+          rows.find((r) => r.status === status)?._count._all ?? 0,
+        ]),
+      ) as Record<LingoContentStatus, number>
+    const activity = dailyCounts(
+      attempts.map((a) => a.submittedAt!),
+      ACTIVITY_DAYS,
+      now,
+    )
+    const window = new Set(activity.map((d) => d.date))
+    return {
+      items: byStatus(items),
+      tests: byStatus(tests),
+      lessons: byStatus(lessons),
+      /** Learners with a submitted attempt in the chart's days */
+      activeLearners: new Set(
+        attempts
+          .filter((a) => window.has(toDateKey(a.submittedAt!)))
+          .map((a) => a.userId),
+      ).size,
+      /** Attempts submitted per day, the last ACTIVITY_DAYS days, today last */
+      activity,
+    }
+  }
+
   async importItems(
     userId: string,
     input: {
@@ -296,6 +363,12 @@ export class AdminService {
       cards.decks++
     }
     await this.search?.reindexAll()
+    for (const test of tests)
+      await this.notifications?.contentPublished(`lingo-test:${test.id}`, {
+        title: `Đề mới: ${test.title}`,
+        body: 'Một đề thi mới vừa được mở trong thư viện đề Lingo.',
+        href: `/lingo/tests/${test.id}`,
+      })
     return { items, cards, tests }
   }
 

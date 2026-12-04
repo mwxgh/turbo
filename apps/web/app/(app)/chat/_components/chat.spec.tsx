@@ -28,6 +28,7 @@ function createFakeSocket() {
     }),
     connect: vi.fn(),
     disconnect: vi.fn(),
+    connected: false,
     emitWithAck: vi.fn(),
     async fire(event: string, ...args: unknown[]) {
       await act(async () => {
@@ -47,7 +48,18 @@ function createFakeSocket() {
 const socket = vi.hoisted(() => ({
   current: null as ReturnType<typeof createFakeSocket> | null,
 }))
-vi.mock('@/lib/socket', () => ({ getSocket: () => socket.current }))
+vi.mock('@/lib/socket', () => ({
+  getSocket: () => socket.current,
+  acquireSocket: () => {
+    socket.current!.connect()
+    return {
+      socket: socket.current,
+      release: () => {
+        socket.current!.disconnect()
+      },
+    }
+  },
+}))
 
 const message = (text: string): ChatMessage => ({
   id: crypto.randomUUID(),

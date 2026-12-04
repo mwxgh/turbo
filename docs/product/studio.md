@@ -10,24 +10,24 @@ App trong launcher (`/studio`). Trước đây Studio chỉ sinh project (ADR 00
 
 ## 1. Menu
 
-| Mục            | Đường                      | Nội dung                                                       |
-| -------------- | -------------------------- | -------------------------------------------------------------- |
-| Tổng quan      | `/studio`                  | Khu vườn thành tích, bài học dở, các lộ trình, các nhóm chủ đề |
-| Lộ trình       | `/studio/roadmaps`         | Frontend, Backend…: các bước theo thứ tự, mỗi bước một chủ đề  |
-| Ngôn ngữ       | `/studio/languages`        | JavaScript, TypeScript, Python, Go…                            |
-| Framework      | `/studio/frameworks`       | React, Next.js, NestJS…                                        |
-| Design pattern | `/studio/patterns`         | Pattern khởi tạo, hành vi…                                     |
-| Nền tảng       | `/studio/fundamentals`     | Git, HTTP…                                                     |
-| Công cụ        | `/studio/tools`            | Docker…                                                        |
-| Cơ sở dữ liệu  | `/studio/databases`        | SQL, PostgreSQL, Redis, MongoDB…                               |
-| DevOps & Cloud | `/studio/devops`           | Linux, CI/CD, Kubernetes, cloud, giám sát…                     |
-| Khoa học MT    | `/studio/computer-science` | Cấu trúc dữ liệu, giải thuật, thiết kế hệ thống                |
-| Bảo mật        | `/studio/security`         | OWASP, xác thực và phân quyền…                                 |
-| Hỏi AI         | `/studio/chat`             | Hỏi đáp lập trình, có thể hỏi trong ngữ cảnh một bài           |
-| Tạo project    | `/studio/generator`        | Bộ sinh project (ADR 0018)                                     |
-| Quản lý        | `/studio/manage`           | Chỉ admin: soạn chủ đề, bài, quiz, lộ trình                    |
+| Mục            | Đường                      | Nội dung                                                            |
+| -------------- | -------------------------- | ------------------------------------------------------------------- |
+| Tổng quan      | `/studio`                  | Dashboard: số liệu, khu vườn, bài xong mỗi ngày, học tiếp, lộ trình |
+| Lộ trình       | `/studio/roadmaps`         | Frontend, Backend…: các bước theo thứ tự, mỗi bước một chủ đề       |
+| Ngôn ngữ       | `/studio/languages`        | JavaScript, TypeScript, Python, Go…                                 |
+| Framework      | `/studio/frameworks`       | React, Next.js, NestJS…                                             |
+| Design pattern | `/studio/patterns`         | Pattern khởi tạo, hành vi…                                          |
+| Nền tảng       | `/studio/fundamentals`     | Git, HTTP…                                                          |
+| Công cụ        | `/studio/tools`            | Docker…                                                             |
+| Cơ sở dữ liệu  | `/studio/databases`        | SQL, PostgreSQL, Redis, MongoDB…                                    |
+| DevOps & Cloud | `/studio/devops`           | Linux, CI/CD, Kubernetes, cloud, giám sát…                          |
+| Khoa học MT    | `/studio/computer-science` | Cấu trúc dữ liệu, giải thuật, thiết kế hệ thống                     |
+| Bảo mật        | `/studio/security`         | OWASP, xác thực và phân quyền…                                      |
+| Hỏi AI         | `/studio/chat`             | Hỏi đáp lập trình, có thể hỏi trong ngữ cảnh một bài                |
+| Tạo project    | `/studio/generator`        | Bộ sinh project (ADR 0018)                                          |
+| Quản lý        | `/studio/manage`           | Chỉ admin: soạn chủ đề, bài, quiz, lộ trình                         |
 
-Menu là sidebar bên trái (nhóm Học / Chủ đề / Công cụ): thu gọn còn icon trên máy tính, mở dạng sheet trên điện thoại.
+Menu là sidebar bên trái cao hết màn hình (ADR 0036): trên cùng là ô đổi ứng dụng, giữa là nhóm Học / Chủ đề / Công cụ, dưới cùng là tài khoản; thu gọn còn icon trên máy tính, mở dạng sheet trên điện thoại.
 
 ## 2. Mô hình
 
@@ -58,7 +58,7 @@ Chỉ hiện chủ đề đã `PUBLISHED`. Bộ lọc chỉ liệt kê ngôn ng�
 
 ## 3. Khu vườn thành tích (Tổng quan)
 
-Trên đầu trang Tổng quan là một cây lớn dần theo những gì người học đã học xong, để có động lực học đều.
+Trên trang Tổng quan (dashboard, ADR 0037; dữ liệu `GET /api/studio/dashboard`), dưới hàng số liệu, là một cây lớn dần theo những gì người học đã học xong, để có động lực học đều.
 
 | Thành phần | Ghi nhận khi                                     |
 | ---------- | ------------------------------------------------ |

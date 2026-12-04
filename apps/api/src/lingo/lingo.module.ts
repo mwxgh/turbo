@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 
 import { FilesModule } from '../files/files.module'
+import { NotificationsModule } from '../notifications/notifications.module'
 import { AdminLessonsController } from './admin-lessons.controller'
 import { AdminLessonsService } from './admin-lessons.service'
 import { AdminTestsController } from './admin-tests.controller'
@@ -10,6 +11,7 @@ import { ArkModel } from './ark-model'
 import { CardSearchService } from './card-search.service'
 import { ChatController } from './chat.controller'
 import { ChatService } from './chat.service'
+import { DashboardService } from './dashboard.service'
 import { GeneratorService } from './generator.service'
 import { LessonsService } from './lessons.service'
 import { LingoController } from './lingo.controller'
@@ -23,7 +25,7 @@ import { VocabService } from './vocab.service'
 
 /** Lingo: language learning and exam prep (docs/product/lingo.md). */
 @Module({
-  imports: [FilesModule],
+  imports: [FilesModule, NotificationsModule],
   controllers: [
     LingoController,
     PracticeController,
@@ -46,6 +48,7 @@ import { VocabService } from './vocab.service'
     RoadmapService,
     LessonsService,
     AdminLessonsService,
+    DashboardService,
   ],
 })
 export class LingoModule {}

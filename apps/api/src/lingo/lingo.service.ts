@@ -2,7 +2,13 @@ import { Injectable } from '@nestjs/common'
 
 import { LingoContentStatus } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
-import { dayStreak, toDateKey } from '@repo/utils'
+import {
+  ACTIVITY_DAYS,
+  activitySince,
+  dailyCounts,
+  dayStreak,
+  toDateKey,
+} from '@repo/utils'
 
 import type { UpdateGoalDto } from './dto/goal.dto'
 import { EXAMS, type ExamSpec, getExam } from './specs'
@@ -114,42 +120,50 @@ export class LingoService {
 
   async dashboard(userId: string, code: string) {
     const exam = getExam(code)
-    const [goal, review, attempts, answers, reviewDays] = await Promise.all([
-      this.goal(userId, code),
-      this.vocab.queueCounts(userId, code),
-      this.prisma.lingoAttempt.findMany({
-        where: { userId, exam: code, submittedAt: { not: null } },
-        orderBy: { submittedAt: 'desc' },
-        select: {
-          id: true,
-          mode: true,
-          parts: true,
-          total: true,
-          correct: true,
-          submittedAt: true,
-        },
-      }),
-      this.prisma.lingoAnswer.findMany({
-        where: {
-          correct: { not: null },
-          attempt: { userId, exam: code, submittedAt: { not: null } },
-        },
-        orderBy: { answeredAt: 'desc' },
-        take: STATS_WINDOW,
-        select: {
-          correct: true,
-          question: {
-            select: { skillTags: true, item: { select: { part: true } } },
+    const [goal, review, attempts, answers, reviewDays, recentAnswers] =
+      await Promise.all([
+        this.goal(userId, code),
+        this.vocab.queueCounts(userId, code),
+        this.prisma.lingoAttempt.findMany({
+          where: { userId, exam: code, submittedAt: { not: null } },
+          orderBy: { submittedAt: 'desc' },
+          select: {
+            id: true,
+            mode: true,
+            parts: true,
+            total: true,
+            correct: true,
+            submittedAt: true,
           },
-        },
-      }),
-      this.prisma.lingoCardState.findMany({
-        where: { userId, lastReview: { not: null } },
-        select: { lastReview: true },
-        orderBy: { lastReview: 'desc' },
-        take: 2000,
-      }),
-    ])
+        }),
+        this.prisma.lingoAnswer.findMany({
+          where: {
+            correct: { not: null },
+            attempt: { userId, exam: code, submittedAt: { not: null } },
+          },
+          orderBy: { answeredAt: 'desc' },
+          take: STATS_WINDOW,
+          select: {
+            correct: true,
+            question: {
+              select: { skillTags: true, item: { select: { part: true } } },
+            },
+          },
+        }),
+        this.prisma.lingoCardState.findMany({
+          where: { userId, lastReview: { not: null } },
+          select: { lastReview: true },
+          orderBy: { lastReview: 'desc' },
+          take: 2000,
+        }),
+        this.prisma.lingoAnswer.findMany({
+          where: {
+            answeredAt: { gte: activitySince() },
+            attempt: { userId, exam: code },
+          },
+          select: { answeredAt: true },
+        }),
+      ])
 
     const byPart = new Map<string, { correct: number; total: number }>()
     const byTag = new Map<string, { correct: number; total: number }>()
@@ -198,6 +212,11 @@ export class LingoService {
         .sort((a, b) => a.accuracy - b.accuracy)
         .slice(0, 3),
       streak: streak(studyDays),
+      /** Questions answered per day, the last ACTIVITY_DAYS days, today last */
+      activity: dailyCounts(
+        recentAnswers.map((a) => a.answeredAt!),
+        ACTIVITY_DAYS,
+      ),
       recentAttempts: attempts.slice(0, 5),
     }
   }

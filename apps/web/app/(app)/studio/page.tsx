@@ -2,12 +2,7 @@ import { redirect } from 'next/navigation'
 
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
 
-import {
-  gardenQueryOptions,
-  overviewQueryOptions,
-  roadmapsQueryOptions,
-  tracksQueryOptions,
-} from '@/lib/queries/studio'
+import { dashboardQueryOptions, gardenQueryOptions } from '@/lib/queries/studio'
 import { getQueryClient } from '@/lib/query-client'
 
 import { LearnPage } from './_components/learn-ui'
@@ -41,10 +36,8 @@ export default async function StudioPage({
 
   const queryClient = getQueryClient()
   await Promise.all([
-    queryClient.prefetchQuery(overviewQueryOptions()),
+    queryClient.prefetchQuery(dashboardQueryOptions()),
     queryClient.prefetchQuery(gardenQueryOptions()),
-    queryClient.prefetchQuery(tracksQueryOptions()),
-    queryClient.prefetchQuery(roadmapsQueryOptions()),
   ])
   return (
     <LearnPage>

@@ -6,6 +6,7 @@ import type {
   LingoCard,
   LingoChat,
   LingoChatMessage,
+  LingoContentStatus,
   LingoDeck,
   LingoItem,
   LingoLesson,
@@ -14,6 +15,7 @@ import type {
   LingoTest,
 } from '@repo/types'
 import {
+  type DailyCount,
   type ListQuery,
   type Paginated,
   listQueryToSearchParams,
@@ -73,6 +75,20 @@ export interface Dashboard {
   parts: (Accuracy & { part: string })[]
   weakTags: (Accuracy & { tag: string; label: string })[]
   streak: number
+  /** Questions answered per day */
+  activity: DailyCount[]
+  roadmap: {
+    target: number
+    estimate: number | null
+    stage: { title: string; goal: string; progress: number } | null
+    week: { week: number; title: string } | null
+  }
+  /** Lessons with a practice skill (the ones with progress) */
+  lessons: {
+    done: number
+    total: number
+    next: { id: string; title: string } | null
+  }
   recentAttempts: {
     id: string
     mode: string
@@ -320,6 +336,8 @@ export const lingoKeys = {
   adminItems: (query: ListQuery) =>
     [...lingoKeys.all, 'admin', 'items', query] as const,
   batches: () => [...lingoKeys.all, 'admin', 'batches'] as const,
+  adminDashboard: (code: string) =>
+    [...lingoKeys.all, 'admin', 'dashboard', code] as const,
   tests: (exam: string, query: ListQuery) =>
     [...lingoKeys.all, 'tests', exam, query] as const,
   test: (id: string) => [...lingoKeys.all, 'test', id] as const,
@@ -353,6 +371,24 @@ export const dashboardQueryOptions = (code: string) =>
     queryKey: lingoKeys.dashboard(code),
     queryFn: () =>
       get<Dashboard>(`/lingo/dashboard/${encodeURIComponent(code)}`),
+  })
+
+/** GET /lingo/admin/dashboard/:exam (apps/api/src/lingo/admin.service.ts) */
+export interface TeachDashboard {
+  items: Record<LingoContentStatus, number>
+  tests: Record<LingoContentStatus, number>
+  lessons: Record<LingoContentStatus, number>
+  /** Learners with a submitted attempt in the chart's days */
+  activeLearners: number
+  /** Attempts submitted per day */
+  activity: DailyCount[]
+}
+
+export const teachDashboardQueryOptions = (code: string) =>
+  queryOptions({
+    queryKey: lingoKeys.adminDashboard(code),
+    queryFn: () =>
+      get<TeachDashboard>(`/lingo/admin/dashboard/${encodeURIComponent(code)}`),
   })
 
 export const reviewQueryOptions = (exam?: string) =>

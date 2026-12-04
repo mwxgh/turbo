@@ -64,6 +64,8 @@ model User {
 
   studioProgress StudioProgress[]
 
+  notifications Notification[]
+
   @@map("users")
 }
 
@@ -689,4 +691,38 @@ model StudioProgress {
   @@id([userId, lessonId])
   @@index([userId, updatedAt])
   @@map("studio_progress")
+}
+
+/// What a notification is about (docs/product/notifications.md)
+enum NotificationKind {
+  /// Daily nudge: cards to review, a streak to keep
+  STUDY_REMINDER
+  /// An AI run or import of the user finished
+  JOB_DONE
+  JOB_FAILED
+  /// A test, lesson or track was published for learners
+  CONTENT_PUBLISHED
+  /// Sent by an admin to every user
+  ANNOUNCEMENT
+}
+
+/// One notification of one user: the bell lists them, new ones arrive over the socket
+model Notification {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      NotificationKind
+  title     String           @db.VarChar(200)
+  body      String           @default("") @db.VarChar(1000)
+  /// Page to open on click (app path, e.g. `/lingo/review`)
+  href      String?          @db.VarChar(500)
+  /// Same key for the same user → sent once (e.g. `reminder:2026-12-04`)
+  dedupeKey String?          @map("dedupe_key") @db.VarChar(200)
+  readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notifications")
 }

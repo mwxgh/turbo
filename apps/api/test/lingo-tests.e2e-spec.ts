@@ -245,6 +245,21 @@ describe('Lingo tests and AI generation (e2e)', () => {
     // 2 calls of 10 + 2 items; the first item of each call disagrees
     expect(items.filter((i) => i.status === 'NEEDS_REVIEW')).toHaveLength(2)
     expect(items.filter((i) => i.status === 'DRAFT')).toHaveLength(10)
+
+    // The admin who started the run is told (right after the batch is saved)
+    let done: { title: string; body: string }[] = []
+    for (let i = 0; i < 20 && !done.length; i++) {
+      done = await prisma.notification.findMany({
+        where: { dedupeKey: `batch:${batch.id}`, kind: 'JOB_DONE' },
+      })
+      if (!done.length) await new Promise((r) => setTimeout(r, 50))
+    }
+    expect(done).toEqual([
+      expect.objectContaining({
+        title: 'AI sinh nội dung TOEIC_LR P5: xong',
+        body: '12 câu mới đang chờ duyệt.',
+      }),
+    ])
   })
 
   it('is unavailable without a model', async () => {
@@ -318,6 +333,20 @@ describe('Lingo tests and AI generation (e2e)', () => {
     const library = (await as(learner).get('/exams/TOEIC_LR/tests').expect(200))
       .body as { items: TestSummary[] }
     expect(library.items.map((t) => t.id)).toContain(test.id)
+
+    // Learners hear about it, once: re-publishing sends nothing new
+    await as(admin)
+      .post(`/admin/tests/${test.id}/status`, { status: 'PUBLISHED' })
+      .expect(200)
+    const news = (
+      await request(app.getHttpServer())
+        .get('/api/notifications?filter[kind]=CONTENT_PUBLISHED')
+        .set('authorization', learner)
+        .expect(200)
+    ).body as { items: { href: string }[] }
+    expect(
+      news.items.filter((n) => n.href === `/lingo/tests/${test.id}`),
+    ).toHaveLength(1)
 
     const full = (
       await as(learner)
