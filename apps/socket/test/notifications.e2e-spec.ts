@@ -8,7 +8,7 @@ import { type Socket, io } from 'socket.io-client'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { REDIS, type Redis } from '@repo/infra/redis'
-import { createSocketEmitter } from '@repo/infra/redis/socket-io'
+import { createSocketEmitter } from '@repo/infra/redis/socket-emitter'
 import {
   type ClientToServerEvents,
   type NotificationPayload,
