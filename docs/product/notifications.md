@@ -14,13 +14,14 @@ Chuông ở thanh trên của mọi trang đã đăng nhập: số chưa đọc,
 | ------------------------- | ------------------------------------------------------------------------- | -------------------- | ---------------------------- |
 | `STUDY_REMINDER`          | 19:00 giờ Việt Nam mỗi ngày: còn thẻ từ vựng Lingo đến hạn ôn             | Người có thẻ đến hạn | `/lingo/review`              |
 | `STUDY_REMINDER`          | 19:00: hôm qua có học Studio, hôm nay chưa (chuỗi ngày học sắp đứt)       | Người đó             | `/studio`                    |
+| `PLANNER_REMINDER`        | 07:30: có việc Planner của hôm nay chưa xong ("N việc hôm nay")           | Người có việc đó     | `/planner`                   |
 | `JOB_DONE` / `JOB_FAILED` | Một lần AI sinh câu / sinh đề ở Lingo Teach xong hoặc lỗi                 | Admin đã bấm chạy    | `/teach/items` hoặc `/teach` |
 | `CONTENT_PUBLISHED`       | Đề Lingo được xuất bản (ở `/teach/tests` hoặc `content:import`)           | Mọi người dùng       | `/lingo/tests/<id>`          |
 | `CONTENT_PUBLISHED`       | Bài học Lingo được lưu ở trạng thái xuất bản                              | Mọi người dùng       | `/lingo/lessons/<slug>`      |
 | `CONTENT_PUBLISHED`       | Chủ đề (track) Studio được xuất bản (trang quản lý hoặc `content:import`) | Mọi người dùng       | `/studio/tracks/<slug>`      |
 | `ANNOUNCEMENT`            | Admin gửi ở `/teach/announcements` (tiêu đề, nội dung, trang mở tuỳ chọn) | Mọi người dùng       | Trang admin chọn             |
 
-- Mỗi nhắc nhở / nội dung chỉ gửi **một lần** cho mỗi người (`dedupeKey`: `reminder:lingo:<ngày>`, `published:lingo-test:<id>`…). Gỡ rồi xuất bản lại không gửi lại.
+- Mỗi nhắc nhở / nội dung chỉ gửi **một lần** cho mỗi người (`dedupeKey`: `reminder:lingo:<ngày>`, `reminder:planner:<ngày>`, `published:lingo-test:<id>`…). Gỡ rồi xuất bản lại không gửi lại.
 - `content:import` lưu thông báo vào DB nhưng không đẩy realtime (script không có socket): người dùng thấy khi tải trang.
 - API: `GET /notifications` (danh sách, `ListQueryDto`), `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `POST /notifications/announcements` (chỉ admin).
 - Chưa làm: push trình duyệt / mobile khi không mở app, tuỳ chọn tắt từng loại, app mobile.

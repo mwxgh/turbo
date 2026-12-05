@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
@@ -14,18 +14,55 @@ import {
   type PlannerTaskInput,
   createTask,
   deleteTask,
+  setHabitDay,
   updateTask,
 } from './actions'
 
-/** Every cached range of the planner. */
-const ranges = { queryKey: plannerKeys.all }
+/** Every cached task range (calendar, board); patched optimistically. */
+const ranges = { queryKey: plannerKeys.ranges() }
+/** Everything of the planner, the dashboard included: refetched after a write. */
+const everything = { queryKey: plannerKeys.all }
+
+/**
+ * Runs a planner Server Action with a toast for its outcome and refreshes the planner on success
+ * (habits, journal, notes, check-in).
+ */
+export function usePlannerWrite() {
+  const queryClient = useQueryClient()
+  return useCallback(
+    async (
+      action: Promise<ActionState>,
+      messages: { success: string; error: string },
+    ) => {
+      const res = await withToast(action, messages)
+      if (!res.errors) await queryClient.invalidateQueries(everything)
+      return res
+    },
+    [queryClient],
+  )
+}
+
+/** Ticks or clears one day of a habit, with a toast; refreshes the planner. */
+export function useHabitDay() {
+  const write = usePlannerWrite()
+  return useCallback(
+    (habit: { id: string; name: string }, date: string, done: boolean) =>
+      write(setHabitDay(habit.id, date, done), {
+        success: done
+          ? `Đã đánh dấu “${habit.name}”`
+          : `Đã bỏ đánh dấu “${habit.name}”`,
+        error: 'Không lưu được thói quen',
+      }),
+    [write],
+  )
+}
 
 /** Create / edit from the task dialog, with toasts; refresh the planner on success (stable object). */
 export function useTaskActions() {
   const queryClient = useQueryClient()
   return useMemo(() => {
     const refresh = async (res: ActionState) => {
-      if (!res.errors) await queryClient.invalidateQueries(ranges)
+      if (!res.errors) await queryClient.invalidateQueries(everything)
       return res
     }
     return {
@@ -96,7 +133,7 @@ export function useMoveTask() {
         queryClient.setQueryData(key, data)
       toast.error('Không di chuyển được việc', { description: error.message })
     },
-    onSettled: () => queryClient.invalidateQueries(ranges),
+    onSettled: () => queryClient.invalidateQueries(everything),
   })
 }
 
@@ -119,6 +156,6 @@ export function useDeleteTask() {
         queryClient.setQueryData(key, data)
       toast.error('Không xoá được việc')
     },
-    onSettled: () => queryClient.invalidateQueries(ranges),
+    onSettled: () => queryClient.invalidateQueries(everything),
   })
 }

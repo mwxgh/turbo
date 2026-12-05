@@ -12,6 +12,7 @@ describe('RemindersService', () => {
   const prisma = {
     lingoCardState: { groupBy: vi.fn() },
     studioProgress: { findMany: vi.fn() },
+    plannerTask: { groupBy: vi.fn() },
   }
   const notifications = {
     notify: vi.fn((ids: string[]) =>
@@ -60,5 +61,31 @@ describe('RemindersService', () => {
       ['u2'],
       expect.objectContaining({ dedupeKey: 'reminder:studio:2026-12-04' }),
     )
+  })
+
+  it('tells each planner user how many tasks of today are open, once a day', async () => {
+    // 07:30 on 2026-12-05 in Vietnam
+    const now = new Date('2026-12-05T00:30:00Z')
+    prisma.plannerTask.groupBy.mockResolvedValue([
+      { userId: 'u1', _count: { _all: 3 } },
+    ])
+
+    await expect(service.sendPlanner(now)).resolves.toBe(1)
+
+    expect(prisma.plannerTask.groupBy).toHaveBeenCalledWith({
+      by: ['userId'],
+      where: {
+        date: new Date('2026-12-05T00:00:00Z'),
+        status: { not: 'DONE' },
+      },
+      _count: { _all: true },
+    })
+    expect(notifications.notify).toHaveBeenCalledWith(['u1'], {
+      kind: 'PLANNER_REMINDER',
+      title: '3 việc hôm nay',
+      body: 'Xem kế hoạch hôm nay trong Planner.',
+      href: '/planner',
+      dedupeKey: 'reminder:planner:2026-12-05',
+    })
   })
 })

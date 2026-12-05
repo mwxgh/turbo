@@ -5,11 +5,32 @@ const unique = (label: string) =>
   `e2e ${label} ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
 
 test.describe('Planner', () => {
-  test('is linked from the home page', async ({ page }) => {
+  test('is linked from the home page and opens on its dashboard', async ({
+    page,
+  }) => {
     await page.goto('/')
     await page.getByRole('link', { name: /Planner/ }).click()
     await expect(page).toHaveURL(/\/planner$/)
+    await expect(
+      page.getByRole('heading', { level: 1, name: /^Chào buổi/ }),
+    ).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+
+    await page.getByRole('link', { name: 'Lịch & Kanban' }).click()
+    await expect(page).toHaveURL(/\/planner\/tasks$/)
     await expect(page.getByRole('tab', { name: 'Tháng' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+  })
+
+  test('sends old calendar links to the tasks page', async ({ page }) => {
+    await page.goto('/planner?view=board')
+    await expect(page).toHaveURL(/\/planner\/tasks\?view=board$/)
+    await expect(page.getByRole('tab', { name: 'Kanban' })).toHaveAttribute(
       'aria-selected',
       'true',
     )
@@ -19,7 +40,7 @@ test.describe('Planner', () => {
     page,
   }) => {
     const title = unique('task')
-    await page.goto('/planner?view=month&date=2026-11-10')
+    await page.goto('/planner/tasks?view=month&date=2026-11-10')
 
     await page.getByRole('button', { name: 'Thêm việc chưa lên lịch' }).click()
     await page.getByLabel('Tên việc').fill(title)
@@ -58,5 +79,85 @@ test.describe('Planner', () => {
       .getByRole('button', { name: 'Xoá' })
       .click()
     await expect(page.getByText(title)).toBeHidden()
+  })
+
+  test('ticks a habit, checks in and pins a note, all on the dashboard', async ({
+    page,
+  }) => {
+    const habit = unique('habit')
+    const note = unique('note')
+    const line = unique('check-in')
+
+    // A habit, ticked today (the last of its seven days)
+    await page.goto('/planner/habits')
+    await page.getByRole('button', { name: 'Thêm thói quen' }).click()
+    await page.getByLabel('Tên thói quen').fill(habit)
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Thêm thói quen' })
+      .click()
+    await expect(page.getByText('Đã thêm thói quen')).toBeVisible()
+    const card = page
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: habit }) })
+    await card.getByRole('checkbox').last().click()
+    await expect(card.getByRole('checkbox').last()).toBeChecked()
+
+    // A pinned note
+    await page.getByRole('link', { name: 'Ghi chú' }).click()
+    await page.getByRole('button', { name: 'Ghi chú mới' }).click()
+    await page.getByLabel('Tiêu đề').fill(note)
+    await page.getByLabel('Nội dung').fill('Shown on the dashboard')
+    await page.getByRole('dialog').getByRole('button', { name: 'Lưu' }).click()
+    await expect(page.getByText('Đã thêm ghi chú')).toBeVisible()
+    await page
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: note }) })
+      .getByRole('button', { name: 'Ghim lên đầu' })
+      .click()
+    await expect(page.getByText('Đã ghim lên đầu')).toBeVisible()
+
+    // The dashboard shows both; the check-in becomes today's journal entry
+    await page.getByRole('link', { name: 'Tổng quan' }).click()
+    await expect(page.getByRole('checkbox', { name: habit })).toBeChecked()
+    await expect(page.getByText(note)).toBeVisible()
+    await page.getByRole('radio', { name: 'Tốt' }).click()
+    await page.getByLabel('Một dòng về hôm nay').fill(line)
+    await page.getByRole('button', { name: /check-in/i }).click()
+    await expect(page.getByText('Đã lưu check-in hôm nay')).toBeVisible()
+
+    await page.getByRole('link', { name: 'Nhật ký' }).click()
+    await page.getByLabel('Tìm trong nhật ký').fill(line)
+    await expect(page).toHaveURL(/keyword=/)
+    const entry = page.getByRole('listitem').filter({ hasText: line })
+    await expect(entry).toBeVisible()
+
+    // Clean up: the entry, the note and the habit
+    await entry.getByRole('button', { name: 'Xoá trang nhật ký' }).click()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Xoá' })
+      .click()
+    await expect(page.getByText(line)).toBeHidden()
+
+    await page.getByRole('link', { name: 'Ghi chú' }).click()
+    await page
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: note }) })
+      .getByRole('button', { name: 'Xoá ghi chú' })
+      .click()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Xoá' })
+      .click()
+    await expect(page.getByText(note)).toBeHidden()
+
+    await page.getByRole('link', { name: 'Thói quen' }).click()
+    await page.getByRole('button', { name: `Xoá “${habit}”` }).click()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Xoá' })
+      .click()
+    await expect(page.getByText(habit)).toBeHidden()
   })
 })

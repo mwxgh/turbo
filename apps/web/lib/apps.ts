@@ -80,11 +80,12 @@ export const APPS: AppEntry[] = [
     id: 'planner',
     name: 'Planner',
     description:
-      'Plan your day and month: calendar, timeline and a drag-and-drop kanban board',
+      'Plan your days: calendar and kanban tasks, daily habits, a journal and notes',
     icon: CalendarCheck,
     tone: 'bg-indigo-500/10 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300',
     status: 'ready',
     href: '/planner',
+    sections: true,
   },
   {
     id: 'lingo',

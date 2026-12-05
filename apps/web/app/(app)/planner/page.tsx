@@ -1,32 +1,37 @@
-import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
-import { createLoader } from 'nuqs/server'
+import { redirect } from 'next/navigation'
 
-import { normalizeDay, plannerParsers, plannerRange } from '@/lib/planner'
-import { plannerTasksQueryOptions } from '@/lib/queries/planner'
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
+
+import { plannerDashboardQueryOptions } from '@/lib/queries/planner'
 import { getQueryClient } from '@/lib/query-client'
 
-import { PlannerView } from './_components/planner-view'
+import { OverviewView } from './_components/overview-view'
 
 export const dynamic = 'force-dynamic'
 
-const loadPlannerState = createLoader(plannerParsers)
-
-/** Day timeline, month calendar and kanban board over the same tasks (one month grid per load). */
+/** Planner dashboard. Old links of the calendar (`/planner?view=…&date=…`) go to /planner/tasks. */
 export default async function PlannerPage({
   searchParams,
 }: PageProps<'/planner'>) {
-  const { date } = await loadPlannerState(searchParams)
-  const queryClient = getQueryClient()
-  await queryClient.prefetchQuery(
-    plannerTasksQueryOptions(plannerRange(normalizeDay(date))),
-  )
+  const params = await searchParams
+  if ('view' in params || 'date' in params) {
+    const query = new URLSearchParams(
+      Object.entries(params).flatMap(([key, value]) =>
+        [value ?? []].flat().map((v) => [key, v]),
+      ),
+    )
+    redirect(`/planner/tasks?${query}`)
+  }
 
+  const queryClient = getQueryClient()
+  await queryClient.prefetchQuery(plannerDashboardQueryOptions())
   return (
     <main
-      className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:py-8"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8
+        sm:py-10"
     >
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <PlannerView />
+        <OverviewView />
       </HydrationBoundary>
     </main>
   )

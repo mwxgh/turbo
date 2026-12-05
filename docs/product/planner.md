@@ -1,0 +1,80 @@
+---
+title: Planner – việc, thói quen, nhật ký, ghi chú
+status: draft
+applies-to: api, web, db
+---
+
+# Planner – việc, thói quen, nhật ký, ghi chú
+
+App trong launcher (`/planner`), chỉ web (chưa có trên mobile). Ý tưởng bố cục lấy cảm hứng từ các app "theo dõi từng ngày" (dashboard hôm nay, check-in, chuỗi ngày, thói quen, nhật ký, ghi chú); chỉ phần lập kế hoạch, không có phần chi tiêu / ngân sách.
+
+## 1. Menu
+
+Sidebar chung `SectionNav` (ADR 0036).
+
+| Nhóm     | Mục           | Đường              | Nội dung                                                  |
+| -------- | ------------- | ------------------ | --------------------------------------------------------- |
+| Kế hoạch | Tổng quan     | `/planner`         | Dashboard (mục 2)                                         |
+| Kế hoạch | Lịch & Kanban | `/planner/tasks`   | Lịch ngày / tháng, kanban kéo thả, việc chưa lên lịch     |
+| Mỗi ngày | Thói quen     | `/planner/habits`  | Thói quen, đánh dấu 7 ngày gần nhất, chuỗi ngày           |
+| Mỗi ngày | Nhật ký       | `/planner/journal` | Trang nhật ký theo ngày, tâm trạng, câu gợi ý; tìm và lọc |
+| Mỗi ngày | Ghi chú       | `/planner/notes`   | Ghi chú dạng thẻ, nhãn, ghim; tìm và lọc                  |
+
+Link cũ `/planner?view=…&date=…` chuyển sang `/planner/tasks?view=…&date=…`.
+
+## 2. Tổng quan (dashboard)
+
+Một request `GET /api/planner/dashboard` (ADR 0037), ngày tính theo giờ Việt Nam.
+
+- Lời chào theo buổi, nút "Lịch hôm nay".
+- 4 số: việc hôm nay (xong / tổng), quá hạn (có ngày trước hôm nay, chưa xong), thói quen hôm nay (đã đánh dấu / tổng), chuỗi ngày (hiện tại, dài nhất).
+- **Hôm nay thế nào?** (check-in): chọn tâm trạng Tốt / Ổn / Mệt và viết một dòng. Lưu thành trang nhật ký của hôm nay; đã có thì sửa trang đó (trang mới nhất của hôm nay).
+- **Việc hôm nay**: đánh dấu xong / mở lại ngay tại chỗ.
+- **Tuần này**: thứ Hai → Chủ nhật, mỗi ngày: việc xong / tổng, có hoạt động không, tâm trạng (trang nhật ký cuối cùng của ngày đó). Bấm một ngày mở lịch ngày đó.
+- **Thói quen hôm nay**: đánh dấu tại chỗ, kèm số ngày liền.
+- **Sắp tới**: tối đa 5 việc chưa xong trong 7 ngày tới.
+- **Việc xong mỗi ngày**: 14 ngày gần nhất, theo thời điểm việc chuyển sang Hoàn thành (`completedAt`).
+- **Ghi chú đã ghim**: tối đa 3, mới sửa trước.
+
+**Chuỗi ngày**: một ngày được tính khi có ít nhất một việc xong, hoặc một thói quen được đánh dấu, hoặc một trang nhật ký. Chuỗi hiện tại kết thúc hôm nay, hoặc hôm qua nếu hôm nay chưa có gì (chưa đứt cho tới hết ngày).
+
+## 3. Việc (Lịch & Kanban)
+
+Như trước: một việc có tên, ghi chú, trạng thái (Cần làm / Đang làm / Hoàn thành), ưu tiên, ngày (trống = chưa lên lịch), giờ bắt đầu và thời lượng, màu, vị trí trong cột kanban. Mới: chuyển sang Hoàn thành thì lưu thời điểm xong; đã xong rồi (sắp xếp lại trong cột) thì giữ nguyên; rời Hoàn thành thì xoá.
+
+## 4. Thói quen
+
+- Tên (2–80 ký tự, không trùng trong cùng người dùng), vì sao (không bắt buộc), màu.
+- Mỗi thẻ: 7 ngày gần nhất để đánh dấu hoặc sửa lại; không đánh dấu được ngày chưa tới. Đánh dấu hai lần hay bỏ đánh dấu ngày chưa đánh dấu đều không lỗi.
+- Số ngày liền, dài nhất, số ngày đã làm trong 30 ngày gần đây. Xoá thói quen xoá cả các ngày đã đánh dấu.
+
+## 5. Nhật ký
+
+- Một trang: ngày (mặc định hôm nay, không chọn ngày tương lai), tâm trạng, tiêu đề (không bắt buộc), nội dung, câu gợi ý (không bắt buộc; "Gợi ý khác", "Dùng gợi ý").
+- Danh sách mới nhất trước, 20 trang mỗi lần; tìm theo tiêu đề / nội dung, lọc theo tâm trạng; trạng thái nằm trên URL (`?keyword=&mood=&page=`).
+
+## 6. Ghi chú
+
+- Tiêu đề, nội dung (không được trống cả hai), nhãn (Ý tưởng, Kế hoạch, Công việc, Cá nhân hoặc không nhãn), ghim.
+- Ghi chú ghim luôn đứng đầu, sau đó mới sửa trước; tìm theo tiêu đề / nội dung, lọc theo nhãn (`?keyword=&tag=&page=`).
+
+## 7. Nhắc nhở
+
+07:30 giờ Việt Nam mỗi ngày: ai có việc của hôm nay chưa xong nhận thông báo "N việc hôm nay" (`PLANNER_REMINDER`, mở `/planner`, mỗi người một lần mỗi ngày). Xem [notifications.md](notifications.md).
+
+## 8. API
+
+Mọi route cần đăng nhập, chỉ thấy dữ liệu của chính mình (id của người khác → 404), có rate limit.
+
+| Route                                             | Nội dung                                                             |
+| ------------------------------------------------- | -------------------------------------------------------------------- |
+| `GET /planner/dashboard`                          | Số liệu trang Tổng quan                                              |
+| `GET/POST /planner/tasks`, `PATCH/DELETE …/:id`   | Việc (khoảng ngày `?from&to` tối đa 62 ngày + việc chưa lên lịch)    |
+| `GET/POST /planner/habits`, `PATCH/DELETE …/:id`  | Thói quen, kèm mọi ngày đã đánh dấu và chuỗi ngày                    |
+| `PUT/DELETE /planner/habits/:id/checks/:date`     | Đánh dấu / bỏ đánh dấu một ngày (`yyyy-MM-dd`)                       |
+| `GET/POST /planner/journal`, `PATCH/DELETE …/:id` | Nhật ký (`ListQueryDto`: `keyword`, `filter[mood]`, `sortBy`)        |
+| `GET/POST /planner/notes`, `PATCH/DELETE …/:id`   | Ghi chú (`ListQueryDto`: `keyword`, `filter[tag]`, `filter[pinned]`) |
+
+## 9. Chưa làm
+
+Mục tiêu, nhắc theo giờ của từng việc, trang cài đặt nhắc nhở, việc lặp lại, số đếm trên menu, phím tắt, hoàn tác sau khi xoá, app mobile.

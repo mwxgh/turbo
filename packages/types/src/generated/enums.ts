@@ -96,6 +96,15 @@ export const PlannerPriority = {
 
 export type PlannerPriority = (typeof PlannerPriority)[keyof typeof PlannerPriority]
 
+/** How a day felt, picked in a journal entry */
+export const PlannerMood = {
+  GREAT: 'GREAT',
+  OKAY: 'OKAY',
+  TOUGH: 'TOUGH',
+} as const
+
+export type PlannerMood = (typeof PlannerMood)[keyof typeof PlannerMood]
+
 /** Menu group of a track */
 export const StudioCategory = {
   LANGUAGE: 'LANGUAGE',
@@ -131,6 +140,7 @@ export type StudioStatus = (typeof StudioStatus)[keyof typeof StudioStatus]
 /** What a notification is about (docs/product/notifications.md) */
 export const NotificationKind = {
   STUDY_REMINDER: 'STUDY_REMINDER',
+  PLANNER_REMINDER: 'PLANNER_REMINDER',
   JOB_DONE: 'JOB_DONE',
   JOB_FAILED: 'JOB_FAILED',
   CONTENT_PUBLISHED: 'CONTENT_PUBLISHED',
