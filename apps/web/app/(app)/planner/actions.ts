@@ -1,7 +1,13 @@
 'use server'
 
-// Mutations for /planner. Callers update / invalidate `plannerKeys.all` (see use-planner-mutations).
-import type { ApiErrorBody, PlannerTask } from '@repo/types'
+// Writes of the planner area. Callers invalidate `plannerKeys.all` (see use-planner-mutations).
+import type {
+  ApiErrorBody,
+  PlannerHabit,
+  PlannerJournalEntry,
+  PlannerNote,
+  PlannerTask,
+} from '@repo/types'
 
 import type { ActionState } from '@/lib/action-toast'
 import { ApiError, apiFetch } from '@/lib/api'
@@ -31,37 +37,103 @@ function toState(error: unknown): ActionState {
   throw error
 }
 
-export async function createTask(
-  input: PlannerTaskInput,
+/** One planner write: API messages become `errors`, the response body is dropped. */
+async function send(
+  path: string,
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  body?: object,
 ): Promise<ActionState> {
   try {
-    await apiFetch<PlannerTask>('/planner/tasks', {
-      method: 'POST',
-      body: JSON.stringify(input),
+    await apiFetch(path, {
+      method,
+      ...(body && { body: JSON.stringify(body) }),
     })
   } catch (error) {
     return toState(error)
   }
   return {}
+}
+
+const at = (base: string, id: string) => `${base}/${encodeURIComponent(id)}`
+
+export async function createTask(
+  input: PlannerTaskInput,
+): Promise<ActionState> {
+  return send('/planner/tasks', 'POST', input)
 }
 
 export async function updateTask(
   id: string,
   input: PlannerTaskInput,
 ): Promise<ActionState> {
-  try {
-    await apiFetch<PlannerTask>(`/planner/tasks/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(input),
-    })
-  } catch (error) {
-    return toState(error)
-  }
-  return {}
+  return send(at('/planner/tasks', id), 'PATCH', input)
 }
 
 export async function deleteTask(id: string): Promise<void> {
   await apiFetch(`/planner/tasks/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
+}
+
+// ─── Habits ──────────────────────────────────────────────────────────────────
+
+export type PlannerHabitInput = Partial<
+  Pick<PlannerHabit, 'name' | 'why' | 'color'>
+>
+
+export async function createHabit(input: PlannerHabitInput) {
+  return send('/planner/habits', 'POST', input)
+}
+
+export async function updateHabit(id: string, input: PlannerHabitInput) {
+  return send(at('/planner/habits', id), 'PATCH', input)
+}
+
+export async function deleteHabit(id: string) {
+  return send(at('/planner/habits', id), 'DELETE')
+}
+
+/** Ticks (`done`) or clears one day (`yyyy-MM-dd`) of a habit. */
+export async function setHabitDay(id: string, date: string, done: boolean) {
+  return send(
+    `${at('/planner/habits', id)}/checks/${encodeURIComponent(date)}`,
+    done ? 'PUT' : 'DELETE',
+  )
+}
+
+// ─── Journal ─────────────────────────────────────────────────────────────────
+
+/** `date` is `yyyy-MM-dd` (omitted on create = today). */
+export type PlannerEntryInput = Partial<
+  Pick<PlannerJournalEntry, 'mood' | 'title' | 'body' | 'prompt'>
+> & { date?: string }
+
+export async function createEntry(input: PlannerEntryInput) {
+  return send('/planner/journal', 'POST', input)
+}
+
+export async function updateEntry(id: string, input: PlannerEntryInput) {
+  return send(at('/planner/journal', id), 'PATCH', input)
+}
+
+export async function deleteEntry(id: string) {
+  return send(at('/planner/journal', id), 'DELETE')
+}
+
+// ─── Notes ───────────────────────────────────────────────────────────────────
+
+export type PlannerNoteInput = Partial<
+  Pick<PlannerNote, 'title' | 'body' | 'tag' | 'pinned'>
+>
+
+export async function createNote(input: PlannerNoteInput) {
+  return send('/planner/notes', 'POST', input)
+}
+
+export async function updateNote(id: string, input: PlannerNoteInput) {
+  return send(at('/planner/notes', id), 'PATCH', input)
+}
+
+export async function deleteNote(id: string) {
+  return send(at('/planner/notes', id), 'DELETE')
 }

@@ -60,7 +60,10 @@ model User {
   lingoChats      LingoChat[]
   lingoTests      LingoTest[]
 
-  plannerTasks PlannerTask[]
+  plannerTasks          PlannerTask[]
+  plannerHabits         PlannerHabit[]
+  plannerJournalEntries PlannerJournalEntry[]
+  plannerNotes          PlannerNote[]
 
   studioProgress StudioProgress[]
 
@@ -524,12 +527,86 @@ model PlannerTask {
   color           String          @default("sky") @db.VarChar(16)
   /// Order inside a board column, ascending (fractional: a move rewrites one row)
   position        Float           @default(0)
+  /// When the task last moved to DONE; null while it is not done (activity chart, streak)
+  completedAt     DateTime?       @map("completed_at") @db.Timestamptz(3)
   createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([userId, date])
   @@index([userId, status, position])
+  @@index([userId, completedAt])
   @@map("planner_tasks")
+}
+
+/// A small thing the user wants to do most days; ticked per day (`PlannerHabitCheck`)
+model PlannerHabit {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  userId    String              @map("user_id") @db.Uuid
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String              @db.VarChar(80)
+  /// Why it helps, shown on the card
+  why       String?             @db.VarChar(300)
+  /// Palette key of the web planner, like a task's
+  color     String              @default("emerald") @db.VarChar(16)
+  checks    PlannerHabitCheck[]
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([userId, name])
+  @@map("planner_habits")
+}
+
+/// A habit done on one calendar day (Vietnam time); no row = not done
+model PlannerHabitCheck {
+  habitId String       @map("habit_id") @db.Uuid
+  habit   PlannerHabit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  date    DateTime     @db.Date
+
+  @@id([habitId, date])
+  @@map("planner_habit_checks")
+}
+
+/// How a day felt, picked in a journal entry
+enum PlannerMood {
+  GREAT
+  OKAY
+  TOUGH
+}
+
+/// A journal entry of one day; the dashboard check-in writes one for today
+model PlannerJournalEntry {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Calendar day (Vietnam time) the entry is about
+  date      DateTime     @db.Date
+  mood      PlannerMood?
+  title     String?      @db.VarChar(200)
+  body      String       @db.VarChar(5000)
+  /// Writing prompt the entry answers, if one was picked
+  prompt    String?      @db.VarChar(200)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, date])
+  @@map("planner_journal_entries")
+}
+
+/// A free note of the user; pinned ones come first and show on the dashboard
+model PlannerNote {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String   @default("") @db.VarChar(200)
+  body      String   @default("") @db.VarChar(10000)
+  /// Free label for filtering (`Ý tưởng`, `Kế hoạch` …)
+  tag       String?  @db.VarChar(32)
+  pinned    Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, pinned, updatedAt])
+  @@map("planner_notes")
 }
 
 // ─── Studio: learn programming (docs/product/studio.md) ────────────────────────────────────────
@@ -697,6 +774,8 @@ model StudioProgress {
 enum NotificationKind {
   /// Daily nudge: cards to review, a streak to keep
   STUDY_REMINDER
+  /// Morning nudge: the planner tasks of today
+  PLANNER_REMINDER
   /// An AI run or import of the user finished
   JOB_DONE
   JOB_FAILED

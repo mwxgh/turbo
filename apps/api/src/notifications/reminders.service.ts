@@ -13,8 +13,9 @@ import {
 import { NotificationsService } from './notifications.service'
 
 /**
- * The daily study nudge, 19:00 Vietnam time: Lingo cards due today, a Studio streak that ends
- * tonight. Dedupe keys hold the day, so a second instance or a re-run sends nothing new.
+ * The daily nudges, Vietnam time: at 07:30 the planner tasks of today; at 19:00 Lingo cards due
+ * today and a Studio streak that ends tonight. Dedupe keys hold the day, so a second instance or
+ * a re-run sends nothing new.
  */
 @Injectable()
 export class RemindersService {
@@ -87,5 +88,37 @@ export class RemindersService {
     ).length
 
     return { lingo, studio: streak }
+  }
+
+  @Cron('30 7 * * *', { timeZone: DEFAULT_TIME_ZONE })
+  async morning() {
+    const sent = await this.sendPlanner().catch((error: unknown) => {
+      this.logger.error(error)
+      return null
+    })
+    if (sent !== null) this.logger.log(`Planner reminders: ${sent}`)
+  }
+
+  /** "N việc hôm nay" to everyone with planner tasks of today not done yet; how many were sent. */
+  async sendPlanner(now = new Date()) {
+    const today = toDateKey(now)
+    const open = await this.prisma.plannerTask.groupBy({
+      by: ['userId'],
+      where: { date: new Date(`${today}T00:00:00Z`), status: { not: 'DONE' } },
+      _count: { _all: true },
+    })
+    let sent = 0
+    for (const row of open) {
+      sent += (
+        await this.notifications.notify([row.userId], {
+          kind: NotificationKind.PLANNER_REMINDER,
+          title: `${row._count._all} việc hôm nay`,
+          body: 'Xem kế hoạch hôm nay trong Planner.',
+          href: '/planner',
+          dedupeKey: `reminder:planner:${today}`,
+        })
+      ).length
+    }
+    return sent
   }
 }

@@ -7,15 +7,29 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
-import { parseAsString, parseAsStringLiteral } from 'nuqs/server'
+import {
+  parseAsInteger,
+  parseAsString,
+  parseAsStringLiteral,
+} from 'nuqs/server'
 
-import type { PlannerPriority, PlannerStatus, PlannerTask } from '@repo/types'
-import { toDateKey } from '@repo/utils'
+import type {
+  PlannerMood,
+  PlannerPriority,
+  PlannerStatus,
+  PlannerTask,
+} from '@repo/types'
+import {
+  type ListQuery,
+  addDaysToKey,
+  formatDate,
+  toDateKey,
+} from '@repo/utils'
 
 export const PLANNER_VIEWS = ['day', 'month', 'board'] as const
 export type PlannerView = (typeof PLANNER_VIEWS)[number]
 
-/** URL state of /planner (`?view=day&date=2026-11-24`), shared by the page prefetch and the client. */
+/** URL state of /planner/tasks (`?view=day&date=2026-11-24`), shared by the page prefetch and the client. */
 export const plannerParsers = {
   view: parseAsStringLiteral(PLANNER_VIEWS).withDefault('month'),
   date: parseAsString,
@@ -198,3 +212,84 @@ export type PlannerColor = keyof typeof COLORS
 
 export const colorOf = (task: Pick<PlannerTask, 'color'>) =>
   COLORS[task.color as PlannerColor] ?? COLORS.sky
+
+// ─── Habits, journal, notes ────────────────────────────────────────────────────
+
+/** The `n` days ending today (oldest first), `yyyy-MM-dd`. */
+export const lastDays = (n: number, today = todayKey()) =>
+  Array.from({ length: n }, (_, i) => addDaysToKey(today, i - n + 1))
+
+/** Weekday and day of a day key, e.g. "T7 05/12". */
+export const shortWeekday = (key: string) =>
+  formatDate(`${key}T12:00:00Z`, 'EEEEE dd/MM')
+
+/** Hello by the hour in Vietnam. */
+export function greeting(now = new Date()) {
+  const hour = Number(formatDate(now, 'H'))
+  if (hour < 11) return 'Chào buổi sáng'
+  if (hour < 18) return 'Chào buổi chiều'
+  return 'Chào buổi tối'
+}
+
+export const MOODS: { value: PlannerMood; label: string }[] = [
+  { value: 'GREAT', label: 'Tốt' },
+  { value: 'OKAY', label: 'Ổn' },
+  { value: 'TOUGH', label: 'Mệt' },
+]
+
+export const moodLabel = (mood: PlannerMood) =>
+  MOODS.find((m) => m.value === mood)!.label
+
+/** Questions a journal entry can start from. */
+export const JOURNAL_PROMPTS = [
+  'Việc gì hôm nay làm bạn thấy hài lòng nhất?',
+  'Điều gì làm bạn chậm lại hôm nay?',
+  'Ngày mai bạn muốn xong việc gì trước tiên?',
+  'Hôm nay bạn học được điều gì mới?',
+  'Bạn biết ơn điều gì trong ngày hôm nay?',
+  'Nếu làm lại hôm nay, bạn sẽ đổi điều gì?',
+]
+
+/** Labels the note form offers (stored as free text). */
+export const NOTE_TAGS = ['Ý tưởng', 'Kế hoạch', 'Công việc', 'Cá nhân']
+
+/** Rows per page of the journal and notes. */
+export const PLANNER_PAGE_SIZE = 20
+
+const MOOD_VALUES = ['GREAT', 'OKAY', 'TOUGH'] as const
+
+/** URL state of /planner/journal: `?keyword=…&mood=GREAT&page=2`. */
+export const journalParsers = {
+  keyword: parseAsString,
+  mood: parseAsStringLiteral(MOOD_VALUES),
+  page: parseAsInteger.withDefault(1),
+}
+
+/** URL state of /planner/notes: `?keyword=…&tag=Ý tưởng&page=2`. */
+export const notesParsers = {
+  keyword: parseAsString,
+  tag: parseAsString,
+  page: parseAsInteger.withDefault(1),
+}
+
+/** The API list query of a page's URL state (journal: `mood`, notes: `tag`). */
+export function plannerListQuery({
+  keyword,
+  page,
+  ...filter
+}: {
+  keyword: string | null
+  page: number
+  mood?: PlannerMood | null
+  tag?: string | null
+}): ListQuery {
+  const set = Object.fromEntries(
+    Object.entries(filter).filter(([, value]) => value),
+  )
+  return {
+    page: Math.max(page, 1),
+    pageSize: PLANNER_PAGE_SIZE,
+    ...(keyword?.trim() && { keyword: keyword.trim() }),
+    ...(Object.keys(set).length > 0 && { filter: set }),
+  }
+}
