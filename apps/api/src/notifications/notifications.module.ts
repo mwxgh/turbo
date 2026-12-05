@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common'
 
 import { REDIS, type Redis } from '@repo/infra/redis'
-import { createSocketEmitter } from '@repo/infra/redis/socket-io'
+import { createSocketEmitter } from '@repo/infra/redis/socket-emitter'
 import type { ServerToClientEvents } from '@repo/socket-events'
 
 import { env } from '../env'

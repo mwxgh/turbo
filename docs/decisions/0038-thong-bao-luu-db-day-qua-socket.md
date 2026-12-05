@@ -16,7 +16,7 @@ Ràng buộc: realtime đã có ở app `socket` (Socket.IO, `RedisIoAdapter` qu
 ## Quyết định
 
 - Mỗi thông báo là một dòng `Notification` **của một người dùng** (kể cả thông báo gửi mọi người: mỗi người một dòng, để có trạng thái đã đọc riêng). `dedupeKey` + unique `(userId, dedupeKey)` làm việc gửi lặp lại (cron chạy lại, nhiều instance api, xuất bản lại) không tạo dòng mới.
-- Thông báo **PHẢI** tạo qua `NotificationsService` (`apps/api/src/notifications`): `notify`, `notifyAll`, `contentPublished`. Service lưu dòng rồi đẩy `notification:new` (`@repo/socket-events`) tới phòng `userRoom(id)` bằng `createSocketEmitter` (`@repo/infra/redis/socket-io`, gói `@socket.io/redis-emitter`) trên cùng kênh Redis của `RedisIoAdapter`. Đẩy lỗi thì chỉ ghi log: dòng đã lưu.
+- Thông báo **PHẢI** tạo qua `NotificationsService` (`apps/api/src/notifications`): `notify`, `notifyAll`, `contentPublished`. Service lưu dòng rồi đẩy `notification:new` (`@repo/socket-events`) tới phòng `userRoom(id)` bằng `createSocketEmitter` (`@repo/infra/redis/socket-emitter`, gói `@socket.io/redis-emitter`; subpath riêng vì api không cài `@nestjs/platform-socket.io` mà `@repo/infra/redis/socket-io` cần) trên cùng kênh Redis của `RedisIoAdapter`. Đẩy lỗi thì chỉ ghi log: dòng đã lưu.
 - App `socket` cho mỗi kết nối vào phòng của user (`NotificationsGateway`).
 - Nhắc học: `@nestjs/schedule`, `@Cron('0 19 * * *', Asia/Ho_Chi_Minh)` trong `RemindersService`; khoá trùng bằng `dedupeKey` có ngày.
 - Web: chuông `NotificationBell` trong thanh trên của `SectionNav` và `AppHeader`; kết nối socket dùng chung qua `acquireSocket()` (đếm người dùng, đóng khi không còn ai).
@@ -24,11 +24,11 @@ Ràng buộc: realtime đã có ở app `socket` (Socket.IO, `RedisIoAdapter` qu
 
 ## Hệ quả
 
-| Loại     | Nội dung                                                                                                                                                                                                                                                                                              |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Được     | Thông báo còn khi offline, có đã đọc / chưa đọc; realtime không cần api giữ kết nối; nhiều instance api / socket vẫn đúng (Redis). Ủng hộ không cần backend, không có bí mật.                                                                                                                         |
-| Đánh đổi | Gửi cho mọi người = N dòng (ổn ở quy mô hiện tại; nhiều người dùng thì cần bảng broadcast riêng). Cron chạy trong mọi instance api (dedupe chặn gửi trùng). Không biết ai đã ủng hộ.                                                                                                                  |
-| Áp dụng  | `apps/api/src/notifications`, `apps/socket/src/notifications`, `packages/socket-events`, `packages/infra/src/redis/socket-io.ts`, `apps/web/components/notification-bell.tsx`, `apps/web/lib/support.ts`; e2e `apps/api/test/notifications.e2e-spec.ts`, `apps/socket/test/notifications.e2e-spec.ts` |
+| Loại     | Nội dung                                                                                                                                                                                                                                                                                                   |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Được     | Thông báo còn khi offline, có đã đọc / chưa đọc; realtime không cần api giữ kết nối; nhiều instance api / socket vẫn đúng (Redis). Ủng hộ không cần backend, không có bí mật.                                                                                                                              |
+| Đánh đổi | Gửi cho mọi người = N dòng (ổn ở quy mô hiện tại; nhiều người dùng thì cần bảng broadcast riêng). Cron chạy trong mọi instance api (dedupe chặn gửi trùng). Không biết ai đã ủng hộ.                                                                                                                       |
+| Áp dụng  | `apps/api/src/notifications`, `apps/socket/src/notifications`, `packages/socket-events`, `packages/infra/src/redis/socket-emitter.ts`, `apps/web/components/notification-bell.tsx`, `apps/web/lib/support.ts`; e2e `apps/api/test/notifications.e2e-spec.ts`, `apps/socket/test/notifications.e2e-spec.ts` |
 
 ## Phương án đã cân nhắc
 
