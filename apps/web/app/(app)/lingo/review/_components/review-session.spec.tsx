@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { decksQueryOptions, reviewQueryOptions } from '@/lib/queries/lingo'
 import { createTestQueryClient, renderWithQuery } from '@/lib/test-utils'
@@ -53,6 +53,10 @@ describe('ReviewSession', () => {
     markCardKnown.mockClear()
   })
 
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('shows the term, its part of speech and IPA, the daily limit and a new-word badge', async () => {
     renderSession()
     expect(await screen.findByText('onset')).toBeInTheDocument()
@@ -80,7 +84,7 @@ describe('ReviewSession', () => {
   })
 
   it('brings a "Khó" card back a few cards later, not at the very end', async () => {
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0) // gap 3
+    vi.spyOn(Math, 'random').mockReturnValue(0) // the smallest gap: 3 cards
     const user = userEvent.setup()
     const client = createTestQueryClient()
     client.setQueryData(reviewQueryOptions('TOEIC_LR').queryKey, {
@@ -105,7 +109,6 @@ describe('ReviewSession', () => {
       'd',
       'a',
     ])
-    random.mockRestore()
   })
 
   it('"Đã biết" takes the card out of the review list', async () => {

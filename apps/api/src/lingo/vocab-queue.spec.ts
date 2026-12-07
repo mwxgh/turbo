@@ -34,7 +34,11 @@ describe('VocabService.queue', () => {
     vi.clearAllMocks()
     vi.useFakeTimers({ now: new Date('2026-12-07T03:00:00Z') })
     prisma.lingoCardState.findMany.mockResolvedValue(
-      ['card-0', 'card-1'].map((id) => ({ state: 2, card: card(id) })),
+      ['card-0', 'card-1'].map((id) => ({
+        state: 2,
+        lastReview: new Date('2026-12-05T03:00:00Z'),
+        card: card(id),
+      })),
     )
     const moduleRef = await Test.createTestingModule({
       providers: [VocabService, { provide: PrismaService, useValue: prisma }],
@@ -61,7 +65,40 @@ describe('VocabService.queue', () => {
     expect(again.cards.map((c) => c.id)).toEqual(order)
 
     vi.setSystemTime(new Date('2026-12-08T03:00:00Z'))
+    prisma.lingoCardState.findMany.mockResolvedValueOnce(
+      ['card-0', 'card-1'].map((id) => ({
+        state: 2,
+        lastReview: new Date('2026-12-05T03:00:00Z'),
+        card: card(id),
+      })),
+    )
     const tomorrow = await service.queue('u1', 'TOEIC_LR')
     expect(tomorrow.cards.map((c) => c.id)).not.toEqual(order)
+  })
+
+  it('puts a card reviewed today and due again ("Khó") last, so a reload does not show it first', async () => {
+    prisma.lingoCardState.findMany.mockResolvedValue([
+      {
+        state: 1,
+        lastReview: new Date('2026-12-07T02:55:00Z'),
+        card: card('card-0'),
+      },
+      {
+        state: 2,
+        lastReview: new Date('2026-12-05T03:00:00Z'),
+        card: card('card-1'),
+      },
+    ])
+    const { cards } = await service.queue('u1', 'TOEIC_LR')
+    expect(cards.at(-1)).toMatchObject({ id: 'card-0', isNew: false })
+  })
+
+  it('counts only this exam’s new cards of today against its daily goal', async () => {
+    await service.newAllowance('u1', 'TOEIC_LR')
+    expect(prisma.lingoCardState.count).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        card: { deck: expect.objectContaining({ exam: 'TOEIC_LR' }) },
+      }),
+    })
   })
 })

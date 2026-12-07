@@ -84,7 +84,7 @@ function DeckList({ decks }: { decks: DeckWithStats[] }) {
 }
 
 /** Cards shown before a "Khó" card comes back: 3 to 5, at random. */
-export const AGAIN_GAP = { min: 3, max: 5 }
+const AGAIN_GAP = { min: 3, max: 5 }
 
 /** Where a "Khó" card goes back in the `left` cards still to show. */
 const again = (left: number) =>
@@ -127,11 +127,16 @@ export function ReviewSession({ exam }: { exam?: string }) {
         }
         setFlipped(false)
         setDone((n) => n + 1)
+        // "Khó": once more a few cards later (or at the end of a short queue); the gap is
+        // drawn here, so the state updater stays pure
+        const gap = choice === 1 ? again(queue.length - 1) : null
         setQueue((q) => {
           const rest = q.slice(1)
-          // "Khó": once more a few cards later (or at the end of a short queue)
-          if (choice === 1)
-            rest.splice(again(rest.length), 0, { ...q[0]!, isNew: false })
+          if (gap !== null)
+            rest.splice(Math.min(gap, rest.length), 0, {
+              ...q[0]!,
+              isNew: false,
+            })
           return rest
         })
       } catch {
@@ -140,7 +145,7 @@ export function ReviewSession({ exam }: { exam?: string }) {
         setBusy(false)
       }
     },
-    [busy, card],
+    [busy, card, queue.length],
   )
 
   useEffect(() => {
