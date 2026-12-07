@@ -33,6 +33,7 @@ Một request `GET /api/planner/dashboard` (ADR 0037), ngày tính theo giờ Vi
 - **Bắt đầu từ mẫu**: Tuần làm việc, Sprint, Tuần ôn thi; một bấm thêm các việc vào lịch từ hôm nay.
 - Lời chào theo buổi, nút "Lịch hôm nay".
 - 4 số: việc hôm nay (xong / tổng), quá hạn (có ngày trước hôm nay, chưa xong), thói quen hôm nay (đã đánh dấu / tổng), chuỗi ngày (hiện tại, dài nhất).
+- **Ở các app khác**: việc hôm nay của Lingo và Studio, lấy từ app gốc (mục 7). Bấm một dòng mở thẳng trang đó; xong ở app gốc thì dòng tự gạch.
 - **Hôm nay thế nào?** (check-in): chọn tâm trạng Tốt / Ổn / Mệt và viết một dòng. Lưu thành trang nhật ký của hôm nay; đã có thì sửa trang đó (trang mới nhất của hôm nay).
 - **Việc hôm nay**: đánh dấu xong / mở lại ngay tại chỗ.
 - **Tuần này**: thứ Hai → Chủ nhật, mỗi ngày: việc xong / tổng, có hoạt động không, tâm trạng (trang nhật ký cuối cùng của ngày đó). Bấm một ngày mở lịch ngày đó.
@@ -71,9 +72,22 @@ Ctrl/⌘+K mở bảng lệnh (đi tới trang, tìm việc). Khi không gõ: `N
 
 Mỗi lần thêm / sửa / xoá việc ghi một dòng (`planner_activity`, trước và sau). Hoàn tác đưa việc về như cũ (khôi phục cả việc đã xoá); mỗi dòng hoàn tác được một lần. Sắp xếp lại trong cột Kanban không ghi.
 
-## 7. Nhắc nhở
+## 7. Hôm nay ở mọi app và nhắc nhở
 
-07:30 giờ Việt Nam mỗi ngày: ai có việc của hôm nay chưa xong nhận thông báo "N việc hôm nay" (`PLANNER_REMINDER`, mở `/planner`, mỗi người một lần mỗi ngày). Xem [notifications.md](notifications.md).
+Planner là trung tâm của ngày (ADR 0039): mỗi app tự báo việc hôm nay của nó, Planner gom lại. Planner không chép việc của app khác thành việc của mình; app gốc quyết định khi nào một dòng là xong.
+
+| App     | Dòng                                                       | Xong khi                                             | Mở trang               |
+| ------- | ---------------------------------------------------------- | ---------------------------------------------------- | ---------------------- |
+| Planner | "N việc hôm nay" (xong / tổng), nếu hôm nay có việc        | mọi việc của hôm nay đã xong                         | `/planner/tasks`       |
+| Planner | "N thói quen chưa tích", nếu có thói quen                  | đã tích mọi thói quen hôm nay                        | `/planner/habits`      |
+| Lingo   | "N thẻ từ vựng cần ôn" (đã ôn / tổng), mọi kỳ thi          | không còn thẻ đến hạn trước nửa đêm                  | `/lingo/review`        |
+| Studio  | "Học tiếp: <bài dở gần nhất>", nếu có học trong 7 ngày qua | hôm nay có hoạt động học (như chuỗi ngày học Studio) | bài đó, hoặc `/studio` |
+
+- Hiện ở thẻ **Today** của launcher `/` (mọi app) và panel **Ở các app khác** của dashboard (trừ việc và thói quen của Planner, vốn đã có panel riêng).
+- **07:30** giờ Việt Nam: một thông báo tổng hợp những dòng chưa xong, ví dụ "Hôm nay: 3 việc · 32 thẻ · 1 bài học".
+- **19:00**: một thông báo cho những dòng còn dở, ví dụ "Còn dở hôm nay: 32 thẻ". Chỉ một dòng thì bấm mở thẳng trang đó, nhiều dòng thì mở `/planner`.
+- Cả hai là `PLANNER_REMINDER`, mỗi người tối đa một lần mỗi buổi mỗi ngày. Không có gì còn dở thì không gửi. Xem [notifications.md](notifications.md).
+- Thêm một app (ví dụ Train) vào ngày: viết một `AgendaSource` trong thư mục của app và thêm nó vào `AGENDA_SOURCES` ở `planner.module.ts`.
 
 ## 8. API
 
@@ -81,7 +95,8 @@ Mọi route cần đăng nhập, chỉ thấy dữ liệu của chính mình (id
 
 | Route                                             | Nội dung                                                             |
 | ------------------------------------------------- | -------------------------------------------------------------------- |
-| `GET /planner/dashboard`                          | Số liệu trang Tổng quan                                              |
+| `GET /planner/dashboard`                          | Số liệu trang Tổng quan (kèm `agenda`)                               |
+| `GET /planner/agenda`                             | Việc hôm nay của mọi app (mục 7)                                     |
 | `GET /planner/tasks/list`                         | Việc dạng bảng (`ListQueryDto`: `keyword`, `filter[status            | priority | date]`) |
 | `POST /planner/tasks/:id/duplicate`               | Nhân đôi việc                                                        |
 | `GET /planner/activity`, `POST …/:id/undo`        | Nhật ký thay đổi, hoàn tác                                           |
@@ -93,4 +108,4 @@ Mọi route cần đăng nhập, chỉ thấy dữ liệu của chính mình (id
 
 ## 9. Chưa làm
 
-Mục tiêu, nhắc theo giờ của từng việc, trang cài đặt nhắc nhở, việc lặp lại, số đếm trên menu, app mobile.
+Mục tiêu (nối với mục tiêu thi của Lingo), thói quen tự tích từ app khác, khung giờ cố định (routine), nhắc theo giờ của từng việc, trang cài đặt nhắc nhở, việc lặp lại, số đếm trên menu, app mobile.
