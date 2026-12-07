@@ -79,6 +79,35 @@ describe('ReviewSession', () => {
     expect(reviewCard).toHaveBeenLastCalledWith('c1', 4)
   })
 
+  it('brings a "Khó" card back a few cards later, not at the very end', async () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0) // gap 3
+    const user = userEvent.setup()
+    const client = createTestQueryClient()
+    client.setQueryData(reviewQueryOptions('TOEIC_LR').queryKey, {
+      newPerDay: 15,
+      cards: ['a', 'b', 'c', 'd', 'e', 'f'].map((t) => card(t, t)),
+    })
+    client.setQueryData(decksQueryOptions('TOEIC_LR').queryKey, [])
+    renderWithQuery(<ReviewSession exam="TOEIC_LR" />, client)
+
+    await screen.findByText('a')
+    await user.click(screen.getByRole('button', { name: 'Lật thẻ' }))
+    await user.click(screen.getByRole('button', { name: 'Khó' }))
+    for (let i = 0; i < 4; i++) {
+      await user.click(await screen.findByRole('button', { name: 'Lật thẻ' }))
+      await user.click(screen.getByRole('button', { name: 'Trung bình' }))
+    }
+    // a (Khó), then b, c, d, and a again before e and f
+    expect(reviewCard.mock.calls.map(([id]) => id)).toEqual([
+      'a',
+      'b',
+      'c',
+      'd',
+      'a',
+    ])
+    random.mockRestore()
+  })
+
   it('"Đã biết" takes the card out of the review list', async () => {
     const user = userEvent.setup()
     renderSession()

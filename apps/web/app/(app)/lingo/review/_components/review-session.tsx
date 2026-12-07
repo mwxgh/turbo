@@ -83,9 +83,20 @@ function DeckList({ decks }: { decks: DeckWithStats[] }) {
   )
 }
 
+/** Cards shown before a "Khó" card comes back: 3 to 5, at random. */
+export const AGAIN_GAP = { min: 3, max: 5 }
+
+/** Where a "Khó" card goes back in the `left` cards still to show. */
+const again = (left: number) =>
+  Math.min(
+    left,
+    AGAIN_GAP.min +
+      Math.floor(Math.random() * (AGAIN_GAP.max - AGAIN_GAP.min + 1)),
+  )
+
 /**
  * Today's queue: front (term) → Space flips → Dễ / Trung bình / Khó (keys 1–3) or "Đã biết" (4).
- * FSRS on the api picks the next date; "Khó" cards come back later in the same session.
+ * FSRS on the api picks the next date; "Khó" cards come back 3–5 cards later in the same session.
  */
 export function ReviewSession({ exam }: { exam?: string }) {
   const queryClient = useQueryClient()
@@ -116,11 +127,13 @@ export function ReviewSession({ exam }: { exam?: string }) {
         }
         setFlipped(false)
         setDone((n) => n + 1)
-        // "Khó": once more at the end of this session
-        setQueue((q) => [
-          ...q.slice(1),
-          ...(choice === 1 ? [{ ...q[0]!, isNew: false }] : []),
-        ])
+        setQueue((q) => {
+          const rest = q.slice(1)
+          // "Khó": once more a few cards later (or at the end of a short queue)
+          if (choice === 1)
+            rest.splice(again(rest.length), 0, { ...q[0]!, isNew: false })
+          return rest
+        })
       } catch {
         toast.error('Không kết nối được máy chủ')
       } finally {
