@@ -50,6 +50,9 @@ import {
 } from '@/lib/planner'
 import { plannerDashboardQueryOptions } from '@/lib/queries/planner'
 
+import { QuickAddPanel } from './quick-add-panel'
+import { TemplatesPanel } from './templates-panel'
+
 const dayHref = (date: string) => `/planner/tasks?view=day&date=${date}`
 
 /** Planner dashboard: today's numbers, check-in, tasks, week, habits, activity and pinned notes. */
@@ -113,6 +116,10 @@ export function OverviewView() {
       </StatGrid>
 
       <DashboardGrid>
+        <Panel title="Hôm nay bạn muốn làm gì?" wide>
+          <QuickAddPanel />
+        </Panel>
+
         <Panel title="Hôm nay thế nào?">
           <CheckinForm key={dash.checkin?.id ?? 'new'} entry={dash.checkin} />
         </Panel>
@@ -280,6 +287,10 @@ export function OverviewView() {
           <ActivityChart data={dash.activity} unit="việc" />
         </Panel>
 
+        <Panel title="Bắt đầu từ mẫu" wide>
+          <TemplatesPanel />
+        </Panel>
+
         <Panel
           title="Ghi chú đã ghim"
           action={{ href: '/planner/notes', label: 'Tất cả ghi chú' }}
@@ -382,7 +393,10 @@ function CheckinForm({ entry }: { entry: PlannerJournalEntry | null }) {
           <Segmented
             label="Tâm trạng hôm nay"
             value={field.state.value}
-            options={MOODS}
+            options={MOODS.map((mood) => ({
+              ...mood,
+              icon: MOOD_ICONS[mood.value],
+            }))}
             onChange={field.handleChange}
           />
         )}

@@ -36,6 +36,35 @@ test.describe('Planner', () => {
     )
   })
 
+  test('quick-adds a task, finds it in the list, undoes it from the log', async ({
+    page,
+  }) => {
+    const title = unique('quick')
+    await page.goto('/planner')
+    await page
+      .getByRole('textbox', { name: 'Hôm nay bạn muốn làm gì?' })
+      .fill(`${title} mai !cao`)
+    await expect(page.getByText('Tôi hiểu:')).toBeVisible()
+    await page.getByRole('button', { name: 'Thêm', exact: true }).click()
+    await expect(page.getByText('Đã thêm việc')).toBeVisible()
+
+    await page.getByRole('link', { name: 'Danh sách' }).click()
+    await page.getByPlaceholder('Tìm theo tên hoặc ghi chú…').fill(title)
+    await expect(page.getByRole('cell', { name: title })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Hoạt động' }).click()
+    const entry = page.getByRole('listitem').filter({ hasText: title }).first()
+    await entry.getByRole('button', { name: 'Hoàn tác' }).click()
+    await expect(page.getByText('Đã hoàn tác', { exact: true })).toBeVisible()
+  })
+
+  test('shows the weekly report', async ({ page }) => {
+    await page.goto('/planner/report')
+    await expect(page.getByTestId('planner-report')).toContainText(
+      'Báo cáo tuần',
+    )
+  })
+
   test('adds a backlog task, schedules it by drag and moves it on the board', async ({
     page,
   }) => {
@@ -158,6 +187,6 @@ test.describe('Planner', () => {
       .getByRole('alertdialog')
       .getByRole('button', { name: 'Xoá' })
       .click()
-    await expect(page.getByText(habit)).toBeHidden()
+    await expect(page.getByRole('heading', { name: habit })).toBeHidden()
   })
 })

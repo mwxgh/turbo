@@ -16,7 +16,10 @@ const user = {
 } as User
 
 let pathname = '/planner'
-vi.mock('next/navigation', () => ({ usePathname: () => pathname }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => pathname,
+  useRouter: () => ({ push: vi.fn() }),
+}))
 // The bell has its own spec (components/notification-bell.spec.tsx)
 vi.mock('@/components/notification-bell', () => ({
   NotificationBell: () => null,
@@ -31,6 +34,9 @@ describe('PlannerNav', () => {
       'Thói quen',
       'Nhật ký',
       'Ghi chú',
+      'Danh sách',
+      'Hoạt động',
+      'Báo cáo tuần',
     ])
       expect(screen.getByRole('link', { name })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute(

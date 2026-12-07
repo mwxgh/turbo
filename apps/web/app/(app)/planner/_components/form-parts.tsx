@@ -23,7 +23,7 @@ export function Segmented<T extends string>({
 }: {
   label: string
   value: T
-  options: { value: T; label: string }[]
+  options: { value: T; label: string; icon?: PulsoIcon }[]
   onChange: (value: T) => void
 }) {
   return (
@@ -40,13 +40,14 @@ export function Segmented<T extends string>({
           aria-checked={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            `flex-1 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap
-            transition-all`,
+            `flex flex-1 items-center justify-center gap-1.5 rounded-md px-2
+            py-1 text-xs font-medium whitespace-nowrap transition-all`,
             value === option.value
               ? 'bg-background text-foreground shadow-xs'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
+          {option.icon && <option.icon aria-hidden="true" className="size-4" />}
           {option.label}
         </button>
       ))}

@@ -1,0 +1,41 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { CommandPalette } from './command-palette'
+
+const push = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+
+describe('CommandPalette', () => {
+  beforeEach(() => push.mockClear())
+
+  it('opens with Ctrl+K and goes to the chosen page', async () => {
+    render(<CommandPalette />)
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    await userEvent.type(screen.getByRole('textbox'), 'bao cao')
+    await userEvent.keyboard('{Enter}')
+    expect(push).toHaveBeenCalledWith('/planner/report')
+  })
+
+  it('searches the tasks for free text', async () => {
+    render(<CommandPalette />)
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    await userEvent.type(screen.getByRole('textbox'), 'xyz')
+    await userEvent.keyboard('{Enter}')
+    expect(push).toHaveBeenCalledWith('/planner/list?keyword=xyz')
+  })
+
+  it('uses single keys only when not typing', () => {
+    render(
+      <>
+        <input aria-label="field" />
+        <CommandPalette />
+      </>,
+    )
+    fireEvent.keyDown(screen.getByLabelText('field'), { key: 'n' })
+    expect(push).not.toHaveBeenCalled()
+    fireEvent.keyDown(document.body, { key: 'n' })
+    expect(push).toHaveBeenCalledWith('/planner#them-viec')
+  })
+})

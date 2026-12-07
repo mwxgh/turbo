@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 
 import type {
+  PlannerActivity,
   PlannerHabit,
   PlannerJournalEntry,
   PlannerMood,
@@ -23,6 +24,9 @@ export const plannerKeys = {
   ranges: () => [...plannerKeys.all, 'range'] as const,
   range: (range: { from: string; to: string }) =>
     [...plannerKeys.ranges(), range.from, range.to] as const,
+  /** Every page of the task table (`/planner/list`, the palette's search) */
+  lists: () => [...plannerKeys.all, 'list'] as const,
+  activity: () => [...plannerKeys.all, 'activity'] as const,
   dashboard: () => [...plannerKeys.all, 'dashboard'] as const,
   habits: () => [...plannerKeys.all, 'habits'] as const,
   journal: (query: ListQuery) =>
@@ -100,5 +104,25 @@ export const plannerNotesQueryOptions = (query: ListQuery) =>
     queryFn: () =>
       get<Paginated<PlannerNote>>(
         `/planner/notes?${listQueryToSearchParams(query)}`,
+      ),
+  })
+
+/** One page of GET /planner/tasks/list – the task table and the palette's search share it. */
+export const plannerTaskListQueryOptions = (query: ListQuery) =>
+  queryOptions({
+    queryKey: [...plannerKeys.lists(), query],
+    queryFn: () =>
+      get<Paginated<PlannerTask>>(
+        `/planner/tasks/list?${listQueryToSearchParams(query)}`,
+      ),
+  })
+
+/** The change log, newest first: `pageSize` entries (the page grows with "Xem thêm"). */
+export const plannerActivityQueryOptions = (pageSize: number) =>
+  queryOptions({
+    queryKey: [...plannerKeys.activity(), pageSize],
+    queryFn: () =>
+      get<Paginated<PlannerActivity>>(
+        `/planner/activity?${listQueryToSearchParams({ page: 1, pageSize })}`,
       ),
   })

@@ -33,6 +33,12 @@ interface Page<T> {
   total: number
 }
 
+interface Entry {
+  id: string
+  action: string
+  before: Record<string, unknown> | null
+}
+
 describe('Planner (e2e)', () => {
   let app: INestApplication
   let prisma: PrismaService
@@ -311,5 +317,149 @@ describe('Planner (e2e)', () => {
       checkin: { mood: 'GREAT', body: 'Finished the draft' },
       pinnedNotes: [{ title: 'Pinned plan' }],
     })
+  })
+
+  it('lists only the caller’s tasks, filtered, searched and paged', async () => {
+    const mine = await userToken()
+    const theirs = await userToken()
+    for (const [title, status, date] of [
+      ['Write report', 'DONE', '2026-11-20'],
+      ['Write plan', 'TODO', '2026-11-22'],
+      ['Gym', 'TODO', '2026-11-22'],
+    ]) {
+      await http()
+        .post(tasks)
+        .set('authorization', mine)
+        .send({ title, status, date })
+        .expect(201)
+    }
+    await http()
+      .post(tasks)
+      .set('authorization', theirs)
+      .send({ title: 'Write secret' })
+      .expect(201)
+
+    const page = await http()
+      .get(`${tasks}/list`)
+      .query({ keyword: 'write', sortBy: 'title', sortDir: 'asc', pageSize: 1 })
+      .set('authorization', mine)
+      .expect(200)
+    const body = page.body as Page<Task>
+    expect(body.total).toBe(2)
+    expect(body.items.map((t) => t.title)).toEqual(['Write plan'])
+
+    // "Overdue": not finished and dated before the 23rd (the date filter is by UTC day)
+    const overdue = await http()
+      .get(`${tasks}/list`)
+      .query({
+        filter: JSON.stringify({
+          status: ['TODO', 'DOING'],
+          date: { lt: '2026-11-23' },
+        }),
+      })
+      .set('authorization', mine)
+      .expect(200)
+    expect(
+      (overdue.body as Page<Task>).items.map((t) => t.title).sort(),
+    ).toEqual(['Gym', 'Write plan'])
+
+    await http()
+      .get(`${tasks}/list?sortBy=userId`)
+      .set('authorization', mine)
+      .expect(400)
+  })
+
+  it('duplicates, logs every change and undoes one', async () => {
+    const mine = await userToken()
+    const theirs = await userToken()
+    const created = await http()
+      .post(tasks)
+      .set('authorization', mine)
+      .send({ title: 'Ship it', date: '2026-11-24' })
+      .expect(201)
+    const task = created.body as Task
+
+    await http()
+      .patch(`${tasks}/${task.id}`)
+      .set('authorization', mine)
+      .send({ status: 'DONE' })
+      .expect(200)
+    const copy = await http()
+      .post(`${tasks}/${task.id}/duplicate`)
+      .set('authorization', mine)
+      .expect(201)
+    expect(copy.body).toMatchObject({
+      title: 'Ship it (bản sao)',
+      status: 'TODO',
+    })
+    // Another user cannot copy it, and sees none of this log
+    await http()
+      .post(`${tasks}/${task.id}/duplicate`)
+      .set('authorization', theirs)
+      .expect(404)
+    const none = await http()
+      .get('/api/planner/activity')
+      .set('authorization', theirs)
+      .expect(200)
+    expect((none.body as Page<Entry>).total).toBe(0)
+
+    const log = await http()
+      .get('/api/planner/activity')
+      .set('authorization', mine)
+      .expect(200)
+    const entries = (log.body as Page<Entry>).items
+    expect(entries.map((e) => e.action)).toEqual([
+      'CREATED',
+      'UPDATED',
+      'CREATED',
+    ])
+    const update = entries[1]!
+    expect(update.before).toEqual({ status: 'TODO', completedAt: null })
+
+    // Undo the update: back to TODO with no done stamp; a second undo is a 409
+    await http()
+      .post(`/api/planner/activity/${update.id}/undo`)
+      .set('authorization', mine)
+      .expect(200)
+    const back = await http()
+      .get(`${tasks}/list`)
+      .query({ keyword: 'Ship it' })
+      .set('authorization', mine)
+      .expect(200)
+    expect(
+      (back.body as Page<Task>).items.find((t) => t.id === task.id),
+    ).toMatchObject({ status: 'TODO', completedAt: null })
+    await http()
+      .post(`/api/planner/activity/${update.id}/undo`)
+      .set('authorization', mine)
+      .expect(409)
+    await http()
+      .post(`/api/planner/activity/${update.id}/undo`)
+      .set('authorization', theirs)
+      .expect(404)
+
+    // A deleted task comes back with its id
+    await http()
+      .delete(`${tasks}/${task.id}`)
+      .set('authorization', mine)
+      .expect(204)
+    const after = await http()
+      .get('/api/planner/activity')
+      .set('authorization', mine)
+      .expect(200)
+    const deleted = (after.body as Page<Entry>).items[0]!
+    expect(deleted.action).toBe('DELETED')
+    await http()
+      .post(`/api/planner/activity/${deleted.id}/undo`)
+      .set('authorization', mine)
+      .expect(200)
+    const restored = await http()
+      .get(`${tasks}/list`)
+      .query({ keyword: 'Ship it' })
+      .set('authorization', mine)
+      .expect(200)
+    expect((restored.body as Page<Task>).items.map((t) => t.id)).toContain(
+      task.id,
+    )
   })
 })

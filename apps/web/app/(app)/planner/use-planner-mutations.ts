@@ -14,7 +14,9 @@ import {
   type PlannerTaskInput,
   createTask,
   deleteTask,
+  duplicateTask,
   setHabitDay,
+  undoActivity,
   updateTask,
 } from './actions'
 
@@ -156,6 +158,49 @@ export function useDeleteTask() {
         queryClient.setQueryData(key, data)
       toast.error('Không xoá được việc')
     },
+    onSettled: () => queryClient.invalidateQueries(everything),
+  })
+}
+
+/** Copy a task; the copy appears once the lists refresh. */
+export function useDuplicateTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => duplicateTask(id),
+    onSuccess: () => toast.success('Đã nhân đôi việc'),
+    onError: () => toast.error('Không nhân đôi được việc'),
+    onSettled: () => queryClient.invalidateQueries(everything),
+  })
+}
+
+/** Undo one entry of the log: the tasks, the dashboard and the log refresh. */
+export function useUndoActivity() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => undoActivity(id),
+    onSuccess: () => toast.success('Đã hoàn tác'),
+    onError: () =>
+      toast.error('Không hoàn tác được', {
+        description: 'Việc đã bị xoá, hoặc thay đổi này đã được hoàn tác.',
+      }),
+    onSettled: () => queryClient.invalidateQueries(everything),
+  })
+}
+
+/** Add the tasks of a template one after the other (each goes to the end of its column). */
+export function useCreateMany() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (inputs: PlannerTaskInput[]) => {
+      for (const input of inputs) {
+        const res = await createTask(input)
+        if (res.errors) throw new Error(res.errors.join(' · '))
+      }
+      return inputs.length
+    },
+    onSuccess: (count) => toast.success(`Đã thêm ${count} việc vào lịch`),
+    onError: (error) =>
+      toast.error('Không thêm được các việc', { description: error.message }),
     onSettled: () => queryClient.invalidateQueries(everything),
   })
 }
