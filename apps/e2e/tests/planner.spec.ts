@@ -154,6 +154,10 @@ test.describe('Planner', () => {
     await page.getByLabel('Một dòng về hôm nay').fill(line)
     await page.getByRole('button', { name: /check-in/i }).click()
     await expect(page.getByText('Đã lưu check-in hôm nay')).toBeVisible()
+    // Checked in: the panel folds away
+    await expect(
+      page.getByRole('heading', { name: 'Hôm nay thế nào?' }),
+    ).toBeHidden()
 
     await page.getByRole('link', { name: 'Nhật ký' }).click()
     await page.getByLabel('Tìm trong nhật ký').fill(line)

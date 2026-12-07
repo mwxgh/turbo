@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect, useState } from 'react'
+
 import Link from 'next/link'
 
 import { useForm } from '@tanstack/react-form'
@@ -22,6 +24,7 @@ import { formatDate } from '@repo/utils'
 
 import {
   MOOD_ICONS,
+  MOOD_TONES,
   Segmented,
   SubmitError,
 } from '@/app/(app)/planner/_components/form-parts'
@@ -120,9 +123,7 @@ export function OverviewView() {
           <QuickAddPanel />
         </Panel>
 
-        <Panel title="Hôm nay thế nào?">
-          <CheckinForm key={dash.checkin?.id ?? 'new'} entry={dash.checkin} />
-        </Panel>
+        <CheckinPanel entry={dash.checkin} />
 
         <Panel
           title="Việc hôm nay"
@@ -326,6 +327,40 @@ export function OverviewView() {
   )
 }
 
+/**
+ * "Hôm nay thế nào?" until today has a check-in: once saved it fades and folds away (and is
+ * not rendered at all when the page loads with a check-in already there).
+ */
+function CheckinPanel({ entry }: { entry: PlannerJournalEntry | null }) {
+  const saved = entry !== null
+  // The check-in that has been folded away; removed from the grid so the next panel moves up
+  const [goneId, setGoneId] = useState(entry?.id ?? null)
+  const id = entry?.id ?? null
+  useEffect(() => {
+    if (id === null) return
+    const timer = setTimeout(() => setGoneId(id), 450)
+    return () => clearTimeout(timer)
+  }, [id])
+  if (saved && goneId === id) return null
+
+  return (
+    <div
+      aria-hidden={saved || undefined}
+      className={cn(
+        `grid min-w-0 transition-[grid-template-rows,opacity] duration-400
+        ease-in-out motion-reduce:transition-none`,
+        saved ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
+      )}
+    >
+      <div className="min-h-0 overflow-hidden">
+        <Panel title="Hôm nay thế nào?">
+          <CheckinForm key={entry?.id ?? 'new'} entry={entry} />
+        </Panel>
+      </div>
+    </div>
+  )
+}
+
 /** A round tick for a task or a habit of today. */
 function CheckButton({
   checked,
@@ -396,6 +431,7 @@ function CheckinForm({ entry }: { entry: PlannerJournalEntry | null }) {
             options={MOODS.map((mood) => ({
               ...mood,
               icon: MOOD_ICONS[mood.value],
+              tone: MOOD_TONES[mood.value],
             }))}
             onChange={field.handleChange}
           />
