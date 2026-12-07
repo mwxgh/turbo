@@ -151,7 +151,7 @@ function DayCell({
   )
 }
 
-function TaskChip({
+export function TaskChip({
   task,
   onOpen,
 }: {

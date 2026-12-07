@@ -20,6 +20,11 @@ import {
 } from '@nestjs/swagger'
 import { ThrottlerGuard } from '@nestjs/throttler'
 
+import {
+  ApiListQuery,
+  ApiPaginatedResponse,
+  ListQueryDto,
+} from '@repo/nest-common'
 import { type AuthUser, CurrentUser } from '@repo/nest-common/auth/nest'
 
 import {
@@ -28,6 +33,7 @@ import {
   PlannerTaskDto,
   UpdatePlannerTaskDto,
 } from './dto/planner-task.dto'
+import { plannerListSpec } from './planner.list-spec'
 import { PlannerService } from './planner.service'
 
 /** The signed-in user's own planner tasks. */
@@ -44,6 +50,22 @@ export class PlannerController {
     @Query() query: PlannerRangeQueryDto,
   ) {
     return this.planner.findRange(user.id, query)
+  }
+
+  @Get('list')
+  @ApiListQuery(plannerListSpec)
+  @ApiPaginatedResponse(PlannerTaskDto)
+  list(@CurrentUser() user: AuthUser, @Query() query: ListQueryDto) {
+    return this.planner.list(user.id, query)
+  }
+
+  @Post(':id/duplicate')
+  @ApiCreatedResponse({ type: PlannerTaskDto })
+  duplicate(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.planner.duplicate(user.id, id)
   }
 
   @Post()

@@ -8,6 +8,13 @@ import { cn } from '@repo/ui/lib/utils'
 
 import { COLORS } from '@/lib/planner'
 
+/** Mood colours like Lingo's Dễ / Trung bình / Khó: green, amber, rose. */
+export const MOOD_TONES: Record<PlannerMood, string> = {
+  GREAT: 'text-emerald-600 dark:text-emerald-400',
+  OKAY: 'text-amber-600 dark:text-amber-400',
+  TOUGH: 'text-rose-600 dark:text-rose-400',
+}
+
 export const MOOD_ICONS: Record<PlannerMood, PulsoIcon> = {
   GREAT: Smile,
   OKAY: Meh,
@@ -23,7 +30,7 @@ export function Segmented<T extends string>({
 }: {
   label: string
   value: T
-  options: { value: T; label: string }[]
+  options: { value: T; label: string; icon?: PulsoIcon; tone?: string }[]
   onChange: (value: T) => void
 }) {
   return (
@@ -40,13 +47,18 @@ export function Segmented<T extends string>({
           aria-checked={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            `flex-1 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap
-            transition-all`,
+            `flex flex-1 items-center justify-center gap-1.5 rounded-md px-2
+            py-1 text-xs font-medium whitespace-nowrap transition-all`,
+            option.icon && 'flex-col gap-1 py-3 text-sm font-semibold',
             value === option.value
-              ? 'bg-background text-foreground shadow-xs'
+              ? 'bg-background shadow-xs'
+              : 'hover:bg-background/50',
+            value === option.value || option.tone
+              ? (option.tone ?? 'text-foreground')
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
+          {option.icon && <option.icon aria-hidden="true" className="size-7" />}
           {option.label}
         </button>
       ))}

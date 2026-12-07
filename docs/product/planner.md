@@ -12,13 +12,16 @@ App trong launcher (`/planner`), chỉ web (chưa có trên mobile). Ý tưởng
 
 Sidebar chung `SectionNav` (ADR 0036).
 
-| Nhóm     | Mục           | Đường              | Nội dung                                                  |
-| -------- | ------------- | ------------------ | --------------------------------------------------------- |
-| Kế hoạch | Tổng quan     | `/planner`         | Dashboard (mục 2)                                         |
-| Kế hoạch | Lịch & Kanban | `/planner/tasks`   | Lịch ngày / tháng, kanban kéo thả, việc chưa lên lịch     |
-| Mỗi ngày | Thói quen     | `/planner/habits`  | Thói quen, đánh dấu 7 ngày gần nhất, chuỗi ngày           |
-| Mỗi ngày | Nhật ký       | `/planner/journal` | Trang nhật ký theo ngày, tâm trạng, câu gợi ý; tìm và lọc |
-| Mỗi ngày | Ghi chú       | `/planner/notes`   | Ghi chú dạng thẻ, nhãn, ghim; tìm và lọc                  |
+| Nhóm     | Mục           | Đường               | Nội dung                                                                                                                                           |
+| -------- | ------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kế hoạch | Tổng quan     | `/planner`          | Dashboard (mục 2)                                                                                                                                  |
+| Kế hoạch | Lịch & Kanban | `/planner/tasks`    | Lịch ngày / tuần / tháng, kanban kéo thả, việc chưa lên lịch                                                                                       |
+| Theo dõi | Danh sách     | `/planner/list`     | Mọi việc dạng bảng: tìm, sắp xếp, lọc, nhân đôi, xoá                                                                                               |
+| Theo dõi | Hoạt động     | `/planner/activity` | Nhật ký thay đổi, hoàn tác từng thay đổi                                                                                                           |
+| Theo dõi | Báo cáo tuần  | `/planner/report`   | Báo cáo Markdown của tuần: đã xong, đang làm, còn dở từ trước (việc đang làm có ngày trước tuần hoặc chưa lên lịch), chưa xong; sao chép / tải .md |
+| Mỗi ngày | Thói quen     | `/planner/habits`   | Thói quen, đánh dấu 7 ngày gần nhất, chuỗi ngày                                                                                                    |
+| Mỗi ngày | Nhật ký       | `/planner/journal`  | Trang nhật ký theo ngày, tâm trạng, câu gợi ý; tìm và lọc                                                                                          |
+| Mỗi ngày | Ghi chú       | `/planner/notes`    | Ghi chú dạng thẻ, nhãn, ghim; tìm và lọc                                                                                                           |
 
 Link cũ `/planner?view=…&date=…` chuyển sang `/planner/tasks?view=…&date=…`.
 
@@ -26,6 +29,8 @@ Link cũ `/planner?view=…&date=…` chuyển sang `/planner/tasks?view=…&dat
 
 Một request `GET /api/planner/dashboard` (ADR 0037), ngày tính theo giờ Việt Nam.
 
+- **Hôm nay bạn muốn làm gì?**: một dòng tiếng Việt thành một việc ("họp nhóm 9h sáng mai !cao": ngày, giờ, thời lượng, ưu tiên; hiện "Tôi hiểu:" trước khi thêm). Luật cố định, không dùng AI.
+- **Bắt đầu từ mẫu**: Tuần làm việc, Sprint, Tuần ôn thi; một bấm thêm các việc vào lịch từ hôm nay.
 - Lời chào theo buổi, nút "Lịch hôm nay".
 - 4 số: việc hôm nay (xong / tổng), quá hạn (có ngày trước hôm nay, chưa xong), thói quen hôm nay (đã đánh dấu / tổng), chuỗi ngày (hiện tại, dài nhất).
 - **Hôm nay thế nào?** (check-in): chọn tâm trạng Tốt / Ổn / Mệt và viết một dòng. Lưu thành trang nhật ký của hôm nay; đã có thì sửa trang đó (trang mới nhất của hôm nay).
@@ -58,6 +63,14 @@ Như trước: một việc có tên, ghi chú, trạng thái (Cần làm / Đan
 - Tiêu đề, nội dung (không được trống cả hai), nhãn (Ý tưởng, Kế hoạch, Công việc, Cá nhân hoặc không nhãn), ghim.
 - Ghi chú ghim luôn đứng đầu, sau đó mới sửa trước; tìm theo tiêu đề / nội dung, lọc theo nhãn (`?keyword=&tag=&page=`).
 
+### Phím tắt và lệnh nhanh
+
+Ctrl/⌘+K mở bảng lệnh (đi tới trang, tìm việc). Khi không gõ: `N` thêm việc, `T` hôm nay, `2` tuần, `3` tháng, `4` Kanban.
+
+### Hoạt động và hoàn tác
+
+Mỗi lần thêm / sửa / xoá việc ghi một dòng (`planner_activity`, trước và sau). Hoàn tác đưa việc về như cũ (khôi phục cả việc đã xoá); mỗi dòng hoàn tác được một lần. Sắp xếp lại trong cột Kanban không ghi.
+
 ## 7. Nhắc nhở
 
 07:30 giờ Việt Nam mỗi ngày: ai có việc của hôm nay chưa xong nhận thông báo "N việc hôm nay" (`PLANNER_REMINDER`, mở `/planner`, mỗi người một lần mỗi ngày). Xem [notifications.md](notifications.md).
@@ -69,6 +82,9 @@ Mọi route cần đăng nhập, chỉ thấy dữ liệu của chính mình (id
 | Route                                             | Nội dung                                                             |
 | ------------------------------------------------- | -------------------------------------------------------------------- |
 | `GET /planner/dashboard`                          | Số liệu trang Tổng quan                                              |
+| `GET /planner/tasks/list`                         | Việc dạng bảng (`ListQueryDto`: `keyword`, `filter[status            | priority | date]`) |
+| `POST /planner/tasks/:id/duplicate`               | Nhân đôi việc                                                        |
+| `GET /planner/activity`, `POST …/:id/undo`        | Nhật ký thay đổi, hoàn tác                                           |
 | `GET/POST /planner/tasks`, `PATCH/DELETE …/:id`   | Việc (khoảng ngày `?from&to` tối đa 62 ngày + việc chưa lên lịch)    |
 | `GET/POST /planner/habits`, `PATCH/DELETE …/:id`  | Thói quen, kèm mọi ngày đã đánh dấu và chuỗi ngày                    |
 | `PUT/DELETE /planner/habits/:id/checks/:date`     | Đánh dấu / bỏ đánh dấu một ngày (`yyyy-MM-dd`)                       |
@@ -77,4 +93,4 @@ Mọi route cần đăng nhập, chỉ thấy dữ liệu của chính mình (id
 
 ## 9. Chưa làm
 
-Mục tiêu, nhắc theo giờ của từng việc, trang cài đặt nhắc nhở, việc lặp lại, số đếm trên menu, phím tắt, hoàn tác sau khi xoá, app mobile.
+Mục tiêu, nhắc theo giờ của từng việc, trang cài đặt nhắc nhở, việc lặp lại, số đếm trên menu, app mobile.

@@ -1,9 +1,68 @@
 'use client'
 
+import { flushSync } from 'react-dom'
+
 import { Moon, Sun } from 'pulsoicon-react'
 
 import { IconButton } from '@repo/ui/components/icon-button'
 import { useTheme } from '@repo/ui/components/theme'
+
+type Theme = 'light' | 'dark'
+
+/**
+ * Switches the theme with a circle that grows from `origin` (View Transitions API). Browsers
+ * without it, and people who prefer reduced motion, get the plain instant switch.
+ */
+function switchTheme(
+  next: Theme,
+  origin: { x: number; y: number },
+  setTheme: (theme: Theme) => void,
+) {
+  const root = document.documentElement
+  const apply = () => {
+    // Class first: the snapshot is taken right after this callback
+    root.classList.remove('light', 'dark')
+    root.classList.add(next)
+    root.style.colorScheme = next
+    flushSync(() => setTheme(next))
+  }
+  if (
+    typeof document.startViewTransition !== 'function' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    setTheme(next)
+    return
+  }
+  // Only the circle animates: switch off the default cross-fade
+  const style = document.createElement('style')
+  style.textContent = `::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}`
+  document.head.appendChild(style)
+  const radius = Math.hypot(
+    Math.max(origin.x, window.innerWidth - origin.x),
+    Math.max(origin.y, window.innerHeight - origin.y),
+  )
+  const transition = document.startViewTransition(apply)
+  // Both promises reject when the transition is skipped (hidden tab, a second click): the
+  // theme still changes, only the circle is lost
+  transition.ready
+    .then(() =>
+      root.animate(
+        {
+          clipPath: [
+            `circle(0px at ${origin.x}px ${origin.y}px)`,
+            `circle(${radius}px at ${origin.x}px ${origin.y}px)`,
+          ],
+        },
+        {
+          duration: 500,
+          easing: 'ease-in-out',
+          pseudoElement: '::view-transition-new(root)',
+        },
+      ),
+    )
+    .catch(() => {})
+  transition.finished.catch(() => {}).finally(() => style.remove())
+}
 
 /**
  * One click switches light ↔ dark (from whatever is shown now, including the
@@ -18,7 +77,14 @@ export function ModeToggle() {
       label="Toggle theme"
       variant="ghost"
       className="relative"
-      onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+      onClick={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect()
+        switchTheme(
+          resolvedTheme === 'dark' ? 'light' : 'dark',
+          { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+          setTheme,
+        )
+      }}
     >
       <Sun
         className="scale-100 rotate-0 transition-all dark:scale-0

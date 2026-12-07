@@ -26,7 +26,7 @@ import {
   toDateKey,
 } from '@repo/utils'
 
-export const PLANNER_VIEWS = ['day', 'month', 'board'] as const
+export const PLANNER_VIEWS = ['day', 'week', 'month', 'board'] as const
 export type PlannerView = (typeof PLANNER_VIEWS)[number]
 
 /** URL state of /planner/tasks (`?view=day&date=2026-11-24`), shared by the page prefetch and the client. */
@@ -72,15 +72,26 @@ export function plannerRange(key: string): { from: string; to: string } {
   return { from: grid[0]!, to: grid[grid.length - 1]! }
 }
 
-/** Previous / next page of a view: a day, or a month. */
+/** Previous / next page of a view: a day, a week, or a month. */
 export function shiftDay(key: string, view: PlannerView, step: 1 | -1) {
   const date = parseDay(key)
-  return dayKey(view === 'day' ? addDays(date, step) : addMonths(date, step))
+  if (view === 'day') return dayKey(addDays(date, step))
+  if (view === 'week') return dayKey(addDays(date, 7 * step))
+  return dayKey(addMonths(date, step))
 }
 
 /** The task's calendar day, `yyyy-MM-dd`, or null in the backlog. */
 export const taskDay = (task: Pick<PlannerTask, 'date'>) =>
   task.date?.slice(0, 10) ?? null
+
+/** Not finished and dated before `today`: overdue (shown with an icon and text, not colour alone). */
+export const isOverdue = (
+  task: Pick<PlannerTask, 'date' | 'status'>,
+  today: string,
+) => {
+  const day = taskDay(task)
+  return day !== null && day < today && task.status !== 'DONE'
+}
 
 /** 540 → "09:00". */
 export function formatMinute(minute: number): string {

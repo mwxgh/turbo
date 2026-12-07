@@ -1,6 +1,6 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger'
 
-import { PlannerPriority, PlannerStatus } from '@repo/db'
+import { PlannerActivityAction, PlannerPriority, PlannerStatus } from '@repo/db'
 import {
   DateStringField,
   EnumField,
@@ -70,4 +70,24 @@ export class PlannerTaskDto {
   @ApiProperty() position: number
   @ApiProperty({ format: 'date-time' }) createdAt: string
   @ApiProperty({ format: 'date-time' }) updatedAt: string
+}
+
+/** Response shape of one activity entry, for Swagger only. */
+export class PlannerActivityDto {
+  @ApiProperty({ format: 'uuid' }) id: string
+  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  taskId: string | null
+  @ApiProperty() title: string
+  @ApiProperty({
+    enum: PlannerActivityAction,
+    enumName: 'PlannerActivityAction',
+  })
+  action: PlannerActivityAction
+  @ApiProperty({ nullable: true, type: 'object', additionalProperties: true })
+  before: Record<string, unknown> | null
+  @ApiProperty({ nullable: true, type: 'object', additionalProperties: true })
+  after: Record<string, unknown> | null
+  @ApiProperty({ nullable: true, type: String, format: 'date-time' })
+  undoneAt: string | null
+  @ApiProperty({ format: 'date-time' }) createdAt: string
 }

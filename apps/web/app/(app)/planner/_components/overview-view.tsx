@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect, useState } from 'react'
+
 import Link from 'next/link'
 
 import { useForm } from '@tanstack/react-form'
@@ -22,6 +24,7 @@ import { formatDate } from '@repo/utils'
 
 import {
   MOOD_ICONS,
+  MOOD_TONES,
   Segmented,
   SubmitError,
 } from '@/app/(app)/planner/_components/form-parts'
@@ -49,6 +52,9 @@ import {
   timeLabel,
 } from '@/lib/planner'
 import { plannerDashboardQueryOptions } from '@/lib/queries/planner'
+
+import { QuickAddPanel } from './quick-add-panel'
+import { TemplatesPanel } from './templates-panel'
 
 const dayHref = (date: string) => `/planner/tasks?view=day&date=${date}`
 
@@ -113,9 +119,11 @@ export function OverviewView() {
       </StatGrid>
 
       <DashboardGrid>
-        <Panel title="Hôm nay thế nào?">
-          <CheckinForm key={dash.checkin?.id ?? 'new'} entry={dash.checkin} />
+        <Panel title="Hôm nay bạn muốn làm gì?" wide>
+          <QuickAddPanel />
         </Panel>
+
+        <CheckinPanel entry={dash.checkin} />
 
         <Panel
           title="Việc hôm nay"
@@ -280,6 +288,10 @@ export function OverviewView() {
           <ActivityChart data={dash.activity} unit="việc" />
         </Panel>
 
+        <Panel title="Bắt đầu từ mẫu" wide>
+          <TemplatesPanel />
+        </Panel>
+
         <Panel
           title="Ghi chú đã ghim"
           action={{ href: '/planner/notes', label: 'Tất cả ghi chú' }}
@@ -312,6 +324,40 @@ export function OverviewView() {
         </Panel>
       </DashboardGrid>
     </>
+  )
+}
+
+/**
+ * "Hôm nay thế nào?" until today has a check-in: once saved it fades and folds away (and is
+ * not rendered at all when the page loads with a check-in already there).
+ */
+function CheckinPanel({ entry }: { entry: PlannerJournalEntry | null }) {
+  const saved = entry !== null
+  // The check-in that has been folded away; removed from the grid so the next panel moves up
+  const [goneId, setGoneId] = useState(entry?.id ?? null)
+  const id = entry?.id ?? null
+  useEffect(() => {
+    if (id === null) return
+    const timer = setTimeout(() => setGoneId(id), 450)
+    return () => clearTimeout(timer)
+  }, [id])
+  if (saved && goneId === id) return null
+
+  return (
+    <div
+      aria-hidden={saved || undefined}
+      className={cn(
+        `grid min-w-0 transition-[grid-template-rows,opacity] duration-400
+        ease-in-out motion-reduce:transition-none`,
+        saved ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
+      )}
+    >
+      <div className="min-h-0 overflow-hidden">
+        <Panel title="Hôm nay thế nào?">
+          <CheckinForm key={entry?.id ?? 'new'} entry={entry} />
+        </Panel>
+      </div>
+    </div>
   )
 }
 
@@ -382,7 +428,11 @@ function CheckinForm({ entry }: { entry: PlannerJournalEntry | null }) {
           <Segmented
             label="Tâm trạng hôm nay"
             value={field.state.value}
-            options={MOODS}
+            options={MOODS.map((mood) => ({
+              ...mood,
+              icon: MOOD_ICONS[mood.value],
+              tone: MOOD_TONES[mood.value],
+            }))}
             onChange={field.handleChange}
           />
         )}

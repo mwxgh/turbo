@@ -36,6 +36,7 @@ import {
   statusLabel,
   taskDay,
   todayKey,
+  weekDays,
 } from '@/lib/planner'
 import { plannerTasksQueryOptions } from '@/lib/queries/planner'
 
@@ -44,17 +45,30 @@ import { BoardView } from './board-view'
 import { DayView } from './day-view'
 import { MonthView } from './month-view'
 import { TaskDialog, type TaskDraft } from './task-dialog'
+import { WeekView } from './week-view'
 
 const VIEW_TABS: { value: View; label: string; icon: typeof CalendarDays }[] = [
   { value: 'day', label: 'Ngày', icon: CalendarDays },
+  { value: 'week', label: 'Tuần', icon: CalendarRange },
   { value: 'month', label: 'Tháng', icon: CalendarRange },
   { value: 'board', label: 'Kanban', icon: KanbanSquare },
 ]
 
 const shortDay = (key: string) => format(parseDay(key), 'dd/MM')
 
+const STEP_LABEL = {
+  day: ['Ngày trước', 'Ngày sau'],
+  week: ['Tuần trước', 'Tuần sau'],
+  month: ['Tháng trước', 'Tháng sau'],
+  board: ['Tháng trước', 'Tháng sau'],
+} as const
+
 function heading(view: View, day: string) {
   const date = parseDay(day)
+  if (view === 'week') {
+    const days = weekDays(day)
+    return `${shortDay(days[0]!)} – ${shortDay(days[6]!)}, ${format(date, 'yyyy')}`
+  }
   if (view === 'day') return format(date, "EEEE, d 'tháng' M", { locale: vi })
   return format(date, "'Tháng' M, yyyy", { locale: vi })
 }
@@ -179,7 +193,7 @@ export function PlannerView() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={view === 'day' ? 'Ngày trước' : 'Tháng trước'}
+                aria-label={STEP_LABEL[view][0]}
                 onClick={() => goTo(shiftDay(day, view, -1))}
               >
                 <ChevronLeft />
@@ -190,7 +204,7 @@ export function PlannerView() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={view === 'day' ? 'Ngày sau' : 'Tháng sau'}
+                aria-label={STEP_LABEL[view][1]}
                 onClick={() => goTo(shiftDay(day, view, 1))}
               >
                 <ChevronRight />
@@ -269,6 +283,17 @@ export function PlannerView() {
       >
         {view === 'month' && (
           <MonthView
+            day={day}
+            today={today}
+            tasks={tasks}
+            onOpenDay={(key) => goTo(key, 'day')}
+            onCreate={(key) => create({ date: key })}
+            onOpen={open}
+            onMoveToDay={moveToDay}
+          />
+        )}
+        {view === 'week' && (
+          <WeekView
             day={day}
             today={today}
             tasks={tasks}
