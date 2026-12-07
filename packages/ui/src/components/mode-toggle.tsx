@@ -42,22 +42,26 @@ function switchTheme(
     Math.max(origin.y, window.innerHeight - origin.y),
   )
   const transition = document.startViewTransition(apply)
-  void transition.ready.then(() =>
-    root.animate(
-      {
-        clipPath: [
-          `circle(0px at ${origin.x}px ${origin.y}px)`,
-          `circle(${radius}px at ${origin.x}px ${origin.y}px)`,
-        ],
-      },
-      {
-        duration: 500,
-        easing: 'ease-in-out',
-        pseudoElement: '::view-transition-new(root)',
-      },
-    ),
-  )
-  void transition.finished.finally(() => style.remove())
+  // Both promises reject when the transition is skipped (hidden tab, a second click): the
+  // theme still changes, only the circle is lost
+  transition.ready
+    .then(() =>
+      root.animate(
+        {
+          clipPath: [
+            `circle(0px at ${origin.x}px ${origin.y}px)`,
+            `circle(${radius}px at ${origin.x}px ${origin.y}px)`,
+          ],
+        },
+        {
+          duration: 500,
+          easing: 'ease-in-out',
+          pseudoElement: '::view-transition-new(root)',
+        },
+      ),
+    )
+    .catch(() => {})
+  transition.finished.catch(() => {}).finally(() => style.remove())
 }
 
 /**
