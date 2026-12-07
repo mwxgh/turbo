@@ -17,13 +17,15 @@ export const STUDIO_ACTIVE_DAYS = 7
 export class StudioAgendaSource {
   constructor(private readonly prisma: PrismaService) {}
 
+  private readonly visible = { ...published, track: published }
+
   private since(now: Date) {
     return new Date(now.getTime() - STUDIO_ACTIVE_DAYS * 24 * 3600 * 1000)
   }
 
   async users(now: Date) {
     const rows = await this.prisma.studioProgress.findMany({
-      where: { updatedAt: { gte: this.since(now) } },
+      where: { updatedAt: { gte: this.since(now) }, lesson: this.visible },
       distinct: ['userId'],
       select: { userId: true },
     })
@@ -35,7 +37,7 @@ export class StudioAgendaSource {
       where: {
         userId,
         updatedAt: { gte: this.since(now) },
-        lesson: { ...published, track: published },
+        lesson: this.visible,
       },
       orderBy: { updatedAt: 'desc' },
       select: {

@@ -5,7 +5,7 @@ import { dayRange } from '@repo/utils'
 
 import type { AgendaItem } from '../planner/agenda'
 
-/** Lingo in the planner (ADR 0039): the vocabulary cards due today (FSRS), of every exam. */
+/** Lingo in the planner (ADR 0039): the vocabulary cards due for review (FSRS), of every exam. */
 @Injectable()
 export class LingoAgendaSource {
   constructor(private readonly prisma: PrismaService) {}
@@ -13,20 +13,23 @@ export class LingoAgendaSource {
   async users(now: Date) {
     const rows = await this.prisma.lingoCardState.groupBy({
       by: ['userId'],
-      where: { due: { lte: dayRange(now).end } },
+      where: { due: { lte: now } },
     })
     return rows.map((row) => row.userId)
   }
 
-  /** Done once nothing is due before midnight and some cards were reviewed today. */
+  /**
+   * The cards due by now, as the review page serves them (`VocabService.queue`). Done once none
+   * is left and some were reviewed today; a card reviewed today and due again counts once, as due.
+   */
   async today(userId: string, now: Date): Promise<AgendaItem[]> {
-    const { start, end } = dayRange(now)
+    const { start } = dayRange(now)
     const [due, reviewed] = await Promise.all([
       this.prisma.lingoCardState.count({
-        where: { userId, due: { lte: end } },
+        where: { userId, due: { lte: now } },
       }),
       this.prisma.lingoCardState.count({
-        where: { userId, lastReview: { gte: start } },
+        where: { userId, lastReview: { gte: start }, due: { gt: now } },
       }),
     ])
     if (!due && !reviewed) return []

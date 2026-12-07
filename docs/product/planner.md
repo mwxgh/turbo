@@ -80,7 +80,7 @@ Planner là trung tâm của ngày (ADR 0039): mỗi app tự báo việc hôm n
 | ------- | ---------------------------------------------------------- | ---------------------------------------------------- | ---------------------- |
 | Planner | "N việc hôm nay" (xong / tổng), nếu hôm nay có việc        | mọi việc của hôm nay đã xong                         | `/planner/tasks`       |
 | Planner | "N thói quen chưa tích", nếu có thói quen                  | đã tích mọi thói quen hôm nay                        | `/planner/habits`      |
-| Lingo   | "N thẻ từ vựng cần ôn" (đã ôn / tổng), mọi kỳ thi          | không còn thẻ đến hạn trước nửa đêm                  | `/lingo/review`        |
+| Lingo   | "N thẻ từ vựng cần ôn" (đã ôn / tổng), mọi kỳ thi          | không còn thẻ đến hạn tới lúc này (như trang ôn thẻ) | `/lingo/review`        |
 | Studio  | "Học tiếp: <bài dở gần nhất>", nếu có học trong 7 ngày qua | hôm nay có hoạt động học (như chuỗi ngày học Studio) | bài đó, hoặc `/studio` |
 
 - Hiện ở thẻ **Today** của launcher `/` (mọi app) và panel **Ở các app khác** của dashboard (trừ việc và thói quen của Planner, vốn đã có panel riêng).

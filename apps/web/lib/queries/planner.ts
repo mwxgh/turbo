@@ -62,6 +62,8 @@ export const plannerAgendaQueryOptions = () =>
   queryOptions({
     queryKey: plannerKeys.agenda(),
     queryFn: () => get<AgendaItem[]>('/planner/agenda'),
+    // Lingo / Studio writes do not invalidate it: always ask again when shown
+    staleTime: 0,
   })
 
 /** GET /planner/dashboard (apps/api/src/planner/dashboard.service.ts). */

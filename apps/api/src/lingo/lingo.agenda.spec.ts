@@ -10,7 +10,7 @@ describe('LingoAgendaSource', () => {
   let source: LingoAgendaSource
   const prisma = { lingoCardState: { count: vi.fn(), groupBy: vi.fn() } }
   const now = new Date('2026-12-04T03:00:00Z')
-  /** due before midnight, reviewed today */
+  /** due by now, reviewed today and not due again */
   const counts = (due: number, reviewed: number) =>
     prisma.lingoCardState.count
       .mockResolvedValueOnce(due)
@@ -40,6 +40,17 @@ describe('LingoAgendaSource', () => {
         progress: { done: 8, total: 40 },
       },
     ])
+    // Due as the review page serves them; a card done today and due again counts once
+    expect(prisma.lingoCardState.count).toHaveBeenNthCalledWith(1, {
+      where: { userId: 'u1', due: { lte: now } },
+    })
+    expect(prisma.lingoCardState.count).toHaveBeenNthCalledWith(2, {
+      where: {
+        userId: 'u1',
+        lastReview: { gte: new Date('2026-12-03T17:00:00Z') },
+        due: { gt: now },
+      },
+    })
     counts(0, 40)
     expect(await source.today('u1', now)).toMatchObject([
       { title: 'Đã ôn 40 thẻ từ vựng', done: true },
