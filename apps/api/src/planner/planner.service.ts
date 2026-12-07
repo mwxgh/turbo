@@ -162,8 +162,8 @@ export class PlannerService {
     id: string,
     { date, ...data }: UpdatePlannerTaskDto,
   ): Promise<PlannerTask> {
-    const [before, task] = await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT 1 FROM planner_tasks WHERE id = ${id}::uuid FOR UPDATE`
+    const [before, task, at] = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM planner_tasks WHERE id = ${id}::uuid AND user_id = ${userId}::uuid FOR UPDATE`
       const before = await tx.plannerTask.findUniqueOrThrow({
         where: { id, userId },
       })
@@ -174,7 +174,8 @@ export class PlannerService {
         where: { id, userId },
         data: { ...data, date: day(date), completedAt },
       })
-      return [before, task] as const
+      // Stamped under the lock, so the log keeps the order the writes happened in
+      return [before, task, new Date()] as const
     })
     const was = snapshot(before)
     const now = snapshot(task)
@@ -186,6 +187,7 @@ export class PlannerService {
         'UPDATED',
         snapshot(before, changed),
         snapshot(task, changed),
+        at,
       )
     return task
   }
@@ -262,10 +264,12 @@ export class PlannerService {
     action: PlannerActivityAction,
     before: Snapshot | null,
     after: Snapshot | null,
+    at?: Date,
   ) {
     try {
       await this.prisma.plannerActivity.create({
         data: {
+          createdAt: at,
           userId,
           taskId: task.id,
           title: task.title,
