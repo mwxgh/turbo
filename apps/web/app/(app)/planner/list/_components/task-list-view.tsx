@@ -17,6 +17,7 @@ import {
   useDeleteTask,
   useDuplicateTask,
 } from '@/app/(app)/planner/use-planner-mutations'
+import { useConfirm } from '@/components/confirm-dialog'
 import { DashboardHeader } from '@/components/dashboard'
 import {
   PRIORITIES,
@@ -33,6 +34,7 @@ const col = dataTableColumns<PlannerTask>()
 export function TaskListView() {
   const { mutate: duplicate } = useDuplicateTask()
   const { mutate: remove } = useDeleteTask()
+  const [confirm, confirmDialog] = useConfirm()
 
   const columns = useMemo(
     () =>
@@ -107,11 +109,17 @@ export function TaskListView() {
             label: 'Xoá',
             icon: <Trash2 />,
             variant: 'destructive',
-            onClick: () => remove(task.id),
+            onClick: () =>
+              void confirm({
+                title: 'Xoá việc này?',
+                description: `“${task.title}” sẽ bị xoá vĩnh viễn.`,
+                confirm: 'Xoá',
+                destructive: true,
+              }).then((ok) => ok && remove(task.id)),
           },
         ]),
       ]),
-    [duplicate, remove],
+    [confirm, duplicate, remove],
   )
 
   const list = useListTable({
@@ -131,6 +139,7 @@ export function TaskListView() {
         searchPlaceholder="Tìm theo tên hoặc ghi chú…"
         emptyMessage="Chưa có việc nào"
       />
+      {confirmDialog}
     </>
   )
 }

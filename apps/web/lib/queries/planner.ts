@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import type {
   PlannerActivity,
@@ -16,6 +16,7 @@ import {
 } from '@repo/utils'
 
 import { apiFetch } from '@/lib/api'
+import { ACTIVITY_PAGE_SIZE } from '@/lib/planner-activity'
 
 /** Query keys: invalidate `plannerKeys.all` after any planner write (the dashboard reads them all). */
 export const plannerKeys = {
@@ -117,12 +118,15 @@ export const plannerTaskListQueryOptions = (query: ListQuery) =>
       ),
   })
 
-/** The change log, newest first: `pageSize` entries (the page grows with "Xem thêm"). */
-export const plannerActivityQueryOptions = (pageSize: number) =>
-  queryOptions({
-    queryKey: [...plannerKeys.activity(), pageSize],
-    queryFn: () =>
+/** The change log, newest first, `ACTIVITY_PAGE_SIZE` entries a page ("Xem thêm" loads the next). */
+export const plannerActivityQueryOptions = () =>
+  infiniteQueryOptions({
+    queryKey: plannerKeys.activity(),
+    queryFn: ({ pageParam }) =>
       get<Paginated<PlannerActivity>>(
-        `/planner/activity?${listQueryToSearchParams({ page: 1, pageSize })}`,
+        `/planner/activity?${listQueryToSearchParams({ page: pageParam, pageSize: ACTIVITY_PAGE_SIZE })}`,
       ),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page < last.totalPages ? last.page + 1 : undefined,
   })
