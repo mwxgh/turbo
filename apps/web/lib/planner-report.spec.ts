@@ -22,6 +22,7 @@ describe('weekReport', () => {
     task('Review PR', { status: 'DOING', date: at('2026-11-25') }),
     task('Gửi báo giá', { date: at('2026-11-23') }),
     task('Tuần sau', { date: at('2026-12-02') }),
+    task('Đang làm tuần trước', { status: 'DOING', date: at('2026-11-18') }),
     task('Ý tưởng', {}),
   ]
 
@@ -33,6 +34,7 @@ describe('weekReport', () => {
     expect(report).toContain('- [ ] Review PR (25/11)')
     expect(report).toContain('- [ ] Gửi báo giá (23/11) — quá hạn')
     expect(report).not.toContain('Tuần sau')
+    expect(report).not.toContain('Đang làm tuần trước')
     expect(report).toContain('Chưa lên lịch: 1 việc.')
   })
 

@@ -31,7 +31,7 @@ export function weekReport(
         (taskDay(a) ?? '').localeCompare(taskDay(b) ?? '') || byTime(a, b),
     )
   const done = week.filter((task) => task.status === 'DONE')
-  const doing = tasks.filter((task) => task.status === 'DOING')
+  const doing = week.filter((task) => task.status === 'DOING')
   const left = week.filter((task) => task.status === 'TODO')
   const percent = week.length
     ? Math.round((done.length / week.length) * 100)

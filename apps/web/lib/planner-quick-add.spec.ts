@@ -73,6 +73,32 @@ describe('parseQuickAdd', () => {
     ])
   })
 
+  it('keeps words that only look like day or time words without accents', () => {
+    expect(parse('gọi cho tôi lúc 9h')).toMatchObject({
+      title: 'gọi cho tôi',
+      startMinute: 540,
+    })
+    expect(parse('sửa mái nhà')).toMatchObject({
+      title: 'sửa mái nhà',
+      date: null,
+    })
+    expect(parse('nhìn kìa').date).toBeNull()
+    expect(parse('nop bao cao hom nay mai').date).toBe('2026-11-24')
+  })
+
+  it('reads "trưa" as noon', () => {
+    expect(parse('ăn trưa 1h trưa').startMinute).toBe(13 * 60)
+    expect(parse('họp 11h30 trưa').startMinute).toBe(11 * 60 + 30)
+  })
+
+  it('cuts the right letters after an emoji', () => {
+    expect(parse('🎉 tiệc mai')).toMatchObject({
+      title: '🎉 tiệc',
+      date: '2026-11-25',
+    })
+    expect(parse('\u0301 9h').title).toBe('\u0301')
+  })
+
   it('keeps the text when everything in it was understood', () => {
     expect(parse('mai').title).toBe('mai')
   })

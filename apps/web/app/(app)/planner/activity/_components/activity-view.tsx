@@ -1,8 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { Undo2 } from 'pulsoicon-react'
 
 import { Button } from '@repo/ui/components/button'
@@ -10,18 +8,20 @@ import { formatDateTime } from '@repo/utils'
 
 import { useUndoActivity } from '@/app/(app)/planner/use-planner-mutations'
 import { DashboardHeader, EmptyState, Panel } from '@/components/dashboard'
-import { ACTIVITY_PAGE_SIZE, describeActivity } from '@/lib/planner-activity'
+import { describeActivity } from '@/lib/planner-activity'
 import { plannerActivityQueryOptions } from '@/lib/queries/planner'
 
 /** /planner/activity: the change log, newest first; every entry can be undone once. */
 export function ActivityView() {
-  const [size, setSize] = useState(ACTIVITY_PAGE_SIZE)
-  const { data } = useQuery({
-    ...plannerActivityQueryOptions(size),
-    placeholderData: keepPreviousData,
-  })
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useInfiniteQuery(plannerActivityQueryOptions())
   const { mutate: undo, isPending } = useUndoActivity()
-  const items = data?.items ?? []
+  // New entries shift the offsets, so a later page can repeat the end of an earlier one
+  const items = [
+    ...new Map(
+      (data?.pages ?? []).flatMap((page) => page.items).map((e) => [e.id, e]),
+    ).values(),
+  ]
 
   return (
     <>
@@ -73,11 +73,12 @@ export function ActivityView() {
             })}
           </ul>
         )}
-        {data && data.total > items.length && (
+        {hasNextPage && (
           <div className="mt-4 flex justify-center">
             <Button
               variant="outline"
-              onClick={() => setSize((n) => n + ACTIVITY_PAGE_SIZE)}
+              disabled={isFetchingNextPage}
+              onClick={() => void fetchNextPage()}
             >
               Xem thêm
             </Button>

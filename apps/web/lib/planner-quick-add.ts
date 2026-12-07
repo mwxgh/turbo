@@ -16,15 +16,28 @@ export interface QuickAdd {
   parts: string[]
 }
 
-/** One letter at a time, so the result is as long as the text and indexes line up. */
-const foldChar = (char: string) =>
+/**
+ * One character to one of the same UTF-16 length, so indexes into the result line up with
+ * `text`: an emoji (two units) or a letter whose case changes length stays as it is.
+ */
+const sameLength =
+  (map: (char: string) => string) =>
+  (char: string): string => {
+    const out = map(char)
+    return out.length === char.length ? out : char
+  }
+
+const lowerChar = sameLength((char) => char.toLowerCase())
+const foldChar = sameLength((char) =>
   char === 'đ' || char === 'Đ'
     ? 'd'
-    : char
-        .normalize('NFD')
-        .replace(/\p{Diacritic}/gu, '')[0]!
-        .toLowerCase()
+    : (
+        char.normalize('NFD').replace(/\p{Diacritic}/gu, '')[0] ?? char
+      ).toLowerCase(),
+)
 
+/** Lower case, accents kept, same length as `text`. */
+const lower = (text: string) => Array.from(text, lowerChar).join('')
 /** Lower case, no accents, same length as `text` (which must be NFC). */
 const fold = (text: string) => Array.from(text, foldChar).join('')
 
@@ -44,8 +57,8 @@ const WEEKDAYS: Record<string, number> = {
 }
 const WEEKDAY_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 
-const B = String.raw`(?<![a-z0-9])`
-const E = String.raw`(?![a-z0-9])`
+const B = String.raw`(?<![\p{L}\p{N}])`
+const E = String.raw`(?![\p{L}\p{N}])`
 
 /**
  * Reads "họp nhóm 9h sáng mai !cao" the way a person writes it: the day (hôm nay, mai, ngày
@@ -56,13 +69,16 @@ const E = String.raw`(?![a-z0-9])`
 export function parseQuickAdd(input: string, today: string): QuickAdd {
   const text = input.normalize('NFC')
   const folded = fold(text)
+  // Words that lose their meaning without accents ("tôi" is not "tối", "mái" is not "mai")
+  // are matched on this one: as typed, or typed with no accents at all
+  const lowered = lower(text)
   const cut: [number, number][] = []
   const parts: string[] = []
   const result: QuickAdd = { title: '', date: null, startMinute: null, parts }
 
   /** First match of `pattern` not overlapping what was already taken. */
-  const take = (pattern: string) => {
-    for (const match of folded.matchAll(new RegExp(pattern, 'g'))) {
+  const take = (pattern: string, source = folded) => {
+    for (const match of source.matchAll(new RegExp(pattern, 'gu'))) {
       const start = match.index
       const end = start + match[0].length
       if (cut.some(([a, b]) => start < b && end > a)) continue
@@ -78,10 +94,10 @@ export function parseQuickAdd(input: string, today: string): QuickAdd {
     result.date = dayKey(date)
     parts.push(label)
   }
-  if (take(`${B}hom nay${E}`)) setDay(todayDate, 'Hôm nay')
-  else if (take(`${B}(?:ngay )?kia${E}`))
+  if (take(`${B}h[ôo]m nay${E}`, lowered)) setDay(todayDate, 'Hôm nay')
+  else if (take(`${B}(?:ng[àa]y )?kia${E}`, lowered))
     setDay(addDays(todayDate, 2), 'Ngày kia')
-  else if (take(`${B}(?:ngay )?mai${E}`))
+  else if (take(`${B}(?:ng[àa]y )?mai${E}`, lowered))
     setDay(addDays(todayDate, 1), 'Ngày mai')
   else {
     const named = take(
@@ -111,14 +127,18 @@ export function parseQuickAdd(input: string, today: string): QuickAdd {
     }
   }
 
-  // Time of day: 9h, 9h30, 9:30, 9 giờ 30; "chiều" / "tối" make 1–11 an afternoon hour
+  // Time of day: 9h, 9h30, 9:30, 9 giờ 30; "chiều" / "tối" make 1–11 an afternoon hour,
+  // "trưa" makes 1–3 one ("1h trưa" is 13:00). "tối" and "sáng" need their accents:
+  // "toi" / "sang" are as often "tôi" / "sang".
   const clock = take(`${B}(\\d{1,2})(?:(?:h|:| gio ?)(\\d{2})?|h)${E}`)
-  const pm = take(`${B}(?:chieu|toi)${E}`)
-  const am = take(`${B}(?:sang|trua)${E}`)
+  const pm = take(`${B}(?:chi[ềe]u|tối)${E}`, lowered)
+  const noon = take(`${B}tr[ưu]a${E}`, lowered)
+  const am = take(`${B}sáng${E}`, lowered)
   if (clock) {
     let hour = Number(clock[1])
     const minute = Number(clock[2] ?? 0)
     if (pm && hour >= 1 && hour <= 11) hour += 12
+    if (noon && hour >= 1 && hour <= 3) hour += 12
     if (hour < 24 && minute < 60) {
       result.startMinute = hour * 60 + minute
       parts.push(formatMinute(result.startMinute))
@@ -128,9 +148,9 @@ export function parseQuickAdd(input: string, today: string): QuickAdd {
         1,
       )
     }
-  } else if (pm || am) {
+  } else if (pm || noon || am) {
     // Only "chiều": not a time we can place; keep the word in the title
-    for (const m of [pm, am])
+    for (const m of [pm, noon, am])
       if (m)
         cut.splice(
           cut.findIndex(([a]) => a === m.index),

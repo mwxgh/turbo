@@ -38,4 +38,22 @@ describe('CommandPalette', () => {
     fireEvent.keyDown(document.body, { key: 'n' })
     expect(push).toHaveBeenCalledWith('/planner#them-viec')
   })
+
+  it('stays quiet inside a menu, a confirmation or while composing', () => {
+    render(
+      <>
+        <div role="menu">
+          <button>row action</button>
+        </div>
+        <div role="alertdialog">
+          <button>confirm</button>
+        </div>
+        <CommandPalette />
+      </>,
+    )
+    fireEvent.keyDown(screen.getByText('row action'), { key: 'n' })
+    fireEvent.keyDown(screen.getByText('confirm'), { key: '2' })
+    fireEvent.keyDown(document.body, { key: 'n', isComposing: true })
+    expect(push).not.toHaveBeenCalled()
+  })
 })

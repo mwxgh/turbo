@@ -69,13 +69,15 @@ const fold = (text: string) =>
     .replace(/đ/gi, 'd')
     .toLowerCase()
 
-/** True while the keys go to a text field or a dialog (shortcuts stay quiet then). */
+/** True while the keys go to a text field, a dialog or a menu (shortcuts stay quiet then). */
 function typing(target: EventTarget | null) {
   return (
     target instanceof HTMLElement &&
     (target.isContentEditable ||
       ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
-      target.closest('[role="dialog"]') !== null)
+      target.closest(
+        '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]',
+      ) !== null)
   )
 }
 
@@ -125,6 +127,7 @@ export function CommandPalette() {
         event.ctrlKey ||
         event.metaKey ||
         event.altKey ||
+        event.isComposing ||
         typing(event.target)
       )
         return
