@@ -12,16 +12,16 @@ App trong launcher (`/planner`), chỉ web (chưa có trên mobile). Ý tưởng
 
 Sidebar chung `SectionNav` (ADR 0036).
 
-| Nhóm     | Mục           | Đường               | Nội dung                                                     |
-| -------- | ------------- | ------------------- | ------------------------------------------------------------ |
-| Kế hoạch | Tổng quan     | `/planner`          | Dashboard (mục 2)                                            |
-| Kế hoạch | Lịch & Kanban | `/planner/tasks`    | Lịch ngày / tuần / tháng, kanban kéo thả, việc chưa lên lịch |
-| Theo dõi | Danh sách     | `/planner/list`     | Mọi việc dạng bảng: tìm, sắp xếp, lọc, nhân đôi, xoá         |
-| Theo dõi | Hoạt động     | `/planner/activity` | Nhật ký thay đổi, hoàn tác từng thay đổi                     |
-| Theo dõi | Báo cáo tuần  | `/planner/report`   | Báo cáo Markdown của tuần, sao chép / tải .md                |
-| Mỗi ngày | Thói quen     | `/planner/habits`   | Thói quen, đánh dấu 7 ngày gần nhất, chuỗi ngày              |
-| Mỗi ngày | Nhật ký       | `/planner/journal`  | Trang nhật ký theo ngày, tâm trạng, câu gợi ý; tìm và lọc    |
-| Mỗi ngày | Ghi chú       | `/planner/notes`    | Ghi chú dạng thẻ, nhãn, ghim; tìm và lọc                     |
+| Nhóm     | Mục           | Đường               | Nội dung                                                                                                                                           |
+| -------- | ------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kế hoạch | Tổng quan     | `/planner`          | Dashboard (mục 2)                                                                                                                                  |
+| Kế hoạch | Lịch & Kanban | `/planner/tasks`    | Lịch ngày / tuần / tháng, kanban kéo thả, việc chưa lên lịch                                                                                       |
+| Theo dõi | Danh sách     | `/planner/list`     | Mọi việc dạng bảng: tìm, sắp xếp, lọc, nhân đôi, xoá                                                                                               |
+| Theo dõi | Hoạt động     | `/planner/activity` | Nhật ký thay đổi, hoàn tác từng thay đổi                                                                                                           |
+| Theo dõi | Báo cáo tuần  | `/planner/report`   | Báo cáo Markdown của tuần: đã xong, đang làm, còn dở từ trước (việc đang làm có ngày trước tuần hoặc chưa lên lịch), chưa xong; sao chép / tải .md |
+| Mỗi ngày | Thói quen     | `/planner/habits`   | Thói quen, đánh dấu 7 ngày gần nhất, chuỗi ngày                                                                                                    |
+| Mỗi ngày | Nhật ký       | `/planner/journal`  | Trang nhật ký theo ngày, tâm trạng, câu gợi ý; tìm và lọc                                                                                          |
+| Mỗi ngày | Ghi chú       | `/planner/notes`    | Ghi chú dạng thẻ, nhãn, ghim; tìm và lọc                                                                                                           |
 
 Link cũ `/planner?view=…&date=…` chuyển sang `/planner/tasks?view=…&date=…`.
 

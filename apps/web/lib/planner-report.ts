@@ -32,6 +32,10 @@ export function weekReport(
     )
   const done = week.filter((task) => task.status === 'DONE')
   const doing = week.filter((task) => task.status === 'DOING')
+  // Started before this week (or never scheduled) and still in progress
+  const carried = tasks.filter(
+    (task) => task.status === 'DOING' && (taskDay(task) ?? '') < days[0]!,
+  )
   const left = week.filter((task) => task.status === 'TODO')
   const percent = week.length
     ? Math.round((done.length / week.length) * 100)
@@ -53,6 +57,11 @@ export function weekReport(
     'Đang làm',
     doing.map((task) => line(task, ' ')),
   )
+  if (carried.length)
+    section(
+      'Còn dở từ trước',
+      carried.map((task) => line(task, ' ')),
+    )
   section(
     'Chưa xong',
     left.map((task) =>

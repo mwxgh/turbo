@@ -88,6 +88,18 @@ export function parseQuickAdd(input: string, today: string): QuickAdd {
     return null
   }
 
+  /** `pattern` starting exactly at `index`, if that part is not taken yet. */
+  const takeAt = (pattern: string, index: number, source = folded) => {
+    const re = new RegExp(pattern, 'uy')
+    re.lastIndex = index
+    const match = re.exec(source)
+    if (!match) return null
+    const end = index + match[0].length
+    if (cut.some(([a, b]) => index < b && end > a)) return null
+    cut.push([index, end])
+    return match
+  }
+
   // Day
   const todayDate = parseDay(today)
   const setDay = (date: Date, label: string) => {
@@ -127,35 +139,34 @@ export function parseQuickAdd(input: string, today: string): QuickAdd {
     }
   }
 
-  // Time of day: 9h, 9h30, 9:30, 9 giờ 30; "chiều" / "tối" make 1–11 an afternoon hour,
-  // "trưa" makes 1–3 one ("1h trưa" is 13:00). "tối" and "sáng" need their accents:
-  // "toi" / "sang" are as often "tôi" / "sang".
+  // Time of day: 9h, 9h30, 9:30, 9 giờ 30. A part of the day sets AM / PM: "chiều" / "tối"
+  // make 1–11 an afternoon hour, "trưa" makes 1–3 one ("1h trưa" is 13:00). Right after the
+  // time it may come without accents ("8h toi"); elsewhere it needs them ("tôi" is not "tối")
+  // and a meal ("ăn tối", "bữa trưa") stays in the title.
   const clock = take(`${B}(\\d{1,2})(?:(?:h|:| gio ?)(\\d{2})?|h)${E}`)
-  const pm = take(`${B}(?:chi[ềe]u|tối)${E}`, lowered)
-  const noon = take(`${B}tr[ưu]a${E}`, lowered)
-  const am = take(`${B}sáng${E}`, lowered)
   if (clock) {
+    const PERIOD = String.raw`(chi[ềe]u|t[ốo]i|tr[ưu]a|s[áa]ng)`
+    const period =
+      takeAt(` ${PERIOD}${E}`, clock.index + clock[0].length, lowered) ??
+      take(`${B}(?<!(?:ăn|an|bữa|bua) )(chiều|tối|trưa|sáng)${E}`, lowered)
+    const word = fold(period?.[1] ?? '')
     let hour = Number(clock[1])
     const minute = Number(clock[2] ?? 0)
-    if (pm && hour >= 1 && hour <= 11) hour += 12
-    if (noon && hour >= 1 && hour <= 3) hour += 12
+    if ((word === 'chieu' || word === 'toi') && hour >= 1 && hour <= 11)
+      hour += 12
+    if (word === 'trua' && hour >= 1 && hour <= 3) hour += 12
     if (hour < 24 && minute < 60) {
       result.startMinute = hour * 60 + minute
       parts.push(formatMinute(result.startMinute))
     } else {
-      cut.splice(
-        cut.findIndex(([a]) => a === clock.index),
-        1,
-      )
+      // Not a time: keep it (and its part of the day) in the title
+      for (const m of [clock, period])
+        if (m)
+          cut.splice(
+            cut.findIndex(([a]) => a === m.index),
+            1,
+          )
     }
-  } else if (pm || noon || am) {
-    // Only "chiều": not a time we can place; keep the word in the title
-    for (const m of [pm, noon, am])
-      if (m)
-        cut.splice(
-          cut.findIndex(([a]) => a === m.index),
-          1,
-        )
   }
   if (result.startMinute === null) {
     // "lúc" with no time after it stays in the title

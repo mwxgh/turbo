@@ -34,7 +34,9 @@ describe('weekReport', () => {
     expect(report).toContain('- [ ] Review PR (25/11)')
     expect(report).toContain('- [ ] Gửi báo giá (23/11) — quá hạn')
     expect(report).not.toContain('Tuần sau')
-    expect(report).not.toContain('Đang làm tuần trước')
+    expect(report).toContain(
+      '## Còn dở từ trước\n\n- [ ] Đang làm tuần trước (18/11)',
+    )
     expect(report).toContain('Chưa lên lịch: 1 việc.')
   })
 
