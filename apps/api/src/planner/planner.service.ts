@@ -155,21 +155,26 @@ export class PlannerService {
   /**
    * Another user's id is a 404 (P2025), like a missing one. Moving to DONE stamps `completedAt`
    * (kept when it was done already, e.g. a reorder in the DONE column); leaving DONE clears it.
+   * The row is locked between the read and the write, so two PATCHes at once log true diffs.
    */
   async update(
     userId: string,
     id: string,
     { date, ...data }: UpdatePlannerTaskDto,
   ): Promise<PlannerTask> {
-    const before = await this.prisma.plannerTask.findUniqueOrThrow({
-      where: { id, userId },
-    })
-    const completedAt =
-      data.status &&
-      (data.status === 'DONE' ? (before.completedAt ?? new Date()) : null)
-    const task = await this.prisma.plannerTask.update({
-      where: { id, userId },
-      data: { ...data, date: day(date), completedAt },
+    const [before, task] = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM planner_tasks WHERE id = ${id}::uuid FOR UPDATE`
+      const before = await tx.plannerTask.findUniqueOrThrow({
+        where: { id, userId },
+      })
+      const completedAt =
+        data.status &&
+        (data.status === 'DONE' ? (before.completedAt ?? new Date()) : null)
+      const task = await tx.plannerTask.update({
+        where: { id, userId },
+        data: { ...data, date: day(date), completedAt },
+      })
+      return [before, task] as const
     })
     const was = snapshot(before)
     const now = snapshot(task)
@@ -209,40 +214,44 @@ export class PlannerService {
 
   /**
    * Put one logged change back: delete what was created, restore the fields an update changed,
-   * recreate what was deleted. An entry is undone once (409 after that).
+   * recreate what was deleted. An entry is undone once (409 after that): the entry is claimed
+   * first, in the same transaction as the task write, so of two undos at once only one runs.
    */
   async undo(userId: string, id: string) {
-    const entry = await this.prisma.plannerActivity.findUniqueOrThrow({
-      where: { id, userId },
-    })
-    if (entry.undoneAt) throw new ConflictException('Already undone')
-    const taskId = entry.taskId
-    if (!taskId) throw new NotFoundException('The task is gone')
-    const before = entry.before as Snapshot | null
-    if (entry.action === 'CREATED') {
-      const { count } = await this.prisma.plannerTask.deleteMany({
-        where: { id: taskId, userId },
+    return this.prisma.$transaction(async (tx) => {
+      const { count: claimed } = await tx.plannerActivity.updateMany({
+        where: { id, userId, undoneAt: null },
+        data: { undoneAt: new Date() },
       })
-      if (!count) throw new NotFoundException('The task is gone')
-    } else if (entry.action === 'UPDATED') {
-      const { count } = await this.prisma.plannerTask.updateMany({
-        where: { id: taskId, userId },
-        data: fromSnapshot(before ?? {}),
+      const entry = await tx.plannerActivity.findUniqueOrThrow({
+        where: { id, userId },
       })
-      if (!count) throw new NotFoundException('The task is gone')
-    } else {
-      if (!before) throw new NotFoundException('Nothing to restore')
-      await this.prisma.plannerTask.create({
-        data: {
-          ...(fromSnapshot(before) as Prisma.PlannerTaskUncheckedCreateInput),
-          id: taskId,
-          userId,
-        },
-      })
-    }
-    return this.prisma.plannerActivity.update({
-      where: { id, userId },
-      data: { undoneAt: new Date() },
+      if (!claimed) throw new ConflictException('Already undone')
+      const taskId = entry.taskId
+      if (!taskId) throw new NotFoundException('The task is gone')
+      const before = entry.before as Snapshot | null
+      if (entry.action === 'CREATED') {
+        const { count } = await tx.plannerTask.deleteMany({
+          where: { id: taskId, userId },
+        })
+        if (!count) throw new NotFoundException('The task is gone')
+      } else if (entry.action === 'UPDATED') {
+        const { count } = await tx.plannerTask.updateMany({
+          where: { id: taskId, userId },
+          data: fromSnapshot(before ?? {}),
+        })
+        if (!count) throw new NotFoundException('The task is gone')
+      } else {
+        if (!before) throw new NotFoundException('Nothing to restore')
+        await tx.plannerTask.create({
+          data: {
+            ...(fromSnapshot(before) as Prisma.PlannerTaskUncheckedCreateInput),
+            id: taskId,
+            userId,
+          },
+        })
+      }
+      return entry
     })
   }
 

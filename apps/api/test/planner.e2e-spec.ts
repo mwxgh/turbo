@@ -449,10 +449,15 @@ describe('Planner (e2e)', () => {
       .expect(200)
     const deleted = (after.body as Page<Entry>).items[0]!
     expect(deleted.action).toBe('DELETED')
-    await http()
-      .post(`/api/planner/activity/${deleted.id}/undo`)
-      .set('authorization', mine)
-      .expect(200)
+    // Two undos at once (a double click): one restores, the other is a 409
+    const both = await Promise.all(
+      [1, 2].map(() =>
+        http()
+          .post(`/api/planner/activity/${deleted.id}/undo`)
+          .set('authorization', mine),
+      ),
+    )
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409])
     const restored = await http()
       .get(`${tasks}/list`)
       .query({ keyword: 'Ship it' })
