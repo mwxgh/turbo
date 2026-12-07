@@ -22,7 +22,19 @@ describe('@repo/db', () => {
     expect(adapter.config.connectionString).toBe(
       'postgresql://user:pass@db.example.com:5432/app?sslmode=require',
     )
-    expect(adapter.config.options).toBe('-c timezone=UTC')
+    expect(adapter.config.options).toBe('-c timezone=UTC -c search_path=turbo')
+  })
+
+  it('leaves search_path alone without ?schema=, and refuses a schema name it cannot pass on', () => {
+    const plain = createAdapter(
+      'postgresql://u:p@localhost:5432/app',
+    ) as unknown as {
+      config: { options: string }
+    }
+    expect(plain.config.options).toBe('-c timezone=UTC')
+    expect(() =>
+      createAdapter('postgresql://u:p@localhost:5432/app?schema=a%20-c%20x=1'),
+    ).toThrow('Invalid Postgres schema name')
   })
 
   it('creates a Prisma client exposing the user model', async () => {
