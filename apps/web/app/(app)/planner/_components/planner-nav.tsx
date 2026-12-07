@@ -2,7 +2,10 @@
 
 import {
   CalendarDays,
+  FileText,
+  History,
   LayoutDashboard,
+  ListChecks,
   NotebookPen,
   Repeat,
   StickyNote,
@@ -12,12 +15,22 @@ import type { User } from '@repo/types'
 
 import { type SectionGroup, SectionNav } from '@/components/section-nav'
 
+import { CommandPalette } from './command-palette'
+
 const PLANNER_GROUPS: SectionGroup[] = [
   {
     label: 'Kế hoạch',
     links: [
       { href: '/planner', label: 'Tổng quan', icon: LayoutDashboard },
       { href: '/planner/tasks', label: 'Lịch & Kanban', icon: CalendarDays },
+    ],
+  },
+  {
+    label: 'Theo dõi',
+    links: [
+      { href: '/planner/list', label: 'Danh sách', icon: ListChecks },
+      { href: '/planner/activity', label: 'Hoạt động', icon: History },
+      { href: '/planner/report', label: 'Báo cáo tuần', icon: FileText },
     ],
   },
   {
@@ -40,6 +53,7 @@ export function PlannerNav({
 }) {
   return (
     <SectionNav label="Planner" groups={PLANNER_GROUPS} user={user}>
+      <CommandPalette />
       {children}
     </SectionNav>
   )

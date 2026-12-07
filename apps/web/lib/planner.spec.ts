@@ -5,6 +5,7 @@ import type { PlannerTask } from '@repo/types'
 import {
   formatMinute,
   greeting,
+  isOverdue,
   lastDays,
   layoutDay,
   monthGrid,
@@ -133,5 +134,23 @@ describe('habits, journal and notes helpers', () => {
       keyword: 'plan',
       filter: { tag: 'Ý tưởng' },
     })
+  })
+})
+
+describe('week and overdue', () => {
+  it('moves a week at a time in the week view', () => {
+    expect(shiftDay('2026-11-24', 'week', 1)).toBe('2026-12-01')
+    expect(shiftDay('2026-11-24', 'week', -1)).toBe('2026-11-17')
+  })
+
+  it('calls a dated, unfinished task overdue before today only', () => {
+    const dated = (date: string | null, status: 'TODO' | 'DONE') => ({
+      date: date && `${date}T00:00:00.000Z`,
+      status,
+    })
+    expect(isOverdue(dated('2026-11-23', 'TODO'), '2026-11-24')).toBe(true)
+    expect(isOverdue(dated('2026-11-24', 'TODO'), '2026-11-24')).toBe(false)
+    expect(isOverdue(dated('2026-11-23', 'DONE'), '2026-11-24')).toBe(false)
+    expect(isOverdue(dated(null, 'TODO'), '2026-11-24')).toBe(false)
   })
 })

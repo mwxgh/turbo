@@ -137,3 +137,18 @@ export async function updateNote(id: string, input: PlannerNoteInput) {
 export async function deleteNote(id: string) {
   return send(at('/planner/notes', id), 'DELETE')
 }
+
+/** A copy of the task ("… (bản sao)"). */
+export async function duplicateTask(id: string): Promise<void> {
+  await apiFetch<PlannerTask>(
+    `/planner/tasks/${encodeURIComponent(id)}/duplicate`,
+    { method: 'POST' },
+  )
+}
+
+/** Put one logged change back (409 when it was undone already). */
+export async function undoActivity(id: string): Promise<void> {
+  await apiFetch(`/planner/activity/${encodeURIComponent(id)}/undo`, {
+    method: 'POST',
+  })
+}

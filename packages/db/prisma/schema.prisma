@@ -61,6 +61,7 @@ model User {
   lingoTests      LingoTest[]
 
   plannerTasks          PlannerTask[]
+  plannerActivities     PlannerActivity[]
   plannerHabits         PlannerHabit[]
   plannerJournalEntries PlannerJournalEntry[]
   plannerNotes          PlannerNote[]
@@ -536,6 +537,33 @@ model PlannerTask {
   @@index([userId, status, position])
   @@index([userId, completedAt])
   @@map("planner_tasks")
+}
+
+enum PlannerActivityAction {
+  CREATED
+  UPDATED
+  DELETED
+}
+
+/// One change to a planner task, newest first on `/planner/activity`. `before` / `after` hold the
+/// changed fields only (a whole snapshot for create / delete), which is what "undo" replays.
+/// `taskId` has no foreign key: the entry outlives a deleted task.
+model PlannerActivity {
+  id        String                @id @default(uuid(7)) @db.Uuid
+  userId    String                @map("user_id") @db.Uuid
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskId    String?               @map("task_id") @db.Uuid
+  /// Title when it happened (the task may be renamed or gone later)
+  title     String                @db.VarChar(200)
+  action    PlannerActivityAction
+  before    Json?
+  after     Json?
+  /// Set when the change was undone; an entry is undone once
+  undoneAt  DateTime?             @map("undone_at") @db.Timestamptz(3)
+  createdAt DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("planner_activity")
 }
 
 /// A small thing the user wants to do most days; ticked per day (`PlannerHabitCheck`)

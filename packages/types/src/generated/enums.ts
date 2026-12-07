@@ -96,6 +96,14 @@ export const PlannerPriority = {
 
 export type PlannerPriority = (typeof PlannerPriority)[keyof typeof PlannerPriority]
 
+export const PlannerActivityAction = {
+  CREATED: 'CREATED',
+  UPDATED: 'UPDATED',
+  DELETED: 'DELETED',
+} as const
+
+export type PlannerActivityAction = (typeof PlannerActivityAction)[keyof typeof PlannerActivityAction]
+
 /** How a day felt, picked in a journal entry */
 export const PlannerMood = {
   GREAT: 'GREAT',

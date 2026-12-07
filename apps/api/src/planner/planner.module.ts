@@ -8,6 +8,7 @@ import { JournalController } from './journal.controller'
 import { JournalService } from './journal.service'
 import { NotesController } from './notes.controller'
 import { NotesService } from './notes.service'
+import { PlannerActivityController } from './planner-activity.controller'
 import { PlannerController } from './planner.controller'
 import { PlannerService } from './planner.service'
 
@@ -16,6 +17,7 @@ import { PlannerService } from './planner.service'
   controllers: [
     PlannerDashboardController,
     PlannerController,
+    PlannerActivityController,
     HabitsController,
     JournalController,
     NotesController,

@@ -12,22 +12,73 @@ const id = '22222222-2222-4222-8222-222222222222'
 describe('PlannerService', () => {
   let service: PlannerService
   const prisma = {
+    $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
     plannerTask: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
-      findUnique: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
+      count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       delete: vi.fn(),
+      deleteMany: vi.fn(),
     },
+    plannerActivity: {
+      findMany: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
+      count: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn(),
+    },
+  }
+  const stored = {
+    id,
+    userId,
+    title: 'Plan',
+    note: null,
+    status: 'TODO',
+    priority: 'MEDIUM',
+    date: new Date('2026-11-24T00:00:00Z'),
+    startMinute: null,
+    durationMinutes: 60,
+    color: 'sky',
+    position: 1,
+    completedAt: null,
   }
 
   beforeEach(async () => {
     vi.clearAllMocks()
+    prisma.plannerTask.create.mockResolvedValue(stored)
+    prisma.plannerTask.findUniqueOrThrow.mockResolvedValue(stored)
+    prisma.plannerTask.update.mockResolvedValue(stored)
+    prisma.plannerTask.deleteMany.mockResolvedValue({ count: 1 })
+    prisma.plannerTask.updateMany.mockResolvedValue({ count: 1 })
+    prisma.plannerActivity.updateMany.mockResolvedValue({ count: 1 })
+    prisma.$transaction.mockImplementation(
+      (run: (tx: typeof prisma) => unknown) => run(prisma),
+    )
     const moduleRef = await Test.createTestingModule({
       providers: [PlannerService, { provide: PrismaService, useValue: prisma }],
     }).compile()
     service = moduleRef.get(PlannerService)
+  })
+
+  it('lists only the user’s own tasks with the list spec', async () => {
+    prisma.plannerTask.findMany.mockResolvedValue([])
+    prisma.plannerTask.count.mockResolvedValue(0)
+    await service.list(userId, {
+      page: 1,
+      pageSize: 10,
+      keyword: 'review',
+      filter: { status: 'DONE' },
+    })
+    const where = prisma.plannerTask.findMany.mock.calls[0]![0].where
+    expect(where).toMatchObject({ userId })
+    expect(JSON.stringify(where)).toContain('DONE')
+    expect(prisma.plannerTask.count).toHaveBeenCalledWith({ where })
   })
 
   it('loads the dated tasks of the range plus the backlog', async () => {
@@ -108,7 +159,6 @@ describe('PlannerService', () => {
 
   it('stamps completedAt on DONE, keeps an old stamp and clears it on leaving DONE', async () => {
     const before = Date.now()
-    prisma.plannerTask.findUnique.mockResolvedValueOnce({ completedAt: null })
     await service.update(userId, id, { status: 'DONE' })
     const stamp = prisma.plannerTask.update.mock.lastCall?.[0] as {
       data: { completedAt: Date }
@@ -116,7 +166,10 @@ describe('PlannerService', () => {
     expect(stamp.data.completedAt.getTime()).toBeGreaterThanOrEqual(before)
 
     const old = new Date('2026-11-20T03:00:00Z')
-    prisma.plannerTask.findUnique.mockResolvedValueOnce({ completedAt: old })
+    prisma.plannerTask.findUniqueOrThrow.mockResolvedValueOnce({
+      ...stored,
+      completedAt: old,
+    })
     await service.update(userId, id, { status: 'DONE', position: 2 })
     expect(prisma.plannerTask.update).toHaveBeenLastCalledWith({
       where: { id, userId },
@@ -136,8 +189,16 @@ describe('PlannerService', () => {
     })
   })
 
+  it('locks the row while it reads the old values and writes the new ones', async () => {
+    await service.update(userId, id, { title: 'Renamed' })
+    expect(prisma.$transaction).toHaveBeenCalledOnce()
+    expect(prisma.$queryRaw).toHaveBeenCalledBefore(
+      prisma.plannerTask.findUniqueOrThrow,
+    )
+    expect(String(prisma.$queryRaw.mock.calls[0]![0])).toContain('FOR UPDATE')
+  })
+
   it('updates and deletes only the owner’s task', async () => {
-    prisma.plannerTask.findUnique.mockResolvedValue(null)
     await service.update(userId, id, { date: null, status: 'TODO' })
     expect(prisma.plannerTask.update).toHaveBeenCalledWith({
       where: { id, userId },
@@ -146,6 +207,156 @@ describe('PlannerService', () => {
     await service.remove(userId, id)
     expect(prisma.plannerTask.delete).toHaveBeenCalledWith({
       where: { id, userId },
+    })
+  })
+
+  describe('activity log', () => {
+    it('logs a create with the whole snapshot', async () => {
+      await service.create(userId, { title: 'Plan' })
+      expect(prisma.plannerActivity.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          userId,
+          taskId: id,
+          action: 'CREATED',
+          title: 'Plan',
+          after: expect.objectContaining({ date: '2026-11-24' }),
+        }),
+      })
+    })
+
+    it('logs only the fields an update changed', async () => {
+      prisma.plannerTask.update.mockResolvedValue({
+        ...stored,
+        status: 'DONE',
+        completedAt: new Date('2026-11-24T05:00:00Z'),
+      })
+      await service.update(userId, id, { status: 'DONE' })
+      expect(prisma.plannerActivity.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'UPDATED',
+          before: { status: 'TODO', completedAt: null },
+          after: { status: 'DONE', completedAt: '2026-11-24T05:00:00.000Z' },
+        }),
+      })
+    })
+
+    it('does not log a board reorder (position only) or a no-op', async () => {
+      prisma.plannerTask.update.mockResolvedValue({ ...stored, position: 2 })
+      await service.update(userId, id, { position: 2 })
+      await service.update(userId, id, {})
+      expect(prisma.plannerActivity.create).not.toHaveBeenCalled()
+    })
+
+    it('logs a delete with the snapshot to restore', async () => {
+      await service.remove(userId, id)
+      expect(prisma.plannerActivity.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'DELETED',
+          before: expect.objectContaining({ title: 'Plan' }),
+        }),
+      })
+    })
+
+    it('still saves the task when the log cannot be written', async () => {
+      prisma.plannerActivity.create.mockRejectedValue(new Error('down'))
+      await expect(service.create(userId, { title: 'Plan' })).resolves.toBe(
+        stored,
+      )
+    })
+  })
+
+  it('duplicates a task as a copy in "Cần làm"', async () => {
+    prisma.plannerTask.findUniqueOrThrow.mockResolvedValue({
+      ...stored,
+      status: 'DONE',
+    })
+    prisma.plannerTask.findFirst.mockResolvedValue({ position: 2 })
+    await service.duplicate(userId, id)
+    expect(prisma.plannerTask.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        title: 'Plan (bản sao)',
+        status: 'TODO',
+        userId,
+        date: new Date('2026-11-24T00:00:00Z'),
+        position: 3,
+      }),
+    })
+  })
+
+  describe('undo', () => {
+    const entry = (patch: object) => ({
+      id: 'e1',
+      userId,
+      taskId: id,
+      undoneAt: null,
+      before: null,
+      after: null,
+      ...patch,
+    })
+
+    it('puts back what an update changed, the done stamp included', async () => {
+      prisma.plannerActivity.findUniqueOrThrow.mockResolvedValue(
+        entry({
+          action: 'UPDATED',
+          before: { status: 'TODO', date: null, completedAt: null },
+        }),
+      )
+      await service.undo(userId, 'e1')
+      expect(prisma.plannerTask.updateMany).toHaveBeenCalledWith({
+        where: { id, userId },
+        data: { status: 'TODO', date: null, completedAt: null },
+      })
+      expect(prisma.plannerActivity.updateMany).toHaveBeenCalledWith({
+        where: { id: 'e1', userId, undoneAt: null },
+        data: { undoneAt: expect.any(Date) },
+      })
+    })
+
+    it('deletes what was created and recreates what was deleted', async () => {
+      prisma.plannerActivity.findUniqueOrThrow.mockResolvedValue(
+        entry({ action: 'CREATED' }),
+      )
+      await service.undo(userId, 'e1')
+      expect(prisma.plannerTask.deleteMany).toHaveBeenCalledWith({
+        where: { id, userId },
+      })
+
+      prisma.plannerActivity.findUniqueOrThrow.mockResolvedValue(
+        entry({
+          action: 'DELETED',
+          before: {
+            title: 'Plan',
+            date: '2026-11-24',
+            status: 'DONE',
+            completedAt: '2026-11-24T05:00:00.000Z',
+          },
+        }),
+      )
+      await service.undo(userId, 'e1')
+      expect(prisma.plannerTask.create).toHaveBeenCalledWith({
+        data: {
+          title: 'Plan',
+          date: new Date('2026-11-24T00:00:00Z'),
+          status: 'DONE',
+          completedAt: new Date('2026-11-24T05:00:00Z'),
+          id,
+          userId,
+        },
+      })
+    })
+
+    it('refuses to undo twice, or when the task is gone', async () => {
+      prisma.plannerActivity.updateMany.mockResolvedValueOnce({ count: 0 })
+      prisma.plannerActivity.findUniqueOrThrow.mockResolvedValue(
+        entry({ action: 'UPDATED', undoneAt: new Date() }),
+      )
+      await expect(service.undo(userId, 'e1')).rejects.toThrow('Already undone')
+      expect(prisma.plannerTask.updateMany).not.toHaveBeenCalled()
+      prisma.plannerActivity.findUniqueOrThrow.mockResolvedValue(
+        entry({ action: 'UPDATED', before: { status: 'TODO' } }),
+      )
+      prisma.plannerTask.updateMany.mockResolvedValue({ count: 0 })
+      await expect(service.undo(userId, 'e1')).rejects.toThrow('gone')
     })
   })
 })
