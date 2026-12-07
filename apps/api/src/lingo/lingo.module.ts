@@ -14,6 +14,7 @@ import { ChatService } from './chat.service'
 import { DashboardService } from './dashboard.service'
 import { GeneratorService } from './generator.service'
 import { LessonsService } from './lessons.service'
+import { LingoAgendaSource } from './lingo.agenda'
 import { LingoController } from './lingo.controller'
 import { LingoService } from './lingo.service'
 import { PracticeController } from './practice.controller'
@@ -49,6 +50,8 @@ import { VocabService } from './vocab.service'
     LessonsService,
     AdminLessonsService,
     DashboardService,
+    LingoAgendaSource,
   ],
+  exports: [LingoAgendaSource],
 })
 export class LingoModule {}

@@ -5,6 +5,7 @@ import { AdminLearnController } from './admin-learn.controller'
 import { AdminLearnService } from './admin-learn.service'
 import { LearnController } from './learn.controller'
 import { LearnService } from './learn.service'
+import { StudioAgendaSource } from './studio.agenda'
 import { StudioController } from './studio.controller'
 import { StudioService } from './studio.service'
 
@@ -12,6 +13,12 @@ import { StudioService } from './studio.service'
 @Module({
   imports: [NotificationsModule],
   controllers: [StudioController, LearnController, AdminLearnController],
-  providers: [StudioService, LearnService, AdminLearnService],
+  providers: [
+    StudioService,
+    LearnService,
+    AdminLearnService,
+    StudioAgendaSource,
+  ],
+  exports: [StudioAgendaSource],
 })
 export class StudioModule {}

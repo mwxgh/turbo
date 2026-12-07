@@ -9,7 +9,7 @@ import type { PrismaService } from '@repo/db/nest'
 import { AccessTokens } from '@repo/nest-common/auth'
 
 import { NotificationsService } from '../src/notifications/notifications.service'
-import { RemindersService } from '../src/notifications/reminders.service'
+import { RemindersService } from '../src/planner/reminders.service'
 import { createApp } from './create-app'
 
 interface Page {
@@ -100,7 +100,7 @@ describe('Notifications (e2e)', () => {
     })
   })
 
-  it('reminds of due cards once a day', async () => {
+  it('puts due cards in today’s agenda and nudges them once a day', async () => {
     const card = await prisma.lingoCard.findFirst({ select: { id: true } })
     if (!card) return // no vocabulary in this database
     await prisma.lingoCardState.create({
@@ -118,11 +118,23 @@ describe('Notifications (e2e)', () => {
         state: 2,
       },
     })
+    const agenda = await http()
+      .get('/api/planner/agenda')
+      .set('authorization', user.token)
+      .expect(200)
+    expect(agenda.body).toContainEqual(
+      expect.objectContaining({
+        key: 'lingo:review',
+        title: '1 thẻ từ vựng cần ôn',
+        done: false,
+      }),
+    )
     const reminders = app.get(RemindersService)
-    await reminders.send()
-    await reminders.send()
-    const page = (await get(user, '?filter[kind]=STUDY_REMINDER')).body as Page
+    await reminders.send('evening')
+    await reminders.send('evening')
+    const page = (await get(user, '?filter[kind]=PLANNER_REMINDER'))
+      .body as Page
     expect(page.total).toBe(1)
-    expect(page.items[0]!.title).toMatch(/thẻ từ vựng cần ôn/)
+    expect(page.items[0]!.title).toBe('Còn dở hôm nay: 1 thẻ')
   })
 })
