@@ -45,6 +45,9 @@ catalog:
   'reflect-metadata': 0.2.2
   'rxjs': 7.8.2
 
+  # Queues (@repo/infra/queue): BullMQ and its Nest module (ADR 0040)
+  'bullmq': 6.7.13
+  '@nestjs/bullmq': 12.0.2
   # Logging (@repo/nest-common/logger): nestjs-pino pins the pino / pino-http majors
   'nestjs-pino': 5.3.2
   'pino': 10.4.0
@@ -91,6 +94,9 @@ catalog:
   '@testing-library/jest-dom': 8.0.0
   '@testing-library/react': 16.3.3
   '@testing-library/user-event': 14.6.14
+  # HTTP e2e of the Nest apps (api, worker)
+  'supertest': 7.3.2
+  '@types/supertest': 7.2.1
   'jsdom': 31.0.1
 
 # Every override is pinned by hand: list it in renovate.json5 ("Overrides … pinned by hand") too
@@ -130,4 +136,6 @@ allowBuilds:
   '@scarf/scarf': false
   '@swc/core': true
   'esbuild': true
+  # Optional native speed-up of msgpackr (BullMQ); the pure JS fallback is enough
+  'msgpackr-extract': false
   'prisma': true

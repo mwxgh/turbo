@@ -14,6 +14,7 @@ export default {
       [
         'api',
         'socket',
+        'worker',
         'web',
         'mobile',
         'ui',
@@ -25,6 +26,7 @@ export default {
         'utils',
         'socket-events',
         'lingo',
+        'agenda',
         'e2e',
         'tooling',
         'deploy',

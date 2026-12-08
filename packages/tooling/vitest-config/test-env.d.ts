@@ -6,3 +6,5 @@ export declare function assertLocalUrl(
 ): string
 export declare function testRedisUrl(): string
 export declare function testElasticsearchUrl(): string
+export declare function testDatabaseUrl(): string
+export declare function migrateTestDatabase(): void
