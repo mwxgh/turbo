@@ -6,11 +6,14 @@ import type { Redis } from 'ioredis'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
+  HeartbeatModule,
+  HeartbeatService,
   REDIS,
   RedisCache,
   RedisModule,
   RedisThrottlerStorage,
   pingRedis,
+  readHeartbeats,
 } from '../src/redis/index.js'
 
 describe('@repo/infra/redis against a real Redis', () => {
@@ -114,5 +117,24 @@ describe('@repo/infra/redis against a real Redis', () => {
     expect(
       await storage.increment('ip-2', 60_000, 2, 30_000, 'default'),
     ).toMatchObject({ totalHits: 1, isBlocked: false })
+  })
+
+  it('lists the heartbeats of running processes, and drops one on shutdown', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        RedisModule.forRoot({ url: process.env.REDIS_URL!, keyPrefix }),
+        HeartbeatModule.forRoot({ service: 'e2e-worker' }),
+      ],
+    }).compile()
+    await moduleRef.get(HeartbeatService).beat()
+    const alive = await readHeartbeats(redis)
+    expect(alive).toEqual([
+      expect.objectContaining({
+        service: 'e2e-worker',
+        at: expect.any(String),
+      }),
+    ])
+    await moduleRef.close()
+    expect(await readHeartbeats(redis)).toEqual([])
   })
 })

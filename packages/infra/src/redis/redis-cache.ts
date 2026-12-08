@@ -4,8 +4,8 @@ import type { Redis } from 'ioredis'
 
 import { InjectRedis } from './tokens.js'
 
-/** `*`, `?`, `[`, `]` and `\` are glob syntax in SCAN MATCH. */
-const escapeGlob = (value: string) => value.replace(/[*?[\]\\]/g, '\\$&')
+/** Escapes `*`, `?`, `[`, `]` and `\` (glob syntax in SCAN MATCH). */
+export const escapeGlob = (value: string) => value.replace(/[*?[\]\\]/g, '\\$&')
 
 /**
  * JSON values in Redis – keys are relative to the client's `keyPrefix`:
