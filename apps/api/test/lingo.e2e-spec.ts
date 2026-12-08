@@ -419,6 +419,12 @@ describe('Lingo (e2e)', () => {
     await as(learner)
       .post(`/cards/${queue.cards[1]!.id}/review`, { rating: 5 })
       .expect(400)
+    // Random order, but the same all day: a reload goes on with the next card
+    const again = (await as(learner).get('/review?exam=TOEIC_LR').expect(200))
+      .body as { cards: { id: string }[] }
+    expect(again.cards.map((c) => c.id)).toEqual(
+      queue.cards.slice(1).map((c) => c.id),
+    )
 
     const dashboard = (await as(learner).get('/dashboard/TOEIC_LR').expect(200))
       .body as {
