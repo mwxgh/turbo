@@ -1,12 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common'
 import { Cron } from '@nestjs/schedule'
 
+import { type AgendaItem, AgendaService } from '@repo/agenda'
+import { NotificationsService } from '@repo/agenda/notifications'
 import { NotificationKind } from '@repo/db'
-import { DEFAULT_TIME_ZONE, toDateKey } from '@repo/utils'
+import { toDateKey } from '@repo/utils'
 
-import { NotificationsService } from '../notifications/notifications.service'
-import type { AgendaItem } from './agenda'
-import { AgendaService } from './agenda.service'
+import { JobRunner } from '../job-runner.service'
+import { VIETNAM_TIME } from '../schedule.constants'
 
 type Moment = 'morning' | 'evening'
 
@@ -25,35 +26,34 @@ const MESSAGES: Record<
 }
 
 /**
- * The daily nudges, Vietnam time, read from every app's AgendaSource (ADR 0039): at 07:30 one
- * digest of the day, at 19:00 one nudge for what is still open. Dedupe keys hold the day, so a
- * second instance or a re-run sends nothing new.
+ * Planner's daily nudges, Vietnam time, read from every app's AgendaSource (ADR 0039): at 07:30
+ * one digest of the day, at 19:00 one nudge for what is still open. Dedupe keys hold the day
+ * (unchanged since the api ran them), so a re-run sends nothing new.
  */
 @Injectable()
-export class RemindersService {
-  private readonly logger = new Logger(RemindersService.name)
+export class PlannerRemindersJob {
+  private readonly logger = new Logger(PlannerRemindersJob.name)
 
   constructor(
     private readonly agenda: AgendaService,
     private readonly notifications: NotificationsService,
+    private readonly runner: JobRunner,
   ) {}
 
-  @Cron('30 7 * * *', { timeZone: DEFAULT_TIME_ZONE })
-  async morning() {
-    await this.run('morning')
+  @Cron('30 7 * * *', VIETNAM_TIME)
+  morning() {
+    return this.runner.run(
+      'planner.reminders.morning',
+      async () => `${await this.send('morning')} sent`,
+    )
   }
 
-  @Cron('0 19 * * *', { timeZone: DEFAULT_TIME_ZONE })
-  async evening() {
-    await this.run('evening')
-  }
-
-  private async run(moment: Moment) {
-    const sent = await this.send(moment).catch((error: unknown) => {
-      this.logger.error(error)
-      return null
-    })
-    if (sent !== null) this.logger.log(`${moment} reminders: ${sent}`)
+  @Cron('0 19 * * *', VIETNAM_TIME)
+  evening() {
+    return this.runner.run(
+      'planner.reminders.evening',
+      async () => `${await this.send('evening')} sent`,
+    )
   }
 
   /** One notification per user with something still open; how many were sent. */
