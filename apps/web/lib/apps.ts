@@ -8,6 +8,7 @@ import {
   LayoutTemplate,
   ListTodo,
   MessagesSquare,
+  ShieldCheck,
 } from '@/components/icons'
 
 /** One app of the launcher (`/`): its card, the header label and the page title. */
@@ -107,6 +108,18 @@ export const APPS: AppEntry[] = [
     tone: 'bg-rose-500/10 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
     status: 'ready',
     href: '/teach',
+    sections: true,
+    adminOnly: true,
+  },
+  {
+    id: 'admin',
+    name: 'Admin',
+    description:
+      'Run the platform: accounts, background queues, scheduled jobs, services and announcements',
+    icon: ShieldCheck,
+    tone: 'bg-slate-500/10 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300',
+    status: 'ready',
+    href: '/admin',
     sections: true,
     adminOnly: true,
   },

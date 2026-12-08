@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 
+import { NotificationsService } from '@repo/agenda/notifications'
 import {
   LingoContentStatus,
   type LingoTestKind,
@@ -13,7 +14,6 @@ import {
 import { PrismaService } from '@repo/db/nest'
 import { type ListQuery, paginated } from '@repo/utils'
 
-import { NotificationsService } from '../notifications/notifications.service'
 import { partTarget, pickItems, shuffle, timeLimitSec } from './assemble'
 import { testListSpec } from './lingo.list-spec'
 import { type ExamSpec, getExam } from './specs'

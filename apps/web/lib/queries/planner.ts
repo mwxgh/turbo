@@ -46,7 +46,7 @@ export const plannerTasksQueryOptions = (range: { from: string; to: string }) =>
       get<PlannerTask[]>(`/planner/tasks?${new URLSearchParams(range)}`),
   })
 
-/** One thing to do today in one app (apps/api/src/planner/agenda.ts, ADR 0039). */
+/** One thing to do today in one app (`AgendaItem` of @repo/agenda, ADR 0039). */
 export interface AgendaItem {
   app: 'planner' | 'lingo' | 'studio'
   key: string

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "compilerOptions": {
+    "builder": {
+      "type": "swc",
+      "options": {
+        "swcrcPath": "../../packages/tooling/typescript-config/nest.swcrc"
+      }
+    },
+    "deleteOutDir": true
+  },
+  "generateOptions": {
+    "spec": false
+  },
+  "sourceRoot": "src"
+}

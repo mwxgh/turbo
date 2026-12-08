@@ -2,9 +2,9 @@ import { Test } from '@nestjs/testing'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { AgendaService } from '@repo/agenda'
 import { PrismaService } from '@repo/db/nest'
 
-import { AgendaService } from './agenda.service'
 import { PlannerDashboardService } from './dashboard.service'
 
 const userId = '11111111-1111-4111-8111-111111111111'

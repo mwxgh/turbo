@@ -1,17 +1,6 @@
-import { TeachHeader } from '@/app/(app)/teach/_components/teach-header'
+import { permanentRedirect } from 'next/navigation'
 
-import { AnnouncementForm } from './_components/announcement-form'
-
+/** Old address of announcements: they moved to the admin area (ADR 0041). */
 export default function TeachAnnouncementsPage() {
-  return (
-    <>
-      <TeachHeader
-        title="Thông báo"
-        description="Gửi một thông báo tới mọi người dùng: bảo trì, tính năng mới, lời nhắn cho học viên."
-      />
-      <div className="max-w-2xl">
-        <AnnouncementForm />
-      </div>
-    </>
-  )
+  permanentRedirect('/admin/notifications')
 }

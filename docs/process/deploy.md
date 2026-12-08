@@ -1,6 +1,6 @@
 # Deploy (dev, stg, prod)
 
-Repo chỉ build image. File compose chạy trên server nằm **trên server**, không nằm trong repo
+Repo chỉ build image (`api`, `migrate`, `socket`, `worker`, `web`). File compose chạy trên server nằm **trên server**, không nằm trong repo
 (`/srv/<stack>/docker-compose.yaml`, mỗi dự án một thư mục, dùng chung stack `infra` và `edge`).
 Sau khi đẩy image, CI gọi server để cập nhật. Lý do: [ADR 0008](../decisions/0008-tu-deploy-stg-qua-ssh-forced-command.md).
 
@@ -46,6 +46,41 @@ command="/srv/turbo-stg/deploy.sh",restrict ssh-ed25519 AAAA… ci-deploy turbo 
 `/srv/turbo-<env>/deploy.sh`: lock → ghi `TAG` vào `.env` → `docker compose pull` → `up -d`
 (migrate chạy trước) → chờ `turbo-<env>-api-1` healthy → xoá image turbo cũ. Pull / up lỗi → trả
 `TAG` cũ về `.env`.
+
+### Worker (ADR 0040)
+
+Cron (nhắc việc 07:30 / 19:00) chạy trong image `worker`, không còn trong `api`. Compose trên server
+không nằm trong repo, nên **trước khi** deploy bản đầu tiên có worker, thêm service này vào
+`/srv/turbo-<env>/docker-compose.yaml` (thiếu thì không ai nhận nhắc việc):
+
+```yaml
+worker:
+  image: ghcr.io/<owner>/<repo>-worker:${TAG}
+  restart: unless-stopped
+  environment:
+    APP_ENV: ${APP_ENV}
+    # Cùng DATABASE_URL (schema của môi trường) và REDIS_URL (Redis DB của môi trường) với service api
+    DATABASE_URL: …
+    REDIS_URL: …
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  healthcheck:
+    test:
+      ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3003/worker/health || exit 1']
+    interval: 10s
+    timeout: 5s
+    retries: 5
+```
+
+Worker không cần route qua Caddy (không có domain), không cần `JWT_SECRET`, S3, OAuth hay
+Elasticsearch. Một container worker mỗi môi trường là đủ; chạy thêm thì mỗi lần cron vẫn chỉ chạy một lần (`JobRunner` khoá qua Redis). Kiểm tra sau deploy:
+`docker logs turbo-<env>-worker-1` có dòng `Worker running`.
+
+Hàng đợi BullMQ (api thêm job, worker xử lý) nằm trên Redis của `infra`, key `<env>:bull:*`. Redis
+**PHẢI** đặt `maxmemory-policy noeviction` (mặc định của Redis), nếu không Redis có thể âm thầm xoá
+job khi đầy bộ nhớ. Kiểm tra: `redis-cli CONFIG GET maxmemory-policy`. Thiếu worker thì job (thông
+báo cho mọi người, announcement) nằm chờ trong queue, worker lên lại thì chạy tiếp.
 
 Mỗi môi trường có dữ liệu riêng trên `infra` dùng chung:
 

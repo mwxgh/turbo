@@ -2,12 +2,12 @@ import { defineConfig, mergeConfig } from 'vitest/config'
 
 import { nestE2eConfig } from '@repo/vitest-config/nest'
 import {
+  testDatabaseUrl,
   testElasticsearchUrl,
   testRedisUrl,
 } from '@repo/vitest-config/test-env'
 
 import { testAuthEnv } from './test/auth-env.js'
-import { testDatabaseUrl } from './test/database-url.js'
 import { testStorageEnv } from './test/storage-env.js'
 
 export default mergeConfig(

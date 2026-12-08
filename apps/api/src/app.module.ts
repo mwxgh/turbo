@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common'
-import { ScheduleModule } from '@nestjs/schedule'
 import { ThrottlerModule } from '@nestjs/throttler'
 
+import { JobsModule } from '@repo/agenda/jobs'
+import { NotificationsCoreModule } from '@repo/agenda/notifications'
 import { PrismaModule } from '@repo/db/nest'
 import { ElasticsearchModule } from '@repo/infra/elasticsearch'
+import { QueueModule } from '@repo/infra/queue'
 import {
+  HeartbeatModule,
   REDIS,
   type Redis,
   RedisModule,
@@ -13,6 +16,7 @@ import {
 import { AuthModule as JwtAuthModule } from '@repo/nest-common/auth/nest'
 import { createLoggerModule } from '@repo/nest-common/logger'
 
+import { AdminModule } from './admin/admin.module'
 import { AuthModule } from './auth/auth.module'
 import { env } from './env'
 import { FilesModule } from './files/files.module'
@@ -35,6 +39,8 @@ import { StudioModule } from './studio/studio.module'
     }),
     PrismaModule.forRoot({ url: env.DATABASE_URL }),
     RedisModule.forRoot({ url: env.REDIS_URL, keyPrefix: env.redisKeyPrefix }),
+    // The admin sees this process alive (ADR 0041)
+    HeartbeatModule.forRoot({ service: 'api' }),
     // Optional: without it, Lingo card search runs in Postgres
     ...(env.ELASTICSEARCH_URL
       ? [
@@ -61,9 +67,16 @@ import { StudioModule } from './studio/studio.module'
       accessCookie: env.authCookies.access,
       revocationStore: REDIS,
     }),
-    ScheduleModule.forRoot(),
+    // Background jobs (BullMQ): the api adds them, the worker runs them (ADR 0040)
+    QueueModule.forRoot({ prefix: `${env.redisKeyPrefix}bull` }),
+    JobsModule.forRoot(),
+    // Global NotificationsService (ADR 0038); same channel as the socket app's RedisIoAdapter
+    NotificationsCoreModule.forRoot({
+      socketChannel: `${env.redisKeyPrefix}socket.io`,
+    }),
     AuthModule,
     OAuthModule,
+    AdminModule,
     HealthModule,
     HellosModule,
     FilesModule,

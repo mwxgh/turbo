@@ -3,9 +3,9 @@ import { Test } from '@nestjs/testing'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { NotificationsService } from '@repo/agenda/notifications'
 import { PrismaService } from '@repo/db/nest'
 
-import { NotificationsService } from '../notifications/notifications.service'
 import { AdminLessonsService } from './admin-lessons.service'
 
 const ID = '11111111-1111-4111-8111-111111111111'

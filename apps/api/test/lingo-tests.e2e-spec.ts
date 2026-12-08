@@ -12,6 +12,7 @@ import { AdminService } from '../src/lingo/admin.service'
 import { type ArkMessage, ArkModel } from '../src/lingo/ark-model'
 import { lingoContentSchema } from '../src/lingo/content-file'
 import { createApp } from './create-app'
+import { drainJobs } from './jobs'
 import { toeicTestContent } from './lingo-content'
 
 const options = (n: number) =>
@@ -338,6 +339,7 @@ describe('Lingo tests and AI generation (e2e)', () => {
     await as(admin)
       .post(`/admin/tests/${test.id}/status`, { status: 'PUBLISHED' })
       .expect(200)
+    await drainJobs(app)
     const news = (
       await request(app.getHttpServer())
         .get('/api/notifications?filter[kind]=CONTENT_PUBLISHED')

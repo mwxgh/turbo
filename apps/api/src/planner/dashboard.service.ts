@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
+import { AgendaService } from '@repo/agenda'
 import { PrismaService } from '@repo/db/nest'
 import {
   ACTIVITY_DAYS,
@@ -10,7 +11,6 @@ import {
   toDateKey,
 } from '@repo/utils'
 
-import { AgendaService } from './agenda.service'
 import { dayKeyOf, toDay } from './dates'
 
 /** Days after today the "coming up" panel looks at. */

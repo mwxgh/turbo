@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
 
+import { NotificationsService } from '@repo/agenda/notifications'
 import { LingoContentStatus } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
 
-import { NotificationsService } from '../notifications/notifications.service'
 import type { LessonDto, LessonModuleDto } from './dto/lessons.dto'
 import { getExam } from './specs'
 

@@ -1,3 +1,8 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { parseEnv } from 'node:util'
+
 /**
  * Service URLs for e2e tests. Tests write and delete data, so they never run against a remote
  * server by accident: the dev `.env` may point DATABASE_URL / REDIS_URL at a shared server.
@@ -46,4 +51,51 @@ export function testElasticsearchUrl() {
     return process.env.TEST_ELASTICSEARCH_URL
   const base = process.env.ELASTICSEARCH_URL ?? 'http://127.0.0.1:9200'
   return isLocalHost(new URL(base).hostname) ? base : 'http://127.0.0.1:9200'
+}
+
+/** DATABASE_URL of .env.test, overridden by .env.test.local (never .env: it may be a server). */
+function testEnvDatabaseUrl() {
+  let url
+  for (const file of ['.env.test', '.env.test.local'])
+    if (existsSync(file))
+      url = parseEnv(readFileSync(file, 'utf8')).DATABASE_URL ?? url
+  return url
+}
+
+/**
+ * Database for the vitest e2e tests of a Nest app (run from the app's folder): TEST_DATABASE_URL,
+ * else DATABASE_URL from the process environment (CI sets it for its Postgres service; `.env` is
+ * never loaded), else the one of .env.test(.local) – with "_test" appended to the database name
+ * (`app_e2e_test` locally: apart from Playwright's `app_e2e`). Never a remote server unless
+ * TEST_DATABASE_URL says so.
+ *
+ * `app` gives an app its own database (`app_e2e_<app>_test`) when its e2e run at the same time as
+ * another app's (turbo runs them in parallel): two `migrate deploy` racing to create one database
+ * fail (P2002 on `datname`), and one suite's cleanup would delete the other's rows.
+ */
+export function testDatabaseUrl(app) {
+  if (process.env.TEST_DATABASE_URL) return process.env.TEST_DATABASE_URL
+  const base = process.env.DATABASE_URL ?? testEnvDatabaseUrl()
+  if (!base)
+    throw new Error('Set DATABASE_URL in .env.test or TEST_DATABASE_URL')
+
+  const url = new URL(base)
+  const name = url.pathname.slice(1)
+  const dbName = name.replace(/_test$/, '')
+  url.pathname = `/${dbName}${app ? `_${app}` : ''}_test`
+  return assertLocalUrl(url.toString(), 'DATABASE_URL', 'TEST_DATABASE_URL')
+}
+
+/** Vitest globalSetup: create the test database if needed and apply all migrations (once per run). */
+export function migrateTestDatabase(app) {
+  const dbDir = fileURLToPath(new URL('../../db', import.meta.url))
+  execFileSync('node_modules/.bin/prisma', ['migrate', 'deploy'], {
+    cwd: dbDir,
+    stdio: 'pipe',
+    env: {
+      ...process.env,
+      DATABASE_URL: testDatabaseUrl(app),
+      PRISMA_HIDE_UPDATE_MESSAGE: '1',
+    },
+  })
 }
