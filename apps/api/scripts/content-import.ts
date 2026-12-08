@@ -20,6 +20,7 @@ import { parseEnv } from 'node:util'
 
 import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
 
+import { NotificationsService } from '@repo/agenda/notifications'
 import { createPrismaClient } from '@repo/db'
 import type { PrismaService } from '@repo/db/nest'
 import { validateDto } from '@repo/nest-common'
@@ -29,7 +30,6 @@ import { AdminService } from '../src/lingo/admin.service'
 import { contentIssues, lingoContentSchema } from '../src/lingo/content-file'
 import { attachMedia } from '../src/lingo/content-media'
 import { issueLines } from '../src/lingo/specs/schemas'
-import { NotificationsService } from '../src/notifications/notifications.service'
 import { AdminLearnService } from '../src/studio/admin-learn.service'
 import { StudioContentDto } from '../src/studio/dto/learn.dto'
 

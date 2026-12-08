@@ -5,6 +5,7 @@ import {
   Optional,
 } from '@nestjs/common'
 
+import { NotificationsService } from '@repo/agenda/notifications'
 import {
   LingoBatchSource,
   LingoContentStatus,
@@ -22,7 +23,6 @@ import {
   toDateKey,
 } from '@repo/utils'
 
-import { NotificationsService } from '../notifications/notifications.service'
 import { CardSearchService } from './card-search.service'
 import { itemCreateData, itemHash } from './content'
 import type { DeckContent, LingoContent, TestContent } from './content-file'

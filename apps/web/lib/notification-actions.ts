@@ -18,13 +18,16 @@ export async function markAllNotificationsRead() {
   return run(() => post<{ updated: number }>('/notifications/read-all'))
 }
 
-/** Admin: one message to every user. */
+/** Admin: one message to every user (queued; the worker sends it). */
 export async function sendAnnouncement(input: {
   title: string
   body?: string
   href?: string
 }) {
   return run(() =>
-    post<{ sent: number }>('/notifications/announcements', input),
+    post<{ queued: boolean; sent?: number }>(
+      '/notifications/announcements',
+      input,
+    ),
   )
 }

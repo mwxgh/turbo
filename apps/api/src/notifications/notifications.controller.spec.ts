@@ -3,10 +3,10 @@ import { ThrottlerGuard } from '@nestjs/throttler'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { NotificationsService } from '@repo/agenda/notifications'
 import type { AuthUser } from '@repo/nest-common/auth/nest'
 
 import { NotificationsController } from './notifications.controller'
-import { NotificationsService } from './notifications.service'
 
 describe('NotificationsController', () => {
   let controller: NotificationsController
@@ -15,7 +15,7 @@ describe('NotificationsController', () => {
     unreadCount: vi.fn(),
     markRead: vi.fn(),
     markAllRead: vi.fn(),
-    notifyAll: vi.fn(() => Promise.resolve([{}, {}])),
+    broadcast: vi.fn(() => Promise.resolve({ queued: true })),
   }
   const user = { id: '11111111-1111-4111-8111-111111111111' } as AuthUser
   const id = '22222222-2222-4222-8222-222222222222'
@@ -44,11 +44,11 @@ describe('NotificationsController', () => {
     expect(service.markAllRead).toHaveBeenCalledWith(user.id)
   })
 
-  it('sends an announcement to everyone and says how many got it', async () => {
+  it('queues an announcement to everyone for the worker', async () => {
     await expect(
       controller.announce({ title: 'Hi', href: '/lingo' }),
-    ).resolves.toEqual({ sent: 2 })
-    expect(service.notifyAll).toHaveBeenCalledWith({
+    ).resolves.toEqual({ queued: true })
+    expect(service.broadcast).toHaveBeenCalledWith({
       title: 'Hi',
       href: '/lingo',
       kind: 'ANNOUNCEMENT',

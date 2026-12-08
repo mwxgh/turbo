@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common'
-import { ScheduleModule } from '@nestjs/schedule'
 import { ThrottlerModule } from '@nestjs/throttler'
 
+import { JobsModule } from '@repo/agenda/jobs'
+import { NotificationsCoreModule } from '@repo/agenda/notifications'
 import { PrismaModule } from '@repo/db/nest'
 import { ElasticsearchModule } from '@repo/infra/elasticsearch'
+import { QueueModule } from '@repo/infra/queue'
 import {
   REDIS,
   type Redis,
@@ -61,7 +63,13 @@ import { StudioModule } from './studio/studio.module'
       accessCookie: env.authCookies.access,
       revocationStore: REDIS,
     }),
-    ScheduleModule.forRoot(),
+    // Background jobs (BullMQ): the api adds them, the worker runs them (ADR 0040)
+    QueueModule.forRoot({ prefix: `${env.redisKeyPrefix}bull` }),
+    JobsModule.forRoot(),
+    // Global NotificationsService (ADR 0038); same channel as the socket app's RedisIoAdapter
+    NotificationsCoreModule.forRoot({
+      socketChannel: `${env.redisKeyPrefix}socket.io`,
+    }),
     AuthModule,
     OAuthModule,
     HealthModule,

@@ -13,13 +13,15 @@ import {
 import { ApiTags } from '@nestjs/swagger'
 import { ThrottlerGuard } from '@nestjs/throttler'
 
+import {
+  NotificationsService,
+  notificationListSpec,
+} from '@repo/agenda/notifications'
 import { NotificationKind } from '@repo/db'
 import { ApiListQuery, ListQueryDto } from '@repo/nest-common'
 import { type AuthUser, CurrentUser, Roles } from '@repo/nest-common/auth/nest'
 
 import { AnnouncementDto } from './dto/announcement.dto'
-import { notificationListSpec } from './notifications.list-spec'
-import { NotificationsService } from './notifications.service'
 
 /** The signed-in user's notifications (the bell), and admin announcements. */
 @UseGuards(ThrottlerGuard)
@@ -54,11 +56,11 @@ export class NotificationsController {
   /** Sends the message to every user; returns how many got it */
   @Post('announcements')
   @Roles('ADMIN')
-  async announce(@Body() body: AnnouncementDto) {
-    const sent = await this.notifications.notifyAll({
+  /** Queued: the worker sends it to every user (`notifications.broadcast`). */
+  announce(@Body() body: AnnouncementDto) {
+    return this.notifications.broadcast({
       ...body,
       kind: NotificationKind.ANNOUNCEMENT,
     })
-    return { sent: sent.length }
   }
 }
