@@ -2,7 +2,7 @@
   "name": "@repo/infra",
   "version": "0.0.0",
   "private": true,
-  "description": "Clients of the infrastructure services for the Nest apps: Redis, Elasticsearch",
+  "description": "Clients of the infrastructure services for the Nest apps: Redis, Elasticsearch, queues (BullMQ)",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -21,6 +21,10 @@
     "./elasticsearch": {
       "types": "./dist/elasticsearch/index.d.ts",
       "default": "./dist/elasticsearch/index.js"
+    },
+    "./queue": {
+      "types": "./dist/queue/index.d.ts",
+      "default": "./dist/queue/index.js"
     }
   },
   "files": [
@@ -44,6 +48,7 @@
     "ioredis": "6.1.0"
   },
   "devDependencies": {
+    "@nestjs/bullmq": "catalog:",
     "@nestjs/core": "catalog:",
     "@nestjs/platform-socket.io": "catalog:",
     "@nestjs/testing": "catalog:",
@@ -54,6 +59,7 @@
     "@repo/vitest-config": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "bullmq": "catalog:",
     "eslint": "catalog:",
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:",
@@ -62,9 +68,11 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "@nestjs/bullmq": "catalog:",
     "@nestjs/common": "catalog:",
     "@nestjs/platform-socket.io": "catalog:",
     "@nestjs/throttler": "catalog:",
+    "bullmq": "catalog:",
     "socket.io": "catalog:"
   },
   "peerDependenciesMeta": {
@@ -75,6 +83,12 @@
       "optional": true
     },
     "@nestjs/throttler": {
+      "optional": true
+    },
+    "@nestjs/bullmq": {
+      "optional": true
+    },
+    "bullmq": {
       "optional": true
     }
   }
