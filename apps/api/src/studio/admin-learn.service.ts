@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Optional } from '@nestjs/common'
 
+import { NotificationsService } from '@repo/agenda/notifications'
 import {
   type Prisma,
   StudioCategory,
@@ -9,7 +10,6 @@ import {
 import { PrismaService } from '@repo/db/nest'
 import { type ListQuery, paginated } from '@repo/utils'
 
-import { NotificationsService } from '../notifications/notifications.service'
 import type {
   LessonDto,
   QuizQuestionDto,

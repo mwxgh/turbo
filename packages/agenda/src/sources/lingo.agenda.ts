@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common'
 import { PrismaService } from '@repo/db/nest'
 import { dayRange } from '@repo/utils'
 
-import type { AgendaItem } from '../planner/agenda'
+import type { AgendaItem } from '../agenda.js'
 
 /** Lingo in the planner (ADR 0039): the vocabulary cards due for review (FSRS), of every exam. */
 @Injectable()

@@ -1,7 +1,7 @@
 # Usage:
 #   cp deploy/.env.example deploy/.env
 #   pnpm infra:up     # PostgreSQL + Redis + S3 (RustFS) only (apps run on the host with `pnpm dev`)
-#   pnpm stack:up     # + migrate, api, socket, web from the Dockerfiles (profile "app")
+#   pnpm stack:up     # + migrate, api, socket, worker, web from the Dockerfiles (profile "app")
 
 name: ${COMPOSE_PROJECT_NAME:-turbo-base}
 
@@ -200,6 +200,32 @@ services:
     healthcheck:
       test:
         ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3002/socket/health || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Scheduled jobs (and later queue consumers), ADR 0040. HTTP only for its healthcheck
+  worker:
+    profiles: [app]
+    build:
+      context: ..
+      dockerfile: deploy/nest.Dockerfile
+      args: { APP: worker }
+    restart: ${RESTART_POLICY:-no}
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      PORT: 3003
+      DATABASE_URL: *database-url
+      REDIS_URL: *redis-url
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3003/worker/health || exit 1']
       interval: 10s
       timeout: 5s
       retries: 5

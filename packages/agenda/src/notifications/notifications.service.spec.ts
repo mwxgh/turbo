@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PrismaService } from '@repo/db/nest'
 
-import { NotificationsService, SOCKET_EMITTER } from './notifications.service'
+import type { JobsService } from '../jobs/jobs.service.js'
+import {
+  NotificationsService,
+  SOCKET_EMITTER,
+} from './notifications.service.js'
 
 const at = new Date('2026-12-04T03:00:00Z')
 const row = (userId: string) => ({
@@ -103,6 +107,30 @@ describe('NotificationsService', () => {
       ],
       skipDuplicates: true,
     })
+  })
+
+  it('hands a broadcast to the worker when the app has a queue, storing nothing itself', async () => {
+    const jobs = { add: vi.fn(() => Promise.resolve({ id: 'j1' })) }
+    const queued = new NotificationsService(
+      prisma as unknown as PrismaService,
+      undefined,
+      jobs as unknown as JobsService,
+    )
+    const input = { kind: 'ANNOUNCEMENT' as const, title: 'Bảo trì' }
+    await expect(queued.broadcast(input)).resolves.toEqual({ queued: true })
+    expect(jobs.add).toHaveBeenCalledWith('notifications.broadcast', input)
+    expect(prisma.user.findMany).not.toHaveBeenCalled()
+  })
+
+  it('broadcasts in place without a queue (scripts) and says how many it sent', async () => {
+    prisma.user.findMany.mockResolvedValue([{ id: 'u1' }, { id: 'u2' }])
+    prisma.notification.createManyAndReturn.mockResolvedValue([
+      row('u1'),
+      row('u2'),
+    ])
+    await expect(
+      service.broadcast({ kind: 'ANNOUNCEMENT', title: 'Hi' }),
+    ).resolves.toEqual({ queued: false, sent: 2 })
   })
 
   it('lists and counts only the user’s own notifications', async () => {

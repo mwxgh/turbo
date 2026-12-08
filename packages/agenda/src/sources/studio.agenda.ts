@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common'
 
+import { StudioStatus } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
 import { toDateKey } from '@repo/utils'
 
-import type { AgendaItem } from '../planner/agenda'
-import { published } from './learn.service'
+import type { AgendaItem } from '../agenda.js'
+
+// What learners see (the api's LearnService uses the same filter)
+const published = { status: StudioStatus.PUBLISHED }
 
 /** Days without study after which Studio stops asking for a lesson a day. */
 export const STUDIO_ACTIVE_DAYS = 7

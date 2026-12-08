@@ -2,10 +2,11 @@ import { Test } from '@nestjs/testing'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { NotificationsService } from '../notifications/notifications.service'
-import type { AgendaItem } from './agenda'
-import { AgendaService } from './agenda.service'
-import { RemindersService } from './reminders.service'
+import { type AgendaItem, AgendaService } from '@repo/agenda'
+import { NotificationsService } from '@repo/agenda/notifications'
+
+import { JobRunner } from '../job-runner.service'
+import { PlannerRemindersJob } from './planner-reminders.job'
 
 const item = (patch: Partial<AgendaItem>): AgendaItem => ({
   app: 'lingo',
@@ -17,8 +18,8 @@ const item = (patch: Partial<AgendaItem>): AgendaItem => ({
   ...patch,
 })
 
-describe('RemindersService', () => {
-  let service: RemindersService
+describe('PlannerRemindersJob', () => {
+  let service: PlannerRemindersJob
   const days: Record<string, AgendaItem[]> = {}
   const agenda = {
     users: vi.fn(() => Promise.resolve(Object.keys(days))),
@@ -41,12 +42,13 @@ describe('RemindersService', () => {
     for (const key of Object.keys(days)) delete days[key]
     const moduleRef = await Test.createTestingModule({
       providers: [
-        RemindersService,
+        PlannerRemindersJob,
         { provide: AgendaService, useValue: agenda },
         { provide: NotificationsService, useValue: notifications },
+        { provide: JobRunner, useValue: {} },
       ],
     }).compile()
-    service = moduleRef.get(RemindersService)
+    service = moduleRef.get(PlannerRemindersJob)
   })
 
   it('sends one morning digest of what is open, keyed by the day', async () => {

@@ -6,6 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common'
 
+import { NotificationsService } from '@repo/agenda/notifications'
 import {
   LingoBatchSource,
   LingoBatchStatus,
@@ -16,7 +17,6 @@ import {
 } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
 
-import { NotificationsService } from '../notifications/notifications.service'
 import { AdminService, type ImportResult, type RowError } from './admin.service'
 import { ArkModel, extractJson } from './ark-model'
 import { partTarget, pickItems } from './assemble'

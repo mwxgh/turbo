@@ -5,12 +5,12 @@ import type { INestApplication } from '@nestjs/common'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { NotificationsService } from '@repo/agenda/notifications'
 import type { PrismaService } from '@repo/db/nest'
 import { AccessTokens } from '@repo/nest-common/auth'
 
-import { NotificationsService } from '../src/notifications/notifications.service'
-import { RemindersService } from '../src/planner/reminders.service'
 import { createApp } from './create-app'
+import { drainJobs } from './jobs'
 
 interface Page {
   items: { id: string; title: string; kind: string; readAt: string | null }[]
@@ -92,7 +92,8 @@ describe('Notifications (e2e)', () => {
       title: 'Bảo trì tối nay',
       href: '/lingo',
     }).expect(201)
-    expect((sent.body as { sent: number }).sent).toBeGreaterThanOrEqual(3)
+    expect(sent.body).toEqual({ queued: true })
+    await drainJobs(app)
     const page = (await get(other, '?filter[kind]=ANNOUNCEMENT')).body as Page
     expect(page.items[0]).toMatchObject({
       title: 'Bảo trì tối nay',
@@ -100,7 +101,7 @@ describe('Notifications (e2e)', () => {
     })
   })
 
-  it('puts due cards in today’s agenda and nudges them once a day', async () => {
+  it('puts due cards in today’s agenda', async () => {
     const card = await prisma.lingoCard.findFirst({ select: { id: true } })
     if (!card) return // no vocabulary in this database
     await prisma.lingoCardState.create({
@@ -129,12 +130,5 @@ describe('Notifications (e2e)', () => {
         done: false,
       }),
     )
-    const reminders = app.get(RemindersService)
-    await reminders.send('evening')
-    await reminders.send('evening')
-    const page = (await get(user, '?filter[kind]=PLANNER_REMINDER'))
-      .body as Page
-    expect(page.total).toBe(1)
-    expect(page.items[0]!.title).toBe('Còn dở hôm nay: 1 thẻ')
   })
 })

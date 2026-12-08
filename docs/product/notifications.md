@@ -21,7 +21,7 @@ Chuông ở thanh trên của mọi trang đã đăng nhập: số chưa đọc,
 | `CONTENT_PUBLISHED`       | Chủ đề (track) Studio được xuất bản (trang quản lý hoặc `content:import`)             | Mọi người dùng           | `/studio/tracks/<slug>`                      |
 | `ANNOUNCEMENT`            | Admin gửi ở `/teach/announcements` (tiêu đề, nội dung, trang mở tuỳ chọn)             | Mọi người dùng           | Trang admin chọn                             |
 
-- Việc hôm nay của Lingo, Studio và Planner lấy từ `AgendaSource` của từng app ([planner.md](planner.md) mục 7, ADR 0039). App mới không thêm cron nhắc riêng.
+- Việc hôm nay của Lingo, Studio và Planner lấy từ `AgendaSource` của từng app ([planner.md](planner.md) mục 7, ADR 0039). App mới không thêm cron nhắc riêng. Cron chạy trong app `worker` (ADR 0040).
 - Mỗi nhắc nhở / nội dung chỉ gửi **một lần** cho mỗi người (`dedupeKey`: `reminder:morning:<ngày>`, `reminder:evening:<ngày>`, `published:lingo-test:<id>`…). Gỡ rồi xuất bản lại không gửi lại.
 - `content:import` lưu thông báo vào DB nhưng không đẩy realtime (script không có socket): người dùng thấy khi tải trang.
 - API: `GET /notifications` (danh sách, `ListQueryDto`), `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `POST /notifications/announcements` (chỉ admin).

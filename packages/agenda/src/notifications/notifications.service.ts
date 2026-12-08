@@ -22,9 +22,10 @@ import {
 } from '@repo/socket-events'
 import { type ListQuery, paginated } from '@repo/utils'
 
-import { notificationListSpec } from './notifications.list-spec'
+import { JobsService } from '../jobs/jobs.service.js'
+import { notificationListSpec } from './notifications.list-spec.js'
 
-/** Injection token of the Socket.IO Redis emitter (notifications.module.ts). */
+/** Injection token of the Socket.IO Redis emitter (NotificationsCoreModule). */
 export const SOCKET_EMITTER = Symbol('SOCKET_EMITTER')
 
 export interface NotificationInput {
@@ -58,6 +59,8 @@ export class NotificationsService {
     @Optional()
     @Inject(SOCKET_EMITTER)
     private readonly emitter?: SocketEmitter<ServerToClientEvents>,
+    // Present in the api (JobsModule): broadcasts go to the worker. Absent in the worker and scripts
+    @Optional() private readonly jobs?: JobsService,
   ) {}
 
   /** One notification per user; returns the ones stored (dedupe keys already used are skipped). */
@@ -89,7 +92,7 @@ export class NotificationsService {
     return created
   }
 
-  /** The same notification for every user (announcements, new content). */
+  /** The same notification for every user, now (the worker runs this for `broadcast`). */
   async notifyAll(input: NotificationInput) {
     const users = await this.prisma.user.findMany({ select: { id: true } })
     return this.notify(
@@ -98,9 +101,23 @@ export class NotificationsService {
     )
   }
 
+  /**
+   * The same notification for every user, in the background when the app has a queue (job
+   * `notifications.broadcast`, run by the worker; retried, the dedupe key keeps it once), else now.
+   */
+  async broadcast(
+    input: NotificationInput,
+  ): Promise<{ queued: true } | { queued: false; sent: number }> {
+    if (this.jobs) {
+      await this.jobs.add('notifications.broadcast', input)
+      return { queued: true }
+    }
+    return { queued: false, sent: (await this.notifyAll(input)).length }
+  }
+
   /** New content for learners, sent once per piece of content (`key`, e.g. `lingo-test:<id>`). */
   contentPublished(key: string, input: Omit<NotificationInput, 'kind'>) {
-    return this.notifyAll({
+    return this.broadcast({
       ...input,
       kind: NotificationKind.CONTENT_PUBLISHED,
       dedupeKey: `published:${key}`,
