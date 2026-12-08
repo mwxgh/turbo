@@ -9,7 +9,10 @@ test.describe('Planner', () => {
     page,
   }) => {
     await page.goto('/')
-    await page.getByRole('link', { name: /Planner/ }).click()
+    await page
+      .getByRole('region', { name: 'Apps' })
+      .getByRole('link', { name: /Planner/ })
+      .click()
     await expect(page).toHaveURL(/\/planner$/)
     await expect(
       page.getByRole('heading', { level: 1, name: /^Chào buổi/ }),

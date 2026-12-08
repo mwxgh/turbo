@@ -28,6 +28,7 @@ export const plannerKeys = {
   /** Every page of the task table (`/planner/list`, the palette's search) */
   lists: () => [...plannerKeys.all, 'list'] as const,
   activity: () => [...plannerKeys.all, 'activity'] as const,
+  agenda: () => [...plannerKeys.all, 'agenda'] as const,
   dashboard: () => [...plannerKeys.all, 'dashboard'] as const,
   habits: () => [...plannerKeys.all, 'habits'] as const,
   journal: (query: ListQuery) =>
@@ -43,6 +44,26 @@ export const plannerTasksQueryOptions = (range: { from: string; to: string }) =>
     queryKey: plannerKeys.range(range),
     queryFn: () =>
       get<PlannerTask[]>(`/planner/tasks?${new URLSearchParams(range)}`),
+  })
+
+/** One thing to do today in one app (apps/api/src/planner/agenda.ts, ADR 0039). */
+export interface AgendaItem {
+  app: 'planner' | 'lingo' | 'studio'
+  key: string
+  title: string
+  short: string
+  href: string
+  done: boolean
+  progress?: { done: number; total: number }
+}
+
+/** GET /planner/agenda: today in every app, for the launcher. */
+export const plannerAgendaQueryOptions = () =>
+  queryOptions({
+    queryKey: plannerKeys.agenda(),
+    queryFn: () => get<AgendaItem[]>('/planner/agenda'),
+    // Lingo / Studio writes do not invalidate it: always ask again when shown
+    staleTime: 0,
   })
 
 /** GET /planner/dashboard (apps/api/src/planner/dashboard.service.ts). */
@@ -70,6 +91,7 @@ export interface PlannerDashboard {
   })[]
   checkin: PlannerJournalEntry | null
   pinnedNotes: PlannerNote[]
+  agenda: AgendaItem[]
 }
 
 export const plannerDashboardQueryOptions = () =>

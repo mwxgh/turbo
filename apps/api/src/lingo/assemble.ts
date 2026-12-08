@@ -17,6 +17,31 @@ export function shuffle<T>(items: T[]): T[] {
   return items
 }
 
+/** A 32-bit hash of a string: FNV-1a, then the murmur3 finalizer so close ids spread apart. */
+function hash32(text: string) {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++)
+    h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  return (h ^ (h >>> 16)) >>> 0
+}
+
+/**
+ * `items` in a random order fixed by `seed` (a learner and a day). Each item's place depends only
+ * on the seed and its id, so the order stays put while items join or leave the list (a reload
+ * mid-session shows the same next card), and changes with the next day's seed.
+ */
+export function seededOrder<T extends { id: string }>(
+  items: T[],
+  seed: string,
+): T[] {
+  return items
+    .map((item) => [hash32(`${seed}:${item.id}`), item] as const)
+    .sort((a, b) => a[0] - b[0])
+    .map(([, item]) => item)
+}
+
 /**
  * Items whose questions add up to `target`, or to the largest total below it the pool allows
  * (subset sum: Part 7 items hold 2–5 questions, so greedy picking can miss an exact fill).

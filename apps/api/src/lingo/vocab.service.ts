@@ -11,8 +11,9 @@ import {
 
 import type { LingoCardState, Prisma } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
-import { dayRange } from '@repo/utils'
+import { dayRange, toDateKey } from '@repo/utils'
 
+import { seededOrder } from './assemble'
 import { CardSearchService } from './card-search.service'
 import { cardExtensionSchema } from './specs/schemas'
 
@@ -136,14 +137,24 @@ export class VocabService {
     const { start } = dayRange(new Date())
     const [perDay, introducedToday] = await Promise.all([
       this.newCardsPerDay(userId, exam),
+      // Only this exam's cards: the goal (and its new cards a day) is per exam
       this.prisma.lingoCardState.count({
-        where: { userId, createdAt: { gte: start } },
+        where: {
+          userId,
+          createdAt: { gte: start },
+          card: { deck: visibleDecks(userId, exam) },
+        },
       }),
     ])
     return Math.max(0, perDay - introducedToday)
   }
 
-  /** Due and new cards for today's session (due first). */
+  /**
+   * Today's session: the due cards (the longest overdue first when more than QUEUE_LIMIT), and
+   * new cards picked at random from the unseen ones, all mixed in one order that is random but
+   * fixed for the learner and the day (`seededOrder`). Cards already reviewed today and due again
+   * ("Khó") go last, so a reload does not put one straight back on top.
+   */
   async queue(userId: string, exam?: string, deckId?: string) {
     const deckWhere = {
       ...visibleDecks(userId, exam),
@@ -160,29 +171,59 @@ export class VocabService {
       await this.newAllowance(userId, exam),
       QUEUE_LIMIT - due.length,
     )
+    const seed = `${userId}:${toDateKey(now)}`
+    const { start } = dayRange(now)
+    const reviewedToday = (row: { lastReview: Date | null }) =>
+      row.lastReview !== null && row.lastReview >= start
+    const first = due.filter((row) => !reviewedToday(row))
+    const again = due.filter(reviewedToday)
+    const reviewCard = ({ card, state }: (typeof due)[number]) => ({
+      ...card,
+      isNew: false,
+      state,
+    })
     const fresh =
       allowance > 0
-        ? await this.prisma.lingoCard.findMany({
-            where: { deck: deckWhere, states: { none: { userId } } },
-            orderBy: [{ deckId: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
-            take: allowance,
-          })
+        ? await this.pickNew(userId, deckWhere, allowance, seed)
         : []
     return {
       newPerDay: await this.newCardsPerDay(userId, exam),
       cards: [
-        ...due.map(({ card, ...state }) => ({
-          ...card,
-          isNew: false,
-          state: state.state,
-        })),
-        ...fresh.map((card) => ({
-          ...card,
-          isNew: true,
-          state: State.New,
-        })),
+        ...seededOrder(
+          [
+            ...first.map(reviewCard),
+            ...fresh.map((card) => ({
+              ...card,
+              isNew: true,
+              state: State.New,
+            })),
+          ],
+          seed,
+        ),
+        ...again.map(reviewCard),
       ],
     }
+  }
+
+  /** `count` unseen cards at random (the same ones all day for one seed). */
+  /**
+   * Every unseen id is read and ranked in Node: cheap for a catalog of a few thousand cards per
+   * exam (790 for TOEIC on 2026-12-07). Move the ranking into SQL if it grows far beyond that.
+   */
+  private async pickNew(
+    userId: string,
+    deckWhere: Prisma.LingoDeckWhereInput,
+    count: number,
+    seed: string,
+  ) {
+    const unseen = await this.prisma.lingoCard.findMany({
+      where: { deck: deckWhere, states: { none: { userId } } },
+      select: { id: true },
+    })
+    const ids = seededOrder(unseen, seed)
+      .slice(0, count)
+      .map((card) => card.id)
+    return this.prisma.lingoCard.findMany({ where: { id: { in: ids } } })
   }
 
   /** Counts for the dashboard. */

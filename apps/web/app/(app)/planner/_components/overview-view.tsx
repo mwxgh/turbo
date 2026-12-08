@@ -34,6 +34,7 @@ import {
   useMoveTask,
   usePlannerWrite,
 } from '@/app/(app)/planner/use-planner-mutations'
+import { AgendaList } from '@/components/agenda-list'
 import {
   ActivityChart,
   DashboardGrid,
@@ -70,6 +71,7 @@ export function OverviewView() {
       </p>
     )
   const { stats } = dash
+  const others = dash.agenda.filter((item) => item.app !== 'planner')
   const todayLabel = formatDate(`${dash.today}T12:00:00Z`, "EEEE, d 'tháng' M")
 
   return (
@@ -124,6 +126,16 @@ export function OverviewView() {
         </Panel>
 
         <CheckinPanel entry={dash.checkin} />
+
+        <Panel title="Ở các app khác">
+          {others.length ? (
+            <AgendaList items={others} />
+          ) : (
+            <EmptyState>
+              Hôm nay không có gì cần làm ở Lingo hay Studio.
+            </EmptyState>
+          )}
+        </Panel>
 
         <Panel
           title="Việc hôm nay"

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PrismaService } from '@repo/db/nest'
 
+import { AgendaService } from './agenda.service'
 import { PlannerDashboardService } from './dashboard.service'
 
 const userId = '11111111-1111-4111-8111-111111111111'
@@ -25,12 +26,16 @@ describe('PlannerDashboardService', () => {
     plannerNote: { findMany: vi.fn() },
   }
 
+  const agendaItems = [{ key: 'lingo:review' }]
+  const agenda = { today: vi.fn(() => Promise.resolve(agendaItems)) }
+
   beforeEach(async () => {
     vi.clearAllMocks()
     const moduleRef = await Test.createTestingModule({
       providers: [
         PlannerDashboardService,
         { provide: PrismaService, useValue: prisma },
+        { provide: AgendaService, useValue: agenda },
       ],
     }).compile()
     service = moduleRef.get(PlannerDashboardService)
@@ -113,6 +118,8 @@ describe('PlannerDashboardService', () => {
       { id: 'h2', name: 'Walk', color: 'rose', doneToday: true, streak: 1 },
     ])
     expect(dash.activity.at(-1)).toEqual({ date: '2026-12-05', count: 1 })
+    expect(dash.agenda).toBe(agendaItems)
+    expect(agenda.today).toHaveBeenCalledWith(userId, now)
     expect(dash.checkin).toBe(checkin)
     expect(prisma.plannerTask.count).toHaveBeenCalledWith({
       where: {

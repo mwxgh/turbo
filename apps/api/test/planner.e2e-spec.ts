@@ -467,4 +467,38 @@ describe('Planner (e2e)', () => {
       task.id,
     )
   })
+
+  it('shows today’s tasks in the agenda, done once they all are', async () => {
+    const mine = await userToken()
+    const agenda = async () =>
+      (
+        await http()
+          .get('/api/planner/agenda')
+          .set('authorization', mine)
+          .expect(200)
+      ).body as { key: string; title: string; done: boolean }[]
+    expect(await agenda()).toEqual([])
+
+    const created = await http()
+      .post(tasks)
+      .set('authorization', mine)
+      .send({ title: 'Agenda', date: toDateKey(new Date()) })
+      .expect(201)
+    expect(await agenda()).toContainEqual(
+      expect.objectContaining({
+        key: 'planner:tasks',
+        title: '1 việc hôm nay',
+        done: false,
+      }),
+    )
+    await http()
+      .patch(`${tasks}/${(created.body as Task).id}`)
+      .set('authorization', mine)
+      .send({ status: 'DONE' })
+      .expect(200)
+    expect(await agenda()).toContainEqual(
+      expect.objectContaining({ key: 'planner:tasks', done: true }),
+    )
+    await http().get('/api/planner/agenda').expect(401)
+  })
 })
