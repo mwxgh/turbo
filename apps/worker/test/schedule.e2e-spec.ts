@@ -5,7 +5,9 @@ import type { INestApplication } from '@nestjs/common'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { SCHEDULE_KEYS, type ScheduledJobInfo } from '@repo/agenda/jobs'
 import type { PrismaService } from '@repo/db/nest'
+import { REDIS, type Redis, readHeartbeats } from '@repo/infra/redis'
 import { toDateKey } from '@repo/utils'
 
 import { JobRunner } from '../src/schedule/job-runner.service'
@@ -76,5 +78,25 @@ describe('Worker schedule (e2e)', () => {
     ])
     expect([first, second].sort()).toEqual([false, true])
     expect(runs).toBe(1)
+  })
+
+  it('reports itself alive and publishes its cron jobs for the admin', async () => {
+    const redis = app.get<Redis>(REDIS)
+    expect(await readHeartbeats(redis)).toContainEqual(
+      expect.objectContaining({ service: 'worker' }),
+    )
+    const jobs = JSON.parse(
+      (await redis.get(SCHEDULE_KEYS.jobs)) ?? '[]',
+    ) as ScheduledJobInfo[]
+    expect(jobs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'planner.reminders.evening',
+          cron: '0 19 * * *',
+          timeZone: 'Asia/Ho_Chi_Minh',
+          nextRunAt: expect.any(String),
+        }),
+      ]),
+    )
   })
 })

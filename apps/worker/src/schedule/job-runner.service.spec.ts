@@ -8,12 +8,14 @@ import { JobRunner } from './job-runner.service'
 
 describe('JobRunner', () => {
   const set = vi.fn()
-  const runner = new JobRunner({ set } as unknown as Redis)
+  const hset = vi.fn()
+  const runner = new JobRunner({ set, hset } as unknown as Redis)
   let log: ReturnType<typeof vi.spyOn>
   let error: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
     vi.clearAllMocks()
+    hset.mockResolvedValue(1)
     log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {})
     error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {})
     vi.spyOn(Logger.prototype, 'debug').mockImplementation(() => {})
@@ -27,7 +29,7 @@ describe('JobRunner', () => {
     )
     expect(set).toHaveBeenCalledWith(
       expect.stringMatching(
-        /^schedule:app\.job:\d{4}-\d\d-\d\dT\d\d:\d\d:00\.000Z$/,
+        /^schedule:lock:app\.job:\d{4}-\d\d-\d\dT\d\d:\d\d:00\.000Z$/,
       ),
       '1',
       'EX',
@@ -37,6 +39,11 @@ describe('JobRunner', () => {
     expect(job).toHaveBeenCalledOnce()
     expect(log).toHaveBeenCalledWith(
       expect.stringMatching(/^app\.job done in \d+ ms: 3 sent$/),
+    )
+    expect(hset).toHaveBeenCalledWith(
+      'schedule:last-runs',
+      'app.job',
+      expect.stringContaining('"ok":true'),
     )
   })
 
