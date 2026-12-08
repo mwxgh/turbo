@@ -7,14 +7,12 @@ import type { ServerToClientEvents } from '@repo/socket-events'
 import { env } from '../env'
 import { NotificationsController } from './notifications.controller'
 import { NotificationsService, SOCKET_EMITTER } from './notifications.service'
-import { RemindersService } from './reminders.service'
 
 /** Notifications: stored per user, pushed over the socket app's Redis channel (ADR 0038). */
 @Module({
   controllers: [NotificationsController],
   providers: [
     NotificationsService,
-    RemindersService,
     {
       provide: SOCKET_EMITTER,
       inject: [REDIS],

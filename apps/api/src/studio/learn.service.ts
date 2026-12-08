@@ -20,7 +20,7 @@ import {
 /** Share of quiz answers that must be right to finish a lesson by its quiz. */
 export const PASS_RATIO = 0.7
 
-const published = { status: StudioStatus.PUBLISHED }
+export const published = { status: StudioStatus.PUBLISHED }
 /** Easiest level first (enum order), then the order inside the level. */
 const lessonOrder = [
   { level: 'asc' as const },

@@ -76,6 +76,25 @@ const dashboard: PlannerDashboard = {
       updatedAt: '2026-12-01T00:00:00Z',
     },
   ],
+  agenda: [
+    {
+      app: 'planner',
+      key: 'planner:tasks',
+      title: '1 việc hôm nay',
+      short: '1 việc',
+      href: '/planner/tasks',
+      done: false,
+    },
+    {
+      app: 'lingo',
+      key: 'lingo:review',
+      title: '32 thẻ từ vựng cần ôn',
+      short: '32 thẻ',
+      href: '/lingo/review',
+      done: false,
+      progress: { done: 8, total: 40 },
+    },
+  ],
 }
 
 function renderOverview() {
@@ -105,6 +124,11 @@ describe('OverviewView', () => {
       '/planner/tasks?view=day&date=2026-12-07',
     )
     expect(screen.getByText('Goals 2027')).toBeVisible()
+    // Other apps' day; the planner's own tasks are already above
+    expect(
+      screen.getByRole('link', { name: /32 thẻ từ vựng cần ôn\s*8\/40/ }),
+    ).toHaveAttribute('href', '/lingo/review')
+    expect(screen.queryByText('1 việc hôm nay')).toBeNull()
     expect(screen.getByRole('link', { name: /T7 05\/12/ })).toHaveAttribute(
       'aria-current',
       'date',

@@ -43,5 +43,6 @@ Mỗi file ghi một quyết định: bối cảnh → quyết định → hệ 
 | 0036 | [Menu các khu trong web dùng chung SectionNav (sidebar)](0036-menu-cac-khu-dung-chung-section-nav.md) | accepted | 2026-12-04 |
 | 0037 | [Trang tổng quan của mỗi khu là dashboard dựng từ bộ khối chung](0037-trang-tong-quan-la-dashboard.md) | accepted | 2026-12-04 |
 | 0038 | [Thông báo lưu trong DB, đẩy realtime qua socket bằng Redis emitter; ủng hộ qua trang Ko-fi](0038-thong-bao-luu-db-day-qua-socket.md) | accepted | 2026-12-04 |
+| 0039 | [Planner là trung tâm: mỗi app báo việc trong ngày qua một AgendaSource](0039-planner-la-trung-tam-agenda-source.md) | accepted | 2026-12-07 |
 
 `Ngày` của 0002–0007 = ngày commit đưa quyết định vào code (ADR viết lại sau, ngày 2026-11-11). `UNKNOWN` trong ADR = không có tài liệu về lý do; ai biết thì bổ sung.

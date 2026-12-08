@@ -6,6 +6,9 @@ test('home lists the apps and the support card', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Where to grow today', level: 1 }),
   ).toBeVisible()
+  // Today across the apps, from the planner (ADR 0039)
+  const today = page.getByRole('region', { name: /^Today/ })
+  await expect(today.getByRole('link', { name: 'Open Planner' })).toBeVisible()
   // `first()`: admins also see Lingo Teach
   for (const name of ['Studio', 'Lingo'])
     await expect(
@@ -27,7 +30,10 @@ test('opens an app from its card and comes back from its sidebar', async ({
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: /Studio/ }).click()
+  await page
+    .getByRole('region', { name: 'Apps' })
+    .getByRole('link', { name: /Studio/ })
+    .click()
   await expect(page).toHaveURL(/\/studio$/)
   await expect(
     page.getByRole('heading', { name: 'Studio', level: 1 }),

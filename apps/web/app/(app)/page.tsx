@@ -1,13 +1,25 @@
+import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
+
 import { GrowingTree } from '@/components/growing-tree'
 import { launcherApps } from '@/lib/apps'
 import { currentUser } from '@/lib/current-user'
+import { plannerAgendaQueryOptions } from '@/lib/queries/planner'
+import { getQueryClient } from '@/lib/query-client'
 
 import { AppCard } from './_components/app-card'
 import { SupportCard } from './_components/support-card'
+import { TodayCard } from './_components/today-card'
 
-/** Launcher: one card per app (`lib/apps.ts`) beside the daily-growth tree, then "buy me a coffee". */
+/**
+ * Launcher: today across the apps (ADR 0039), one card per app (`lib/apps.ts`) beside the
+ * daily-growth tree, then "buy me a coffee".
+ */
 export default async function Home() {
-  const user = await currentUser()
+  const queryClient = getQueryClient()
+  const [user] = await Promise.all([
+    currentUser(),
+    queryClient.prefetchQuery(plannerAgendaQueryOptions()),
+  ])
   const apps = launcherApps(user?.role === 'ADMIN')
 
   return (
@@ -24,6 +36,10 @@ export default async function Home() {
           tree grow.
         </p>
       </div>
+
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <TodayCard />
+      </HydrationBoundary>
 
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <section aria-labelledby="apps-heading" className="flex flex-col">
