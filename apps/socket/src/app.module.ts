@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common'
 
-import { REDIS, RedisModule } from '@repo/infra/redis'
+import { HeartbeatModule, REDIS, RedisModule } from '@repo/infra/redis'
 import { AuthModule } from '@repo/nest-common/auth/nest'
 import { createLoggerModule } from '@repo/nest-common/logger'
 
@@ -19,6 +19,8 @@ import { NotificationsModule } from './notifications/notifications.module'
       quietPaths: ['/socket/health'],
     }),
     RedisModule.forRoot({ url: env.REDIS_URL, keyPrefix: env.redisKeyPrefix }),
+    // The admin sees this process alive (ADR 0041)
+    HeartbeatModule.forRoot({ service: 'socket' }),
     // HTTP routes need a token unless @Public(); socket connections: see ChatGateway.afterInit
     AuthModule.forRoot({
       secret: env.JWT_SECRET,
