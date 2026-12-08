@@ -7,7 +7,6 @@ import {
   FileStack,
   LayoutDashboard,
   ListChecks,
-  Megaphone,
   Upload,
 } from 'pulsoicon-react'
 
@@ -25,7 +24,6 @@ const TEACH_GROUPS: SectionGroup[] = [
       { href: '/teach/items', label: 'Ngân hàng câu hỏi', icon: ListChecks },
       { href: '/teach/ai', label: 'Sinh bằng AI', icon: FilePlus2 },
       { href: '/teach/import', label: 'Nhập dữ liệu', icon: Upload },
-      { href: '/teach/announcements', label: 'Thông báo', icon: Megaphone },
     ],
   },
   {
