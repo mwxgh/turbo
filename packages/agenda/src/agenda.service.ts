@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 
-import { AGENDA_SOURCES, type AgendaSource } from './agenda'
+import { AGENDA_SOURCES, type AgendaSource } from './agenda.js'
 
 /** The lists that came back; a failing source is logged and left out. */
 function settled<T>(

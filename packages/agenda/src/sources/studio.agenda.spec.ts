@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PrismaService } from '@repo/db/nest'
 
-import { StudioAgendaSource } from './studio.agenda'
+import { StudioAgendaSource } from './studio.agenda.js'
 
 describe('StudioAgendaSource', () => {
   let source: StudioAgendaSource

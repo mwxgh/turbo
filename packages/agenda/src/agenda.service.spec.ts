@@ -2,8 +2,8 @@ import { Test } from '@nestjs/testing'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { AGENDA_SOURCES } from './agenda'
-import { AgendaService } from './agenda.service'
+import { AGENDA_SOURCES } from './agenda.js'
+import { AgendaService } from './agenda.service.js'
 
 describe('AgendaService', () => {
   it('lists every source’s day in order and every user once', async () => {
