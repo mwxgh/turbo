@@ -2,23 +2,25 @@
 
 Monorepo base (pnpm + Turborepo) để copy làm khung cho các dự án mới.
 
-| Path                                 | Package                   | Mô tả                                                                                                                                                                                                                                                                                     | Port |
-| ------------------------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| `apps/api`                           | `api`                     | NestJS 12 REST API (prefix `/api`)                                                                                                                                                                                                                                                        | 3001 |
-| `apps/socket`                        | `socket`                  | NestJS 12 + Socket.IO gateway (namespace `/events`)                                                                                                                                                                                                                                       | 3002 |
-| `apps/web`                           | `web`                     | Next.js 16 (App Router)                                                                                                                                                                                                                                                                   | 3000 |
-| `apps/mobile`                        | `mobile`                  | Expo SDK 58 (React Native, Expo Router, NativeWind)                                                                                                                                                                                                                                       | 8081 |
-| `packages/db`                        | `@repo/db`                | Prisma 7 + PostgreSQL (schema, migrations, seed, client)                                                                                                                                                                                                                                  | –    |
-| `packages/types`                     | `@repo/types`             | Interface model + enum sinh từ `schema.prisma` (commit sẵn, web dùng không cần Prisma)                                                                                                                                                                                                    | –    |
-| `packages/infra`                     | `@repo/infra`             | Client tới dịch vụ hạ tầng cho app Nest, mỗi dịch vụ một subpath: `/redis` (`RedisModule`, `@InjectRedis()`, `RedisCache`, `pingRedis`; `/redis/socket-io` cho app socket, `/redis/socket-emitter` cho api), `/elasticsearch` (`ElasticsearchModule`, `SearchIndex`, `pingElasticsearch`) | –    |
-| `packages/utils`                     | `@repo/utils`             | Hàm bổ trợ dùng chung server + browser: datetime (múi giờ VN), chuỗi, số                                                                                                                                                                                                                  | –    |
-| `packages/socket-events`             | `@repo/socket-events`     | Contract Socket.IO dùng chung gateway + web (type event, namespace)                                                                                                                                                                                                                       | –    |
-| `packages/nest-common`               | `@repo/nest-common`       | Dùng chung cho app Nest: field decorators (class-validator + Swagger), `validateDto`/`validateEnv`, `BaseEnv`, DTO danh sách/phân trang; `/auth` (JWT, argon2id, cookie), `/auth/nest` (guard, `@Public`/`@Roles`/`@CurrentUser`), `/logger`                                              | –    |
-| `packages/ui`                        | `@repo/ui`                | Component shadcn/ui (base-nova, Base UI) + `DataTable` (TanStack Table v9)                                                                                                                                                                                                                | –    |
-| `packages/tooling/tailwind-config`   | `@repo/tailwind-config`   | Tailwind CSS v4 + theme shadcn (token sáng/tối) + PostCSS dùng chung                                                                                                                                                                                                                      | –    |
-| `packages/tooling/eslint-config`     | `@repo/eslint-config`     | ESLint flat config (mỗi file export `config`): `base`, `nest`, `next`, `react`                                                                                                                                                                                                            | –    |
-| `packages/tooling/typescript-config` | `@repo/typescript-config` | tsconfig: `base`, `nestjs`, `nextjs`, `node-library`, `react-library`                                                                                                                                                                                                                     | –    |
-| `packages/tooling/vitest-config`     | `@repo/vitest-config`     | Preset Vitest dùng chung: `base`, `nest` (SWC, giữ decorator metadata), `react` (jsdom)                                                                                                                                                                                                   | –    |
+| Path                                 | Package                   | Mô tả                                                                                                                                                                                                                                                                                                                                                                                           | Port |
+| ------------------------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| `apps/api`                           | `api`                     | NestJS 12 REST API (prefix `/api`)                                                                                                                                                                                                                                                                                                                                                              | 3001 |
+| `apps/socket`                        | `socket`                  | NestJS 12 + Socket.IO gateway (namespace `/events`)                                                                                                                                                                                                                                                                                                                                             | 3002 |
+| `apps/worker`                        | `worker`                  | NestJS 12, việc nền: cron của mọi app trong `src/schedule/` (`JobRunner`: chạy một lần mỗi lần cron dù nhiều instance, log, bắt lỗi; hiện có nhắc việc Planner 07:30 / 19:00), consumer BullMQ trong `src/queue/` (`JobProcessor`; hiện có `notifications.broadcast`); HTTP chỉ có `/worker/health` (ADR 0040)                                                                                  | 3003 |
+| `apps/web`                           | `web`                     | Next.js 16 (App Router)                                                                                                                                                                                                                                                                                                                                                                         | 3000 |
+| `apps/mobile`                        | `mobile`                  | Expo SDK 58 (React Native, Expo Router, NativeWind)                                                                                                                                                                                                                                                                                                                                             | 8081 |
+| `packages/db`                        | `@repo/db`                | Prisma 7 + PostgreSQL (schema, migrations, seed, client)                                                                                                                                                                                                                                                                                                                                        | –    |
+| `packages/types`                     | `@repo/types`             | Interface model + enum sinh từ `schema.prisma` (commit sẵn, web dùng không cần Prisma)                                                                                                                                                                                                                                                                                                          | –    |
+| `packages/infra`                     | `@repo/infra`             | Client tới dịch vụ hạ tầng cho app Nest, mỗi dịch vụ một subpath: `/redis` (`RedisModule`, `@InjectRedis()`, `RedisCache`, `pingRedis`; `/redis/socket-io` cho app socket, `/redis/socket-emitter` cho api), `/elasticsearch` (`ElasticsearchModule`, `SearchIndex`, `pingElasticsearch`), `/queue` (BullMQ: `QueueModule.forRoot({ prefix })` / `.register(name)`, `@Processor`, `WorkerHost`) | –    |
+| `packages/agenda`                    | `@repo/agenda`            | Nghiệp vụ dùng chung của api và worker: ngày của mọi app (`AgendaModule`, `AgendaService`, AgendaSource của Planner / Lingo / Studio), `/notifications` (`NotificationsCoreModule`, `NotificationsService`, `broadcast` qua queue), `/jobs` (contract job BullMQ: `QUEUES`, `JobPayloads`; `JobsModule`, `JobsService.add`) (ADR 0040)                                                          | –    |
+| `packages/utils`                     | `@repo/utils`             | Hàm bổ trợ dùng chung server + browser: datetime (múi giờ VN), chuỗi, số                                                                                                                                                                                                                                                                                                                        | –    |
+| `packages/socket-events`             | `@repo/socket-events`     | Contract Socket.IO dùng chung gateway + web (type event, namespace)                                                                                                                                                                                                                                                                                                                             | –    |
+| `packages/nest-common`               | `@repo/nest-common`       | Dùng chung cho app Nest: field decorators (class-validator + Swagger), `validateDto`/`validateEnv`, `BaseEnv`, DTO danh sách/phân trang; `/auth` (JWT, argon2id, cookie), `/auth/nest` (guard, `@Public`/`@Roles`/`@CurrentUser`), `/logger`                                                                                                                                                    | –    |
+| `packages/ui`                        | `@repo/ui`                | Component shadcn/ui (base-nova, Base UI) + `DataTable` (TanStack Table v9)                                                                                                                                                                                                                                                                                                                      | –    |
+| `packages/tooling/tailwind-config`   | `@repo/tailwind-config`   | Tailwind CSS v4 + theme shadcn (token sáng/tối) + PostCSS dùng chung                                                                                                                                                                                                                                                                                                                            | –    |
+| `packages/tooling/eslint-config`     | `@repo/eslint-config`     | ESLint flat config (mỗi file export `config`): `base`, `nest`, `next`, `react`                                                                                                                                                                                                                                                                                                                  | –    |
+| `packages/tooling/typescript-config` | `@repo/typescript-config` | tsconfig: `base`, `nestjs`, `nextjs`, `node-library`, `react-library`                                                                                                                                                                                                                                                                                                                           | –    |
+| `packages/tooling/vitest-config`     | `@repo/vitest-config`     | Preset Vitest dùng chung: `base`, `nest` (SWC, giữ decorator metadata), `react` (jsdom)                                                                                                                                                                                                                                                                                                         | –    |
 
 ## Yêu cầu
 
@@ -34,6 +36,7 @@ cp deploy/.env.example deploy/.env
 cp packages/db/.env.example packages/db/.env
 cp apps/api/.env.example apps/api/.env
 cp apps/socket/.env.example apps/socket/.env
+cp apps/worker/.env.example apps/worker/.env
 cp apps/web/.env.example apps/web/.env.local
 cp apps/mobile/.env.example apps/mobile/.env
 
@@ -44,25 +47,26 @@ pnpm db:seed        # admin đầu tiên (nội dung học: pnpm --filter api co
 pnpm dev            # chạy tất cả (build các package trước)
 pnpm dev:api        # chỉ api
 pnpm dev:socket
+pnpm dev:worker     # cron / việc nền (ADR 0040)
 pnpm dev:web
 pnpm dev:mobile     # Expo dev server (quét QR bằng Expo Go, hoặc a / i cho emulator)
 ```
 
 Môi trường `dev` trên máy chỉ dùng service của `pnpm infra:up` (Postgres `127.0.0.1:5432`, Redis `:6379`, Elasticsearch `:9200`, S3 `:9000`): `.env` local **không** trỏ lên server stg / prod.
 
-Scripts khác: `pnpm build`, `pnpm lint`, `pnpm check-types`, `pnpm test`, `pnpm format` / `format:check`, `pnpm start:api|start:socket|start:web`.
+Scripts khác: `pnpm build`, `pnpm lint`, `pnpm check-types`, `pnpm test`, `pnpm format` / `format:check`, `pnpm start:api|start:socket|start:worker|start:web`.
 
-| Script                                                     | Mô tả                                                                 |
-| ---------------------------------------------------------- | --------------------------------------------------------------------- |
-| `pnpm infra:up` / `infra:down` / `infra:ps` / `infra:logs` | Quản lý container (project `turbo-base`)                              |
-| `pnpm stack:up` / `stack:down`                             | Chạy / gỡ migrate + api + socket + web bằng Docker (giữ Postgres)     |
-| `pnpm db:migrate`                                          | Tạo + apply migration mới khi đổi `schema.prisma`                     |
-| `pnpm db:deploy`                                           | Apply migrations có sẵn (CI/prod)                                     |
-| `pnpm db:check`                                            | Lỗi nếu DB (đã migrate) lệch với `schema.prisma` – quên tạo migration |
-| `pnpm db:push`                                             | Đồng bộ schema không tạo migration (prototype)                        |
-| `pnpm db:generate`                                         | Generate Prisma client (backend)                                      |
-| `pnpm db:types`                                            | Chỉ sinh lại `packages/types/src/generated` (local, rồi commit)       |
-| `pnpm db:seed` / `db:studio`                               | Seed dữ liệu / mở Prisma Studio                                       |
+| Script                                                     | Mô tả                                                                      |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `pnpm infra:up` / `infra:down` / `infra:ps` / `infra:logs` | Quản lý container (project `turbo-base`)                                   |
+| `pnpm stack:up` / `stack:down`                             | Chạy / gỡ migrate + api + socket + worker + web bằng Docker (giữ Postgres) |
+| `pnpm db:migrate`                                          | Tạo + apply migration mới khi đổi `schema.prisma`                          |
+| `pnpm db:deploy`                                           | Apply migrations có sẵn (CI/prod)                                          |
+| `pnpm db:check`                                            | Lỗi nếu DB (đã migrate) lệch với `schema.prisma` – quên tạo migration      |
+| `pnpm db:push`                                             | Đồng bộ schema không tạo migration (prototype)                             |
+| `pnpm db:generate`                                         | Generate Prisma client (backend)                                           |
+| `pnpm db:types`                                            | Chỉ sinh lại `packages/types/src/generated` (local, rồi commit)            |
+| `pnpm db:seed` / `db:studio`                               | Seed dữ liệu / mở Prisma Studio                                            |
 
 ## Tài liệu
 
@@ -70,7 +74,7 @@ Tài liệu dự án (quy trình, yêu cầu, kiến trúc, ADR) ở [`docs/`](d
 
 ## Kiến trúc & quy ước
 
-### NestJS apps (`api`, `socket`)
+### NestJS apps (`api`, `socket`, `worker`)
 
 - **Cấu trúc `src/`** (mặc định của Nest): `main.ts`, `app.module.ts`, `app.setup.ts`, `env.ts` ở gốc `src/`; mỗi thư mục là **một module có controller/service** (`files/`, `health/`, `hellos/`, `chat/`). Hạ tầng dùng chung nằm ở package: `PrismaModule`/`PrismaService`/`PrismaExceptionFilter` → `@repo/db/nest`, `jsonReplacer` → `@repo/nest-common`, `RedisIoAdapter` → `@repo/infra/redis/socket-io`.
 - **ESM** (`"type": "module"`), import tương đối **không cần đuôi** (`./app.module`): type-check bằng `moduleResolution: Bundler`, khi build SWC tự thêm `.js`. Cấu hình dùng chung trong `@repo/typescript-config`: `nestjs.json` (tsconfig) + `nest.swcrc` (Nest CLI trỏ tới qua `builder.options.swcrcPath`) – app Nest mới chỉ cần `extends` và chép `nest-cli.json`. Package `@repo/*` (build bằng `tsc`) vẫn giữ đuôi `.js`.
@@ -90,8 +94,8 @@ Tài liệu dự án (quy trình, yêu cầu, kiến trúc, ADR) ở [`docs/`](d
   - Body limit: `BODY_LIMIT=100kb` cho JSON và form, áp cho cả app (middleware Express, không theo module). File upload đi thẳng lên S3 nên không cần limit lớn.
   - Sau load balancer / ingress: đặt `TRUST_PROXY=<số proxy>` để rate limit theo IP thật (`X-Forwarded-For`), nếu không mọi client chung một bộ đếm.
   - Lưu ý: Server Component / Server Action của web gọi api từ IP của server Next → chung một bộ đếm; tăng `RATE_LIMIT`, hoặc không gắn / `@SkipThrottle()` cho route đó nếu trang SSR nhiều.
-- **Logging** (api, socket): pino JSON qua `createLoggerModule` (`@repo/nest-common/logger`), mỗi dòng có `service`, `env`, `reqId`; header `x-request-id` nhận từ client hoặc tự sinh, luôn trả lại trong response. `LOG_LEVEL`, `LOG_FORMAT=json|pretty`. Chi tiết: [docs/architecture/logging.md](docs/architecture/logging.md).
-- Health check (api dưới `/api`, socket dưới `/socket`):
+- **Logging** (api, socket, worker): pino JSON qua `createLoggerModule` (`@repo/nest-common/logger`), mỗi dòng có `service`, `env`, `reqId`; header `x-request-id` nhận từ client hoặc tự sinh, luôn trả lại trong response. `LOG_LEVEL`, `LOG_FORMAT=json|pretty`. Chi tiết: [docs/architecture/logging.md](docs/architecture/logging.md).
+- Health check (api dưới `/api`, socket dưới `/socket`, worker dưới `/worker`):
   - `GET …/health/live` – **liveness**: chỉ báo process còn phục vụ HTTP, không gọi DB/Redis. Dùng cho probe có quyền restart (Kubernetes `livenessProbe`): DB/Redis sự cố không làm restart hàng loạt instance.
   - `GET …/health/ready` (alias `GET …/health`) – **readiness**: ping DB (api) + Redis với timeout 2s → `503` khi một dependency lỗi. Dùng cho load balancer, `readinessProbe`, Docker Compose `healthcheck` / `service_healthy`.
 
@@ -493,15 +497,15 @@ TypeScript ghim **6.0.3** (bản 6.x mới nhất): TS 7.0 chỉ có binary `tsc
 
 ## Test
 
-| Lớp              | Lệnh                                   | Ở đâu                                                         | Cần gì                                             |
-| ---------------- | -------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------- |
-| Unit / component | `pnpm test` (`test:watch`, `test:cov`) | `*.spec.ts(x)` / `*.test.ts` cạnh code                        | –                                                  |
-| Backend e2e      | `pnpm test:e2e`                        | `apps/{api,socket}/test/*.e2e-spec.ts`, `packages/infra/test` | Postgres + Redis + Elasticsearch (`pnpm infra:up`) |
-| Browser e2e      | `pnpm test:e2e:browser`                | `apps/e2e/tests/*.spec.ts` (Playwright)                       | Postgres + browser                                 |
+| Lớp              | Lệnh                                   | Ở đâu                                                                | Cần gì                                             |
+| ---------------- | -------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------- |
+| Unit / component | `pnpm test` (`test:watch`, `test:cov`) | `*.spec.ts(x)` / `*.test.ts` cạnh code                               | –                                                  |
+| Backend e2e      | `pnpm test:e2e`                        | `apps/{api,socket,worker}/test/*.e2e-spec.ts`, `packages/infra/test` | Postgres + Redis + Elasticsearch (`pnpm infra:up`) |
+| Browser e2e      | `pnpm test:e2e:browser`                | `apps/e2e/tests/*.spec.ts` (Playwright)                              | Postgres + browser                                 |
 
 - Runner: **Vitest** cho mọi package, preset dùng chung trong `@repo/vitest-config` (`base`, `nest` – SWC để giữ decorator metadata cho DI, `react` – jsdom). Playwright cho trình duyệt.
 - Nest unit test dùng `Test.createTestingModule` + mock provider; e2e khởi động app thật bằng `configureApp()` (`src/app.setup.ts`) – cùng cấu hình với `main.ts`.
-- e2e **không đọc `.env`** (có thể trỏ server dùng chung) mà đọc `apps/{api,socket}/.env.test` (commit, chỉ giá trị local, không bí mật), ghi đè bằng `.env.test.local` (không commit) nếu máy bạn khác (vd. mật khẩu Postgres).
+- e2e **không đọc `.env`** (có thể trỏ server dùng chung) mà đọc `apps/{api,socket,worker}/.env.test` (commit, chỉ giá trị local, không bí mật), ghi đè bằng `.env.test.local` (không commit) nếu máy bạn khác (vd. mật khẩu Postgres).
 - API e2e (Vitest) chạy trên **database riêng**: `TEST_DATABASE_URL`, hoặc `DATABASE_URL` của môi trường (CI) / của `.env.test` + `_test` (`app_e2e_test`), tự tạo + migrate trước khi chạy.
 - e2e **chỉ chạy với service local** (localhost / tên service Docker như `postgres`, `redis`): nếu `.env` trỏ `DATABASE_URL` lên server dùng chung thì e2e báo lỗi, trừ khi đặt `TEST_DATABASE_URL` rõ ràng (vd. Postgres của `pnpm infra:up`). Redis của e2e: `TEST_REDIS_URL`, mặc định Redis local, **logical DB 15** (không đụng key dev). Helper: `@repo/vitest-config/test-env`.
 - Playwright tự start `api`, `socket` (`start:e2e`: chỉ `.env.test` + `.env.test.local`) và `web` (bản build) trên cổng 3000 / 3001 / 3002, sau khi tạo + migrate DB `app_e2e` (`apps/e2e/prepare-db.ts`, từ chối DB không phải local). **Không dùng lại** server đang chạy (có thể là `pnpm dev` trên `.env` server): tắt `pnpm dev` trước khi chạy. Browser: `pnpm --filter e2e install-browsers`, hoặc dùng Chrome có sẵn: `PLAYWRIGHT_CHANNEL=chrome pnpm turbo run test:e2e --filter=e2e`. Môi trường đã deploy: `E2E_WEB_URL=https://…`.
@@ -510,7 +514,7 @@ TypeScript ghim **6.0.3** (bản 6.x mới nhất): TS 7.0 chỉ có binary `tsc
 
 ## Git & quy ước commit
 
-- Commit theo [Conventional Commits](https://www.conventionalcommits.org): `feat(api): add hellos pagination`. Scope gợi ý: tên workspace (`api`, `socket`, `web`, `db`, `nest-common`, `utils`, …), `tooling` cho `packages/tooling/*`, hoặc `deploy`, `deps`, `ci`.
+- Commit theo [Conventional Commits](https://www.conventionalcommits.org): `feat(api): add hellos pagination`. Scope gợi ý: tên workspace (`api`, `socket`, `worker`, `web`, `db`, `agenda`, `nest-common`, `utils`, …), `tooling` cho `packages/tooling/*`, hoặc `deploy`, `deps`, `ci`.
 - Husky hooks:
   - `pre-commit`: `lint-staged` → Prettier cho file được commit.
   - `commit-msg`: `commitlint`.
@@ -552,7 +556,7 @@ GitHub Actions (`.github/workflows/ci.yml`) và GitLab CI (`.gitlab-ci.yml`) là
 | tag `vX.Y.Z` (phải nằm trên `main`)   | `check` → images (**duyệt tay**) | `:prod`, `:X.Y.Z`, `:latest`, `:prod-sha-<sha>` | `prod`     |
 
 - `check`: `format:check` → `check-types:scripts` + `lint:workspace` → `turbo run build lint check-types test` → `db:deploy` + `db:check` trên Postgres.
-- Images: `api`, `migrate`, `socket`, `web` (đều chạy bằng user `node`; `migrate` chỉ chứa `@repo/db` + Prisma CLI, ~750 MB).
+- Images: `api`, `migrate`, `socket`, `worker`, `web` (đều chạy bằng user `node`; `migrate` chỉ chứa `@repo/db` + Prisma CLI, ~750 MB).
 - Cache: GitHub Actions cache `.turbo/cache` (cache trên server GitHub). GitLab hiện **không** cache: runner chạy trên nhiều máy mà cache mặc định nằm trên từng máy; cần cache thì cấu hình distributed cache (S3/MinIO) cho runner hoặc turbo remote cache.
 - Registry: GitHub → `ghcr.io/<owner>/<repo>-<app>`; GitLab → `$CI_REGISTRY_IMAGE/<app>` (đổi registry, vd. OpenShift như btp: `REGISTRY_IMAGE`, `REGISTRY_HOST`, `REGISTRY_USER`, `REGISTRY_PASSWORD`).
 - 3 môi trường `dev` / `stg` / `prod` – chi tiết (nguồn code, tag image, biến, Swagger, nhãn UI): **[docs/process/environments.md](docs/process/environments.md)**. Variables theo environment: `PUBLIC_API_URL`, `PUBLIC_SOCKET_URL` (bake vào web image), `NEXT_PUBLIC_APP_ENV` do CI tự đặt.
@@ -574,11 +578,11 @@ GitHub Actions (`.github/workflows/ci.yml`) và GitLab CI (`.gitlab-ci.yml`) là
 
 ## Docker (`deploy/`)
 
-| File                                              | Image                                                                         |
-| ------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `nest.Dockerfile` (`--build-arg APP=api\|socket`) | Nest app: `turbo prune` → build → `pnpm deploy --prod`, chạy bằng user `node` |
-| `nest.Dockerfile` `--target migrate` (`APP=api`)  | Job one-shot `prisma migrate deploy` (cần `DATABASE_URL`)                     |
-| `web.Dockerfile`                                  | Next.js `output: "standalone"`; `NEXT_PUBLIC_*` truyền bằng build arg         |
+| File                                                      | Image                                                                         |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `nest.Dockerfile` (`--build-arg APP=api\|socket\|worker`) | Nest app: `turbo prune` → build → `pnpm deploy --prod`, chạy bằng user `node` |
+| `nest.Dockerfile` `--target migrate` (`APP=api`)          | Job one-shot `prisma migrate deploy` (cần `DATABASE_URL`)                     |
+| `web.Dockerfile`                                          | Next.js `output: "standalone"`; `NEXT_PUBLIC_*` truyền bằng build arg         |
 
 `pnpm stack:up` chạy cả stack từ `deploy/docker-compose.yml` (profile `app`): `migrate` chạy xong → `api` healthy → `web`. Cấu hình port/URL trong `deploy/.env`. Môi trường của stack: `APP_ENV` trong `deploy/.env` (mặc định `dev`).
 

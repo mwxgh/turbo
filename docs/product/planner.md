@@ -87,7 +87,7 @@ Planner là trung tâm của ngày (ADR 0039): mỗi app tự báo việc hôm n
 - **07:30** giờ Việt Nam: một thông báo tổng hợp những dòng chưa xong, ví dụ "Hôm nay: 3 việc · 32 thẻ · 1 bài học".
 - **19:00**: một thông báo cho những dòng còn dở, ví dụ "Còn dở hôm nay: 32 thẻ". Chỉ một dòng thì bấm mở thẳng trang đó, nhiều dòng thì mở `/planner`.
 - Cả hai là `PLANNER_REMINDER`, mỗi người tối đa một lần mỗi buổi mỗi ngày. Không có gì còn dở thì không gửi. Xem [notifications.md](notifications.md).
-- Thêm một app (ví dụ Train) vào ngày: viết một `AgendaSource` trong thư mục của app và thêm nó vào `AGENDA_SOURCES` ở `planner.module.ts`.
+- Thêm một app (ví dụ Train) vào ngày: viết một `AgendaSource` trong `packages/agenda/src/sources/` và thêm nó vào `AGENDA_SOURCES` ở `agenda.module.ts` (ADR 0040). Nhắc nhở do app `worker` gửi.
 
 ## 8. API
 
