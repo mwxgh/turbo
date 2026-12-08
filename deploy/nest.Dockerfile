@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# NestJS apps (api, socket). Build from the repo root:
+# NestJS apps (api, socket, worker). Build from the repo root:
 #   docker build -f deploy/nest.Dockerfile --build-arg APP=api -t turbo-base-api .
 #   docker build -f deploy/nest.Dockerfile --build-arg APP=api --target migrate -t turbo-base-migrate .
 

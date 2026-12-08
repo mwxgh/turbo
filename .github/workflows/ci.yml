@@ -8,7 +8,7 @@
 #   Run workflow (manual) on develop → dev, on release/X.Y.Z or hotfix/X.Y.Z → stg
 #   Pushes to branches run nothing: the PR already ran check, dev is local (ADR 0024).
 #
-# Images: ghcr.io/<owner>/<repo>-<app> for api, migrate, socket, web.
+# Images: ghcr.io/<owner>/<repo>-<app> for api, migrate, socket, worker, web.
 # Repository settings:
 #   Environments dev / stg / prod (docs/process/environments.md) – variables PUBLIC_API_URL, PUBLIC_SOCKET_URL
 #   (browser URLs baked into the web image). Add "Required reviewers" on prod to
@@ -126,8 +126,8 @@ jobs:
           pnpm db:deploy
           pnpm db:check
 
-      - name: Backend e2e (api on <db>_test, socket)
-        run: pnpm turbo run test:e2e --filter=api --filter=socket --filter=@repo/infra
+      - name: Backend e2e (api and worker on <db>_test, socket)
+        run: pnpm turbo run test:e2e --filter=api --filter=socket --filter=worker --filter=@repo/infra
 
   # Which environment (if any) this tag / manual run publishes images for
   stage:
@@ -176,6 +176,7 @@ jobs:
           - { app: api, file: deploy/nest.Dockerfile, target: runner }
           - { app: migrate, file: deploy/nest.Dockerfile, target: migrate }
           - { app: socket, file: deploy/nest.Dockerfile, target: runner }
+          - { app: worker, file: deploy/nest.Dockerfile, target: runner }
           - { app: web, file: deploy/web.Dockerfile, target: runner }
     env:
       STAGE: ${{ needs.stage.outputs.name }}
