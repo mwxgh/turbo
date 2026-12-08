@@ -126,7 +126,7 @@ jobs:
           pnpm db:deploy
           pnpm db:check
 
-      - name: Backend e2e (api and worker on <db>_test, socket)
+      - name: Backend e2e (api on <db>_test, worker on <db>_worker_test, socket)
         run: pnpm turbo run test:e2e --filter=api --filter=socket --filter=worker --filter=@repo/infra
 
   # Which environment (if any) this tag / manual run publishes images for

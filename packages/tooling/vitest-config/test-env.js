@@ -68,8 +68,12 @@ function testEnvDatabaseUrl() {
  * never loaded), else the one of .env.test(.local) – with "_test" appended to the database name
  * (`app_e2e_test` locally: apart from Playwright's `app_e2e`). Never a remote server unless
  * TEST_DATABASE_URL says so.
+ *
+ * `app` gives an app its own database (`app_e2e_<app>_test`) when its e2e run at the same time as
+ * another app's (turbo runs them in parallel): two `migrate deploy` racing to create one database
+ * fail (P2002 on `datname`), and one suite's cleanup would delete the other's rows.
  */
-export function testDatabaseUrl() {
+export function testDatabaseUrl(app) {
   if (process.env.TEST_DATABASE_URL) return process.env.TEST_DATABASE_URL
   const base = process.env.DATABASE_URL ?? testEnvDatabaseUrl()
   if (!base)
@@ -77,19 +81,20 @@ export function testDatabaseUrl() {
 
   const url = new URL(base)
   const name = url.pathname.slice(1)
-  if (!name.endsWith('_test')) url.pathname = `/${name}_test`
+  const dbName = name.replace(/_test$/, '')
+  url.pathname = `/${dbName}${app ? `_${app}` : ''}_test`
   return assertLocalUrl(url.toString(), 'DATABASE_URL', 'TEST_DATABASE_URL')
 }
 
 /** Vitest globalSetup: create the test database if needed and apply all migrations (once per run). */
-export function migrateTestDatabase() {
+export function migrateTestDatabase(app) {
   const dbDir = fileURLToPath(new URL('../../db', import.meta.url))
   execFileSync('node_modules/.bin/prisma', ['migrate', 'deploy'], {
     cwd: dbDir,
     stdio: 'pipe',
     env: {
       ...process.env,
-      DATABASE_URL: testDatabaseUrl(),
+      DATABASE_URL: testDatabaseUrl(app),
       PRISMA_HIDE_UPDATE_MESSAGE: '1',
     },
   })

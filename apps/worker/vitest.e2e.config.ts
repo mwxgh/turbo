@@ -13,8 +13,8 @@ export default mergeConfig(
   defineConfig({
     test: {
       env: {
-        // Same database as the api e2e tests (app_e2e_test locally)
-        DATABASE_URL: testDatabaseUrl(),
+        // Own database (app_e2e_worker_test locally): the api e2e runs at the same time
+        DATABASE_URL: testDatabaseUrl('worker'),
         REDIS_URL: redisUrl.toString(),
         NODE_ENV: 'test',
         LOG_LEVEL: 'silent',
