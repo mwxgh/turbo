@@ -18,4 +18,5 @@ export {
   LayoutTemplate,
   ListTodo,
   MessagesSquare,
+  ShieldCheck,
 } from 'pulsoicon-react'

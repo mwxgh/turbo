@@ -2,7 +2,6 @@
 
 import { useForm } from '@tanstack/react-form'
 import { useQueryClient } from '@tanstack/react-query'
-import { Megaphone } from 'pulsoicon-react'
 
 import { Button } from '@repo/ui/components/button'
 import {
@@ -14,7 +13,6 @@ import {
 import { Input } from '@repo/ui/components/input'
 import { Textarea } from '@repo/ui/components/textarea'
 
-import { Panel } from '@/app/(app)/teach/_components/panel'
 import { useConfirm } from '@/components/confirm-dialog'
 import { withToast } from '@/lib/action-toast'
 import { sendAnnouncement } from '@/lib/notification-actions'
@@ -59,11 +57,7 @@ export function AnnouncementForm() {
   })
 
   return (
-    <Panel
-      icon={Megaphone}
-      title="Gửi thông báo"
-      description="Tới chuông thông báo của mọi người dùng; ai đang mở app thấy ngay."
-    >
+    <>
       {confirmDialog}
       <form
         className="flex flex-col gap-4"
@@ -138,6 +132,6 @@ export function AnnouncementForm() {
           )}
         </form.Subscribe>
       </form>
-    </Panel>
+    </>
   )
 }
