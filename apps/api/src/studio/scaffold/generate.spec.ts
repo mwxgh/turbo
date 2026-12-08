@@ -358,5 +358,6 @@ describe('generate', () => {
         if (path.endsWith('.json'))
           expect(() => JSON.parse(content) as unknown, path).not.toThrow()
     }
-  })
+    // Every combination: slow on a busy CI runner, past the 5 s default
+  }, 30_000)
 })
