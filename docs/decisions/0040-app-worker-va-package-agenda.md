@@ -24,7 +24,7 @@ date: 2026-12-08
   - `@repo/agenda/notifications`: `NotificationsCoreModule.forRoot({ socketChannel })` (global) với `NotificationsService` (ADR 0038).
 - Sửa một phần ADR 0039: AgendaSource của một app **PHẢI** đặt ở `packages/agenda/src/sources/` và đăng ký trong `AgendaModule`, không còn đặt trong thư mục app của api. Nhắc nhở hằng ngày nằm ở `apps/worker/src/schedule/jobs/planner-reminders.job.ts`. Các quy tắc khác của ADR 0039 giữ nguyên.
 - Mọi cron của mọi app (Planner, Lingo, Studio, app sau này) nằm chung module `apps/worker/src/schedule/`:
-  - Mỗi job **PHẢI** là một class `jobs/<app>-<việc>.job.ts`, có `@Cron(biểu thức, VIETNAM_TIME)`, và chạy qua `JobRunner.run('<app>.<việc>', …)`, khai trong `providers` của `schedule.module.ts`.
+  - Mỗi job **PHẢI** là một class `jobs/<app>-<việc>.job.ts`, chạy qua `JobRunner.run('<app>.<việc>', …)` (cách khai cụ thể: `@ScheduledJob`, ADR 0041), khai trong `providers` của `schedule.module.ts`.
   - `JobRunner` lo phần chung: khoá Redis `schedule:<tên>:<phút chạy>` (`SET NX EX`) để mỗi lần cron chỉ chạy một lần dù có nhiều instance worker; log thời gian chạy và kết quả; bắt lỗi, không làm sập worker. Không lấy được khoá (Redis lỗi) thì bỏ qua lần đó.
   - Job chỉ quyết định **khi nào** chạy; logic đặt trong package (`@repo/agenda`, hoặc package nghiệp vụ khác khi đủ lớn).
 - Hàng đợi dùng **BullMQ** trên Redis có sẵn (`bullmq`, `@nestjs/bullmq`), client ở `@repo/infra/queue` (ADR 0028):

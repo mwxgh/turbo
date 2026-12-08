@@ -44,6 +44,7 @@ Mỗi file ghi một quyết định: bối cảnh → quyết định → hệ 
 | 0037 | [Trang tổng quan của mỗi khu là dashboard dựng từ bộ khối chung](0037-trang-tong-quan-la-dashboard.md) | accepted | 2026-12-04 |
 | 0038 | [Thông báo lưu trong DB, đẩy realtime qua socket bằng Redis emitter; ủng hộ qua trang Ko-fi](0038-thong-bao-luu-db-day-qua-socket.md) | accepted | 2026-12-04 |
 | 0039 | [Planner là trung tâm: mỗi app báo việc trong ngày qua một AgendaSource](0039-planner-la-trung-tam-agenda-source.md) | accepted (vị trí code: 0040) | 2026-12-07 |
-| 0040 | [Việc nền chạy trong app worker riêng; nghiệp vụ dùng chung ở @repo/agenda](0040-app-worker-va-package-agenda.md) | accepted | 2026-12-08 |
+| 0040 | [Việc nền chạy trong app worker riêng; nghiệp vụ dùng chung ở @repo/agenda](0040-app-worker-va-package-agenda.md) | accepted (khai cron: 0041) | 2026-12-08 |
+| 0041 | [Khu /admin trong web; dịch vụ báo heartbeat, worker công bố lịch chạy qua Redis](0041-khu-admin-heartbeat-lich-chay.md) | accepted | 2026-12-08 |
 
 `Ngày` của 0002–0007 = ngày commit đưa quyết định vào code (ADR viết lại sau, ngày 2026-11-11). `UNKNOWN` trong ADR = không có tài liệu về lý do; ai biết thì bổ sung.
