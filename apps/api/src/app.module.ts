@@ -7,6 +7,7 @@ import { PrismaModule } from '@repo/db/nest'
 import { ElasticsearchModule } from '@repo/infra/elasticsearch'
 import { QueueModule } from '@repo/infra/queue'
 import {
+  HeartbeatModule,
   REDIS,
   type Redis,
   RedisModule,
@@ -15,6 +16,7 @@ import {
 import { AuthModule as JwtAuthModule } from '@repo/nest-common/auth/nest'
 import { createLoggerModule } from '@repo/nest-common/logger'
 
+import { AdminModule } from './admin/admin.module'
 import { AuthModule } from './auth/auth.module'
 import { env } from './env'
 import { FilesModule } from './files/files.module'
@@ -37,6 +39,8 @@ import { StudioModule } from './studio/studio.module'
     }),
     PrismaModule.forRoot({ url: env.DATABASE_URL }),
     RedisModule.forRoot({ url: env.REDIS_URL, keyPrefix: env.redisKeyPrefix }),
+    // The admin sees this process alive (ADR 0041)
+    HeartbeatModule.forRoot({ service: 'api' }),
     // Optional: without it, Lingo card search runs in Postgres
     ...(env.ELASTICSEARCH_URL
       ? [
@@ -72,6 +76,7 @@ import { StudioModule } from './studio/studio.module'
     }),
     AuthModule,
     OAuthModule,
+    AdminModule,
     HealthModule,
     HellosModule,
     FilesModule,

@@ -27,6 +27,7 @@ describe('app registry', () => {
       'planner',
       'lingo',
       'teach',
+      'admin',
     ])
   })
 

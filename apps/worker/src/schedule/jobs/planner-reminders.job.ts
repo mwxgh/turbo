@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common'
-import { Cron } from '@nestjs/schedule'
 
 import { type AgendaItem, AgendaService } from '@repo/agenda'
 import { NotificationsService } from '@repo/agenda/notifications'
@@ -7,7 +6,7 @@ import { NotificationKind } from '@repo/db'
 import { toDateKey } from '@repo/utils'
 
 import { JobRunner } from '../job-runner.service'
-import { VIETNAM_TIME } from '../schedule.constants'
+import { ScheduledJob } from '../scheduled-job.decorator'
 
 type Moment = 'morning' | 'evening'
 
@@ -37,23 +36,17 @@ export class PlannerRemindersJob {
   constructor(
     private readonly agenda: AgendaService,
     private readonly notifications: NotificationsService,
-    private readonly runner: JobRunner,
+    readonly runner: JobRunner,
   ) {}
 
-  @Cron('30 7 * * *', VIETNAM_TIME)
-  morning() {
-    return this.runner.run(
-      'planner.reminders.morning',
-      async () => `${await this.send('morning')} sent`,
-    )
+  @ScheduledJob('planner.reminders.morning', '30 7 * * *')
+  async morning() {
+    return `${await this.send('morning')} sent`
   }
 
-  @Cron('0 19 * * *', VIETNAM_TIME)
-  evening() {
-    return this.runner.run(
-      'planner.reminders.evening',
-      async () => `${await this.send('evening')} sent`,
-    )
+  @ScheduledJob('planner.reminders.evening', '0 19 * * *')
+  async evening() {
+    return `${await this.send('evening')} sent`
   }
 
   /** One notification per user with something still open; how many were sent. */

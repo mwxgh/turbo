@@ -3,7 +3,7 @@ import { Module } from '@nestjs/common'
 import { NotificationsCoreModule } from '@repo/agenda/notifications'
 import { PrismaModule } from '@repo/db/nest'
 import { QueueModule } from '@repo/infra/queue'
-import { RedisModule } from '@repo/infra/redis'
+import { HeartbeatModule, RedisModule } from '@repo/infra/redis'
 import { createLoggerModule } from '@repo/nest-common/logger'
 
 import { env } from './env'
@@ -31,6 +31,8 @@ import { AppScheduleModule } from './schedule/schedule.module'
     NotificationsCoreModule.forRoot({
       socketChannel: `${env.redisKeyPrefix}socket.io`,
     }),
+    // The admin sees this process alive (ADR 0041)
+    HeartbeatModule.forRoot({ service: 'worker' }),
     // BullMQ: the jobs the api adds (ADR 0040)
     QueueModule.forRoot({ prefix: `${env.redisKeyPrefix}bull` }),
     HealthModule,
