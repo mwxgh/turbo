@@ -1,13 +1,13 @@
 import { hostname } from 'node:os'
 
 import {
+  type BeforeApplicationShutdown,
   type DynamicModule,
   Inject,
   Injectable,
   Logger,
   Module,
   type OnApplicationBootstrap,
-  type OnApplicationShutdown,
 } from '@nestjs/common'
 
 import type { Redis } from 'ioredis'
@@ -38,7 +38,7 @@ export interface HeartbeatOptions {
 /** Writes this process's heartbeat to Redis every few seconds; removed on a clean shutdown. */
 @Injectable()
 export class HeartbeatService
-  implements OnApplicationBootstrap, OnApplicationShutdown
+  implements OnApplicationBootstrap, BeforeApplicationShutdown
 {
   private readonly logger = new Logger(HeartbeatService.name)
   private readonly instance = `${hostname()}:${process.pid}`
@@ -78,7 +78,8 @@ export class HeartbeatService
     this.timer.unref()
   }
 
-  async onApplicationShutdown() {
+  /** Before every onApplicationShutdown: RedisModule quits the client there. */
+  async beforeApplicationShutdown() {
     clearInterval(this.timer)
     await this.redis.del(this.key).catch(() => undefined)
   }
