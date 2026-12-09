@@ -71,5 +71,13 @@ describe('JobRunner', () => {
     await expect(runner.run('app.job', job)).resolves.toBe(false)
     expect(job).not.toHaveBeenCalled()
     expect(error).toHaveBeenCalled()
+    // Recorded as a failed run, so the admin does not keep showing the previous one as fine
+    const [, name, record] = hset.mock.calls[0] as [string, string, string]
+    expect(name).toBe('app.job')
+    expect(JSON.parse(record)).toMatchObject({
+      ok: false,
+      durationMs: 0,
+      error: expect.stringContaining('ECONNREFUSED'),
+    })
   })
 })

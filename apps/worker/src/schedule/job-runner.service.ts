@@ -49,7 +49,13 @@ export class JobRunner {
         return false
       }
     } catch (error) {
+      // Recorded too: otherwise the admin keeps showing the previous run as fine
       this.logger.error(`${name}: no run lock (${String(error)})`)
+      await this.record(name, {
+        ok: false,
+        durationMs: 0,
+        error: `Not run: no run lock (${String(error)})`.slice(0, 500),
+      })
       return false
     }
     try {
