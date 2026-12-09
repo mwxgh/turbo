@@ -137,8 +137,9 @@ export function UsersTable({ currentUserId }: { currentUserId: string }) {
                   title: admin
                     ? `Bỏ quyền admin của ${name}?`
                     : `Cấp quyền admin cho ${name}?`,
-                  description:
-                    'Có hiệu lực khi phiên của người đó được làm mới (vài phút).',
+                  description: admin
+                    ? 'Người đó bị đăng xuất khỏi mọi thiết bị ngay.'
+                    : 'Có hiệu lực khi phiên của người đó được làm mới (vài phút).',
                   confirm: admin ? 'Bỏ quyền' : 'Cấp quyền',
                 },
                 () => setUserRole(user.id, admin ? 'USER' : 'ADMIN'),
