@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
@@ -91,7 +92,18 @@ export class AdminQueuesService {
     await job.retry()
   }
 
+  /** A job a worker is running holds a lock BullMQ refuses to remove: 409, not a 500. */
   async remove(name: string, id: string) {
-    await (await this.job(name, id)).remove()
+    const job = await this.job(name, id)
+    if (await job.isActive())
+      throw new ConflictException('The job is running; wait until it ends')
+    try {
+      await job.remove()
+    } catch (error) {
+      // Picked up between the check and the remove
+      if (await job.isActive().catch(() => false))
+        throw new ConflictException('The job is running; wait until it ends')
+      throw error
+    }
   }
 }

@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common'
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common'
 import type { ModuleRef } from '@nestjs/core'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,6 +22,7 @@ describe('AdminQueuesService', () => {
     processedOn: Date.UTC(2026, 11, 8, 0, 0, 1),
     finishedOn: undefined,
     isFailed: vi.fn(),
+    isActive: vi.fn(),
     retry: vi.fn(),
     remove: vi.fn(),
   }
@@ -33,6 +38,7 @@ describe('AdminQueuesService', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     queue.getJob.mockResolvedValue(job)
+    job.isActive.mockResolvedValue(false)
     service = new AdminQueuesService(moduleRef as unknown as ModuleRef)
   })
 
@@ -87,5 +93,28 @@ describe('AdminQueuesService', () => {
   it('removes a job', async () => {
     await service.remove(QUEUES.notifications, '7')
     expect(job.remove).toHaveBeenCalledOnce()
+  })
+
+  it('refuses to remove a running job with 409', async () => {
+    job.isActive.mockResolvedValue(true)
+    await expect(service.remove(QUEUES.notifications, '7')).rejects.toThrow(
+      ConflictException,
+    )
+    expect(job.remove).not.toHaveBeenCalled()
+  })
+
+  it('answers 409 when a worker picks the job up during the remove', async () => {
+    job.isActive.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    job.remove.mockRejectedValueOnce(new Error('Job 7 could not be removed'))
+    await expect(service.remove(QUEUES.notifications, '7')).rejects.toThrow(
+      ConflictException,
+    )
+  })
+
+  it('rethrows other remove errors', async () => {
+    job.remove.mockRejectedValueOnce(new Error('boom'))
+    await expect(service.remove(QUEUES.notifications, '7')).rejects.toThrow(
+      'boom',
+    )
   })
 })

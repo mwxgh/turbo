@@ -34,7 +34,8 @@ export class NotificationsCoreModule {
             createSocketEmitter<ServerToClientEvents>(redis, socketChannel),
         },
       ],
-      exports: [NotificationsService],
+      // SOCKET_EMITTER too: the admin closes a signed-out user's sockets through it
+      exports: [NotificationsService, SOCKET_EMITTER],
     }
   }
 }
