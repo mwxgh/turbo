@@ -1,3 +1,5 @@
+import { Logger } from '@nestjs/common'
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SCHEDULE_KEYS } from '@repo/agenda/jobs'
@@ -59,5 +61,31 @@ describe('AdminSystemService', () => {
     redis.get.mockResolvedValue(null)
     redis.hgetall.mockResolvedValue({})
     await expect(service.schedule()).resolves.toEqual([])
+  })
+
+  it('keeps the user stats of the overview when Redis is down', async () => {
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+    const prisma = {
+      user: { count: vi.fn().mockResolvedValue(3), findMany: vi.fn() },
+      session: { findMany: vi.fn().mockResolvedValue([{ userId: 'u1' }]) },
+    }
+    prisma.user.findMany.mockResolvedValue([])
+    const down = () => Promise.reject(new Error('ECONNREFUSED'))
+    redis.get.mockImplementation(down)
+    redis.hgetall.mockImplementation(down)
+    redis.scan.mockImplementation(down)
+    const failing = new AdminSystemService(
+      prisma as unknown as PrismaService,
+      {
+        ...redis,
+        scanStream: () => ({ [Symbol.asyncIterator]: () => ({ next: down }) }),
+      } as unknown as Redis,
+      { summary: down } as unknown as AdminQueuesService,
+    )
+    const dash = await failing.dashboard(new Date('2026-12-09T03:00:00Z'))
+    expect(dash.users).toMatchObject({ total: 3, activeToday: 1 })
+    expect(dash.queues).toEqual([])
+    expect(dash.services).toEqual([])
+    expect(dash.schedule).toEqual([])
   })
 })

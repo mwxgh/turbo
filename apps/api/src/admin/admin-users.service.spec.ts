@@ -3,16 +3,31 @@ import { BadRequestException } from '@nestjs/common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PrismaService } from '@repo/db/nest'
+import type { SocketEmitter } from '@repo/infra/redis/socket-emitter'
 import type { RevokedSessions } from '@repo/nest-common/auth'
+import {
+  SOCKET_NAMESPACE,
+  type ServerToClientEvents,
+  userRoom,
+} from '@repo/socket-events'
 
 import { AdminUsersService } from './admin-users.service'
 
 describe('AdminUsersService', () => {
   const prisma = {
-    user: { findMany: vi.fn(), count: vi.fn(), update: vi.fn() },
+    user: {
+      findMany: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
+      count: vi.fn(),
+      update: vi.fn(),
+    },
     session: { findMany: vi.fn(), updateMany: vi.fn() },
   }
   const revoked = { revoke: vi.fn() }
+  const disconnectSockets = vi.fn()
+  const inRoom = vi.fn(() => ({ disconnectSockets }))
+  const of = vi.fn(() => ({ in: inRoom }))
+  const sockets = { of }
   let service: AdminUsersService
   const admin = 'admin-id'
   const target = 'user-id'
@@ -22,6 +37,7 @@ describe('AdminUsersService', () => {
     service = new AdminUsersService(
       prisma as unknown as PrismaService,
       revoked as unknown as RevokedSessions,
+      sockets as unknown as SocketEmitter<ServerToClientEvents>,
     )
   })
 
@@ -64,6 +80,43 @@ describe('AdminUsersService', () => {
       data: { revokedAt: expect.any(Date) },
     })
     expect(revoked.revoke).toHaveBeenCalledWith('s1', 's2')
+    expect(of).toHaveBeenCalledWith(SOCKET_NAMESPACE)
+    expect(inRoom).toHaveBeenCalledWith(userRoom(target))
+    expect(disconnectSockets).toHaveBeenCalledWith(true)
+  })
+
+  it('ends the sessions of a demoted admin at once (the token carries the role)', async () => {
+    prisma.user.findUniqueOrThrow.mockResolvedValue({ role: 'ADMIN' })
+    prisma.session.findMany.mockResolvedValue([{ id: 's1' }])
+    await service.setRole(admin, target, 'USER')
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: target },
+      data: { role: 'USER' },
+    })
+    expect(revoked.revoke).toHaveBeenCalledWith('s1')
+    expect(disconnectSockets).toHaveBeenCalledWith(true)
+  })
+
+  it('keeps the sessions of a promoted user', async () => {
+    prisma.user.findUniqueOrThrow.mockResolvedValue({ role: 'USER' })
+    await service.setRole(admin, target, 'ADMIN')
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: target },
+      data: { role: 'ADMIN' },
+    })
+    expect(prisma.session.findMany).not.toHaveBeenCalled()
+    expect(disconnectSockets).not.toHaveBeenCalled()
+  })
+
+  it('still revokes when the socket channel fails', async () => {
+    prisma.session.findMany.mockResolvedValue([{ id: 's1' }])
+    disconnectSockets.mockImplementationOnce(() => {
+      throw new Error('redis down')
+    })
+    await expect(service.revokeSessions(target)).resolves.toEqual({
+      revoked: 1,
+    })
+    expect(revoked.revoke).toHaveBeenCalledWith('s1')
   })
 
   it('does nothing to sessions when there are none', async () => {

@@ -92,6 +92,15 @@ export class AdminSystemService {
     return { services, schedule, checks }
   }
 
+  private async orEmpty<T>(part: string, load: () => Promise<T[]>) {
+    try {
+      return await load()
+    } catch (error) {
+      this.logger.warn(`Dashboard ${part} unavailable: ${String(error)}`)
+      return [] as T[]
+    }
+  }
+
   /** GET /admin/dashboard: one aggregate for the overview (ADR 0037). */
   async dashboard(now = new Date()) {
     const { start } = dayRange(now)
@@ -123,9 +132,10 @@ export class AdminSystemService {
         distinct: ['userId'],
         select: { userId: true },
       }),
-      this.queues.summary(),
-      this.services(),
-      this.schedule(),
+      // Redis-backed: an outage must not hide the user stats the admin opens this to see
+      this.orEmpty('queues', () => this.queues.summary()),
+      this.orEmpty('services', () => this.services()),
+      this.orEmpty('schedule', () => this.schedule()),
     ])
     return {
       users: {
