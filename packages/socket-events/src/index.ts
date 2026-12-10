@@ -5,14 +5,6 @@
 
 export const SOCKET_NAMESPACE = '/events'
 
-export interface ChatMessage {
-  id: string
-  room: string
-  text: string
-  senderId: string
-  sentAt: string
-}
-
 /** A notification as the bell shows it (a `Notification` row of @repo/db, dates as ISO strings). */
 export interface NotificationPayload {
   id: string
@@ -36,22 +28,13 @@ export interface NotificationPayload {
  */
 export const userRoom = (userId: string) => `user:${userId}`
 
-/** Ack payload returned by every client → server event. */
-export type Ack<T = undefined> =
-  { ok: true; data: T } | { ok: false; errors: string[] }
-
 /** Events the server emits to clients. */
 export interface ServerToClientEvents {
-  'chat:message': (message: ChatMessage) => void
-  'room:joined': (payload: { room: string; socketId: string }) => void
   'notification:new': (notification: NotificationPayload) => void
 }
 
-/** Events clients emit to the server. */
-export interface ClientToServerEvents {
-  'room:join': (input: { room: string }, ack: (res: Ack) => void) => void
-  'chat:send': (
-    input: { room: string; text: string },
-    ack: (res: Ack<ChatMessage>) => void,
-  ) => void
-}
+/**
+ * Events clients emit to the server: none yet (the server only pushes). Add one with its ack type
+ * (`(input, ack: (res: { ok: true; data: T } | { ok: false; errors: string[] }) => void) => void`).
+ */
+export type ClientToServerEvents = Record<never, never>

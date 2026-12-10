@@ -3,11 +3,8 @@ import type { PulsoIcon } from 'pulsoicon-react'
 import {
   CalendarCheck,
   FilePenLine,
-  FolderUp,
   Languages,
   LayoutTemplate,
-  ListTodo,
-  MessagesSquare,
   ShieldCheck,
 } from '@/components/icons'
 
@@ -25,47 +22,12 @@ export interface AppEntry {
   href: `/${string}`
   /** Shown on the launcher to admins only */
   adminOnly?: boolean
-  /** Off the launcher and the sign-in page; the page still opens by URL (reference code) */
-  hidden?: boolean
   /** Its layout is a `SectionNav` (sidebar + top bar), so the app header stays away (ADR 0036) */
   sections?: boolean
 }
 
 /** Launcher order. Add an app here and give it a page under `app/(app)/<href>`. */
 export const APPS: AppEntry[] = [
-  {
-    id: 'hellos',
-    name: 'Hellos',
-    description:
-      'Reference CRUD: list, search, filter, sort and edit records with a paginated table',
-    icon: ListTodo,
-    tone: 'bg-sky-500/10 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300',
-    status: 'ready',
-    href: '/hellos',
-    hidden: true,
-  },
-  {
-    id: 'chat',
-    name: 'Chat',
-    description:
-      'Real-time rooms over Socket.IO: messages reach every signed-in browser at once',
-    icon: MessagesSquare,
-    tone: 'bg-violet-500/10 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300',
-    status: 'ready',
-    href: '/chat',
-    hidden: true,
-  },
-  {
-    id: 'files',
-    name: 'Files',
-    description:
-      'Upload files straight to S3 storage with presigned requests, then remove them',
-    icon: FolderUp,
-    tone: 'bg-amber-500/10 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
-    status: 'ready',
-    href: '/files',
-    hidden: true,
-  },
   {
     id: 'studio',
     name: 'Studio',
@@ -127,9 +89,9 @@ export const APPS: AppEntry[] = [
 
 /** Apps listed on the launcher (and, for a signed-out visitor, on the sign-in page). */
 export const launcherApps = (isAdmin: boolean) =>
-  APPS.filter((app) => !app.hidden && (!app.adminOnly || isAdmin))
+  APPS.filter((app) => !app.adminOnly || isAdmin)
 
-/** The app a path belongs to (`/chat`, `/hellos?page=2` …), for the header. */
+/** The app a path belongs to (`/lingo`, `/planner/tasks?view=week` …), for the header. */
 export const appOf = (pathname: string) =>
   APPS.find(
     (app) => pathname === app.href || pathname.startsWith(`${app.href}/`),

@@ -65,7 +65,7 @@ declare module '@tanstack/react-table' {
 
 /**
  * Typed column builder (column id = API field):
- *   const col = dataTableColumns<Hello>()
+ *   const col = dataTableColumns<PlannerTask>()
  *   col.accessor('message', { header: 'Message', enableSorting: true, meta: { filterVariant: 'text' } })
  */
 export const dataTableColumns = <TData extends RowData>() =>
@@ -85,8 +85,8 @@ export interface RowAction {
  * The row's actions in one "Actions" column: a ⋯ button opening a menu of
  * icon + label items (room for any number of actions). Return `false` for
  * actions that do not apply to a row:
- *   actionsColumn<Hello>((hello) => [
- *     { label: 'Edit', icon: <Pencil />, onClick: () => edit(hello) },
+ *   actionsColumn<PlannerTask>((task) => [
+ *     { label: 'Edit', icon: <Pencil />, onClick: () => edit(task) },
  *     canDelete && { label: 'Delete', icon: <Trash2 />, variant: 'destructive', onClick: … },
  *   ])
  */

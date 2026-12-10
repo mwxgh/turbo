@@ -47,7 +47,7 @@ export class PaginatedMetaDto {
 
 /**
  * Documents a `Paginated<Item>` response (200) in Swagger:
- *   @Get() @ApiPaginatedResponse(HelloDto) findAll(@Query() q: PaginationQueryDto)
+ *   @Get() @ApiPaginatedResponse(TaskDto) findAll(@Query() q: PaginationQueryDto)
  */
 export const ApiPaginatedResponse = (item: Type) =>
   applyDecorators(

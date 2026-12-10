@@ -150,7 +150,7 @@ describe('OAuth sign-in (e2e)', () => {
 
   it('signs a browser in with Google (PKCE, state cookie) and lands on `next`', async () => {
     const { location, state, cookie } = await start('google', {
-      next: '/hellos?page=2',
+      next: '/planner/tasks?view=week',
     })
     expect(location.origin + location.pathname).toBe(
       'https://accounts.google.com/o/oauth2/v2/auth',
@@ -164,7 +164,9 @@ describe('OAuth sign-in (e2e)', () => {
     expect(parseCookies(cookie).oauth_state).toBe(state)
 
     const res = await callback('google', { code: 'c1', state }, cookie)
-    expect(res.headers.location).toBe('http://localhost:3000/hellos?page=2')
+    expect(res.headers.location).toBe(
+      'http://localhost:3000/planner/tasks?view=week',
+    )
     // The verifier sent to Google matches the challenge of the authorize URL
     expect(sha256(tokenRequests[0]!.get('code_verifier')!)).toBe(
       location.searchParams.get('code_challenge'),

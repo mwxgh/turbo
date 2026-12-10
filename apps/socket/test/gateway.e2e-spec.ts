@@ -9,7 +9,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { RevokedSessions } from '@repo/nest-common/auth'
 import {
-  type ChatMessage,
   type ClientToServerEvents,
   SOCKET_NAMESPACE,
   type ServerToClientEvents,
@@ -21,7 +20,7 @@ import { testToken } from './auth'
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>
 
-describe('Chat gateway (e2e)', () => {
+describe('Socket gateway (e2e)', () => {
   let app: INestApplication
   let url: string
   const clients: Client[] = []
@@ -56,6 +55,11 @@ describe('Chat gateway (e2e)', () => {
 
   afterAll(async () => {
     await app.close()
+  })
+
+  it('accepts a valid access token', async () => {
+    const client = await connect()
+    expect(client.connected).toBe(true)
   })
 
   it('refuses connections without a valid access token', async () => {
@@ -105,64 +109,5 @@ describe('Chat gateway (e2e)', () => {
     const body: unknown = await res.json()
     expect(body).toMatchObject({ status: 'ok', service: 'socket' })
     expect(body).not.toHaveProperty('checks')
-  })
-
-  it('delivers messages to everyone in the room', async () => {
-    const alice = await connect()
-    const bob = await connect()
-    await expect(
-      alice.emitWithAck('room:join', { room: 'lobby' }),
-    ).resolves.toEqual({
-      ok: true,
-    })
-    await bob.emitWithAck('room:join', { room: 'lobby' })
-
-    const received = new Promise<ChatMessage>((resolve) =>
-      bob.once('chat:message', resolve),
-    )
-    const ack = await alice.emitWithAck('chat:send', {
-      room: 'lobby',
-      text: 'hi bob',
-    })
-
-    expect(ack).toMatchObject({
-      ok: true,
-      data: { text: 'hi bob', senderId: alice.id },
-    })
-    await expect(received).resolves.toMatchObject({
-      text: 'hi bob',
-      room: 'lobby',
-    })
-  })
-
-  it('does not leak messages to other rooms', async () => {
-    const alice = await connect()
-    const carol = await connect()
-    await alice.emitWithAck('room:join', { room: 'a' })
-    await carol.emitWithAck('room:join', { room: 'b' })
-
-    let leaked = false
-    carol.on('chat:message', () => {
-      leaked = true
-    })
-    await alice.emitWithAck('chat:send', { room: 'a', text: 'secret' })
-    await new Promise((r) => setTimeout(r, 100))
-    expect(leaked).toBe(false)
-  })
-
-  it('acks validation errors instead of hanging', async () => {
-    const client = await connect()
-    await expect(
-      client.emitWithAck('room:join', 'lobby' as never),
-    ).resolves.toEqual({
-      ok: false,
-      errors: ['payload must be an object'],
-    })
-    await expect(
-      client.emitWithAck('chat:send', { room: 'lobby', text: 'x' }),
-    ).resolves.toEqual({
-      ok: false,
-      errors: ['Join room "lobby" first'],
-    })
   })
 })

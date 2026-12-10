@@ -13,10 +13,7 @@ export {
   Code,
   Dumbbell,
   FilePenLine,
-  FolderUp,
   Languages,
   LayoutTemplate,
-  ListTodo,
-  MessagesSquare,
   ShieldCheck,
 } from 'pulsoicon-react'

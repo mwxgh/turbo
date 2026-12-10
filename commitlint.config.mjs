@@ -1,5 +1,5 @@
 /**
- * Conventional Commits, e.g. `feat(api): add hellos pagination`.
+ * Conventional Commits, e.g. `feat(api): add planner task pagination`.
  * Types (feat, fix, docs, …) come from @commitlint/config-conventional.
  * Scopes are the workspaces plus a few repo-wide areas (only a warning);
  * packages/tooling/* (eslint, typescript, vitest, tailwind configs) share `tooling`.

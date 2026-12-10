@@ -11,8 +11,6 @@ import {
 import { redirectToLogin, refreshSession } from './auth'
 import { publicEnv } from './env'
 
-export type { ChatMessage } from '@repo/socket-events'
-
 /** `connect_error` message when the handshake has no valid access token (`@repo/nest-common/auth`). */
 export const SOCKET_UNAUTHORIZED = 'unauthorized'
 
@@ -52,7 +50,7 @@ export function getSocket(): AppSocket {
 let users = 0
 
 /**
- * Opens the shared connection for one user of it (the chat, the notification bell) and returns
+ * Opens the shared connection for one user of it (the notification bell, …) and returns
  * its release: the connection closes when the last user releases it.
  */
 export function acquireSocket(): { socket: AppSocket; release: () => void } {

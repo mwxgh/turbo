@@ -17,12 +17,12 @@ enforced-by:
 
 > Controller mới nhận request từ bên ngoài (client, đối tác, public) → **phải** gắn `@UseGuards(ThrottlerGuard)`.
 
-| Loại controller                                     | Gắn guard?                 | Ví dụ hiện có     |
-| --------------------------------------------------- | -------------------------- | ----------------- |
-| API cho web / mobile / public                       | Có                         | `hellos`, `files` |
-| Login, OTP, quên mật khẩu, gửi mail/SMS             | Có + `strict` (xem dưới)   | –                 |
-| Health probe, metrics (load balancer, orchestrator) | Không                      | `health`          |
-| Webhook từ đối tác (có xác thực chữ ký)             | Tuỳ: không, hoặc limit cao | –                 |
+| Loại controller                                     | Gắn guard?                 | Ví dụ hiện có      |
+| --------------------------------------------------- | -------------------------- | ------------------ |
+| API cho web / mobile / public                       | Có                         | `planner`, `files` |
+| Login, OTP, quên mật khẩu, gửi mail/SMS             | Có + `strict` (xem dưới)   | –                  |
+| Health probe, metrics (load balancer, orchestrator) | Không                      | `health`           |
+| Webhook từ đối tác (có xác thực chữ ký)             | Tuỳ: không, hoặc limit cao | –                  |
 
 ## Cách dùng
 

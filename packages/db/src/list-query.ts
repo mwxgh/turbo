@@ -66,10 +66,10 @@ export interface PrismaListArgs<TWhere, TOrderBy> {
 /**
  * Turn a validated list query into Prisma `findMany` args:
  *
- *   const { where, ...args } = toPrismaListArgs<Prisma.HelloWhereInput,
- *     Prisma.HelloOrderByWithRelationInput>(helloListSpec, query)
+ *   const { where, ...args } = toPrismaListArgs<Prisma.PlannerTaskWhereInput,
+ *     Prisma.PlannerTaskOrderByWithRelationInput>(taskListSpec, query)
  *   const [items, total] = await Promise.all([
- *     prisma.hello.findMany({ where, ...args }), prisma.hello.count({ where })])
+ *     prisma.plannerTask.findMany({ where, ...args }), prisma.plannerTask.count({ where })])
  *
  * Throws `ListQueryError` (→ 400) for filters/sorts the spec does not allow.
  */
