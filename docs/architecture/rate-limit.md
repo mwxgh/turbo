@@ -66,6 +66,8 @@ export class OrdersController {
 | `RATE_LIMIT_TTL_SECONDS` | `60`     | Độ dài cửa sổ; vượt limit thì IP bị chặn thêm đúng khoảng này                                                                       |
 | `TRUST_PROXY`            | `0`      | Số proxy phía trước (load balancer, ingress). **Phải đặt** khi chạy sau proxy, nếu không mọi client chung một bộ đếm (IP của proxy) |
 
+Sau Caddy (prod): `TRUST_PROXY=1`. Caddy đặt `X-Forwarded-For` = IP client (bỏ giá trị client tự gửi). Web gọi api trực tiếp (`API_URL` nội bộ, không qua Caddy) từ Server Components, Server Actions và `proxy.ts`, nên chuyển tiếp `X-Forwarded-For` nó nhận (`lib/api-server.ts`); thiếu bước này mọi user chung bộ đếm của IP container web.
+
 Response của route có guard kèm header `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`; khi bị chặn: `429` + `Retry-After` (giây).
 
 ## Cách hoạt động

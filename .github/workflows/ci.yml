@@ -5,7 +5,7 @@
 #   pull request        gitflow (source → target allowed?) + check
 #   (browser e2e / Playwright runs locally only: apps/e2e, ADR 0009)
 #   tag vX.Y.Z on main  check → images (prod) tagged :prod :X.Y.Z :latest → deploy (prod)
-#   Run workflow (manual) on develop → dev, on release/X.Y.Z or hotfix/X.Y.Z → stg
+#   Run workflow (manual) on a branch: check only (no dev / stg stack any more: local + prod)
 #   Pushes to branches run nothing: the PR already ran check, dev is local (ADR 0024).
 #
 # Images: ghcr.io/<owner>/<repo>-<app> for api, migrate, socket, worker, web.
@@ -146,10 +146,8 @@ jobs:
           # Production branch (GitFlow): not the repo default branch, which is develop
           RELEASE_BRANCH: main
         run: |
+          # Only a release tag builds and deploys: dev / stg stacks are gone (local + prod only)
           case "$REF" in
-            refs/heads/develop) name=dev ;;
-            refs/heads/release/* | refs/heads/hotfix/*)
-              echo "$REF" | grep -Eq '^refs/heads/(release|hotfix)/[0-9]+\.[0-9]+\.[0-9]+$' && name=stg || name="" ;;
             refs/tags/v*)
               echo "$REF" | grep -Eq '^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Not a release tag"; exit 1; }
               git merge-base --is-ancestor "$GITHUB_SHA" "origin/$RELEASE_BRANCH" || {
