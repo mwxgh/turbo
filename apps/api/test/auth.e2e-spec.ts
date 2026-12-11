@@ -144,6 +144,17 @@ describe('Auth (e2e)', () => {
     await me(second.body.accessToken).expect(401)
   })
 
+  it('keeps the token of the winning refresh valid when a concurrent one also rotates', async () => {
+    const { body } = await register()
+    const refresh = (refreshToken: string) =>
+      http().post('/api/auth/refresh').set(TOKEN_MODE).send({ refreshToken })
+
+    const first = await refresh(body.refreshToken).expect(200)
+    await refresh(body.refreshToken).expect(200)
+    // The browser may keep the first response's cookie: it must still refresh
+    await refresh(first.body.refreshToken).expect(200)
+  })
+
   it('refreshes from the cookie and logs out (session revoked, cookies cleared)', async () => {
     await register()
     const res = await http()

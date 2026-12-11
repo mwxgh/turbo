@@ -166,7 +166,8 @@ export class AuthService {
       where: { id: session.id, tokenHash: session.tokenHash, revokedAt: null },
       data: {
         tokenHash: hash,
-        prevTokenHash: isCurrent ? session.tokenHash : session.prevTokenHash,
+        // The token being replaced stays valid for the grace window, also when a concurrent refresh replaced it
+        prevTokenHash: session.tokenHash,
         rotatedAt: new Date(now),
         expiresAt: this.refreshExpiry(),
         ...this.client(meta),

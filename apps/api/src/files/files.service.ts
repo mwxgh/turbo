@@ -80,7 +80,7 @@ export class FilesService implements OnModuleDestroy {
     )
   }
 
-  /** Only keys this API handed out (no auth yet: never delete arbitrary objects). */
+  /** Only keys this API handed out (admins only, see FilesController): never arbitrary objects. */
   async remove(key: string): Promise<void> {
     const { config, client } = this
     if (!key.startsWith(UPLOAD_PREFIX) || key.split('/').includes('..'))
