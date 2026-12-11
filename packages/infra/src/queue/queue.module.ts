@@ -16,6 +16,12 @@ export interface QueueModuleOptions {
    * keeps its own prefix: it refuses a connection with an ioredis `keyPrefix`.
    */
   prefix: string
+  /**
+   * The app runs `@Processor`s (the worker): their blocking commands need `maxRetriesPerRequest:
+   * null`, so commands wait while Redis is down. Producers (api) leave it off: a command fails at
+   * once instead, and a request that adds a job errors instead of hanging.
+   */
+  consumer?: boolean
 }
 
 /** Retried 3 times (5 s, 10 s, 20 s); kept a day when done, a week when failed (to look into). */
@@ -32,14 +38,15 @@ export const DEFAULT_JOB_OPTIONS = {
  *   QueueModule.forRoot({ prefix: `${env.redisKeyPrefix}bull` })   // once per app
  *   QueueModule.register('notifications')                         // the queues a module uses
  *
- * The connection is a `duplicate()` of `REDIS` without its keyPrefix, closed on shutdown.
+ * The connection is a `duplicate()` of `REDIS` without its keyPrefix, closed on shutdown. An app
+ * with `@Processor`s passes `consumer: true` (else BullMQ refuses the worker's connection).
  * Producers: `@InjectQueue(name) queue: Queue`; consumers: `@Processor(name)` + `WorkerHost`.
  */
 @Module({})
 export class QueueModule implements OnApplicationShutdown {
   constructor(@InjectQueueConnection() private readonly connection: Redis) {}
 
-  static forRoot({ prefix }: QueueModuleOptions): DynamicModule {
+  static forRoot({ prefix, consumer }: QueueModuleOptions): DynamicModule {
     return {
       module: QueueModule,
       global: true,
@@ -57,9 +64,13 @@ export class QueueModule implements OnApplicationShutdown {
         {
           provide: QUEUE_CONNECTION,
           inject: [REDIS],
-          // Blocking commands of workers need maxRetriesPerRequest: null
           useFactory: (redis: Redis) =>
-            redis.duplicate({ keyPrefix: '', maxRetriesPerRequest: null }),
+            redis.duplicate({
+              keyPrefix: '',
+              ...(consumer
+                ? { maxRetriesPerRequest: null }
+                : { enableOfflineQueue: false }),
+            }),
         },
       ],
       exports: [QUEUE_CONNECTION, BullModule],
