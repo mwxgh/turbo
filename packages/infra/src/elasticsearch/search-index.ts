@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 
-import type { Client, estypes } from '@elastic/elasticsearch'
+import { type Client, errors, type estypes } from '@elastic/elasticsearch'
 
 import { ELASTICSEARCH_INDEX_PREFIX, InjectElasticsearch } from './tokens.js'
 
@@ -33,8 +33,14 @@ export class SearchIndex {
   async ensure(base: string, definition: IndexDefinition): Promise<boolean> {
     const index = this.name(base)
     if (await this.client.indices.exists({ index })) return false
-    await this.client.indices.create({ index, ...definition })
-    return true
+    try {
+      await this.client.indices.create({ index, ...definition })
+      return true
+    } catch (e) {
+      // Another instance created it between `exists` and `create`
+      if (alreadyExists(e)) return false
+      throw e
+    }
   }
 
   /** Index (create or replace) documents in one bulk request; throws on any failed item. */
@@ -93,4 +99,12 @@ export class SearchIndex {
       { ignore: [404] },
     )
   }
+}
+
+function alreadyExists(e: unknown): boolean {
+  return (
+    e instanceof errors.ResponseError &&
+    (e.body as { error?: { type?: string } } | undefined)?.error?.type ===
+      'resource_already_exists_exception'
+  )
 }
