@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 // Changing the password signs out other devices: a fresh account, never the shared test user
 test.use({ storageState: { cookies: [], origins: [] } })
 
-test('opens the account settings from the header and changes the password', async ({
+test('opens the account settings from the header, edits the profile and the password', async ({
   page,
 }) => {
   const email = `e2e-account-${Date.now()}@example.com`
@@ -40,9 +40,18 @@ test('opens the account settings from the header and changes the password', asyn
   await expect(page.getByText(/^Đã đổi mật khẩu/)).toBeVisible()
   await expect(current).toHaveValue('')
 
-  // The new password signs in
+  const username = `e2e.${Date.now()}`
+  await page.getByLabel('Tên hiển thị').fill('E2E Account')
+  await page.getByLabel('Username').fill(username)
+  await page.getByRole('button', { name: 'Lưu thông tin' }).click()
+  await expect(page.getByText('Đã lưu thông tin')).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'Cài đặt tài khoản: E2E Account' }),
+  ).toBeVisible()
+
+  // The new password signs in, with the new username
   await page.getByRole('button', { name: 'Sign out' }).click()
-  await page.getByLabel('Email or username').fill(email)
+  await page.getByLabel('Email or username').fill(username)
   await page.getByLabel('Password', { exact: true }).fill('new e2e password 1')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()

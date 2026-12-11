@@ -4,10 +4,11 @@ import { currentUser } from '@/lib/current-user'
 
 import { AvatarCard } from './_components/avatar-card'
 import { PasswordCard } from './_components/password-card'
+import { ProfileCard } from './_components/profile-card'
 
 export const metadata: Metadata = { title: 'Cài đặt tài khoản' }
 
-/** The signed-in user's own settings: profile photo and password. */
+/** The signed-in user's own settings: profile photo, name and username, password. */
 export default async function AccountPage() {
   const user = await currentUser()
   return (
@@ -17,10 +18,11 @@ export default async function AccountPage() {
           Cài đặt tài khoản
         </h1>
         <p className="text-muted-foreground">
-          Ảnh đại diện và mật khẩu đăng nhập của bạn.
+          Ảnh đại diện, tên hiển thị, username và mật khẩu của bạn.
         </p>
       </div>
       {user && <AvatarCard user={user} />}
+      {user && <ProfileCard user={user} />}
       <PasswordCard />
     </main>
   )
