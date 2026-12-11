@@ -33,6 +33,8 @@ model User {
   /// @private argon2id hash, PHC format (`@repo/nest-common/auth`); null when the account has no password
   passwordHash String?   @map("password_hash") @db.VarChar(255)
   role         Role      @default(USER)
+  /// Storage key of the profile photo (`avatars/<userId>/…`); the api hands out a signed URL
+  avatarKey    String?   @map("avatar_key") @db.VarChar(512)
   /// Set to block sign-in and refresh; existing access tokens expire on their own
   disabledAt   DateTime? @map("disabled_at") @db.Timestamptz(3)
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)

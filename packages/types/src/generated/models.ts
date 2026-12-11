@@ -13,6 +13,8 @@ export interface User {
   username: string | null
   name: string | null
   role: Role
+  /** Storage key of the profile photo (`avatars/<userId>/…`); the api hands out a signed URL */
+  avatarKey: string | null
   /** Set to block sign-in and refresh; existing access tokens expire on their own */
   disabledAt: string | null
   createdAt: string

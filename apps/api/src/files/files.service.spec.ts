@@ -65,6 +65,35 @@ describe('FilesService', () => {
     ).rejects.toThrow(new BadRequestException('File is larger than 1 KB'))
   })
 
+  it('narrows prefix, size and type when asked (avatars)', async () => {
+    const files = new FilesService(config)
+    const options = {
+      prefix: 'avatars/u1/',
+      maxBytes: 512,
+      contentTypes: ['image/png'],
+    }
+    const { fields, key } = await files.createUpload(
+      { fileName: 'me.png', contentType: 'image/png', size: 100 },
+      options,
+    )
+    expect(key).toMatch(/^avatars\/u1\/[\w-]{36}\/me\.png$/)
+    expect(policyOf(fields).conditions).toEqual(
+      expect.arrayContaining([['content-length-range', 1, 512]]),
+    )
+    await expect(
+      files.createUpload(
+        { fileName: 'me.png', contentType: 'image/png', size: 600 },
+        options,
+      ),
+    ).rejects.toThrow(new BadRequestException('File is larger than 512 B'))
+    await expect(
+      files.createUpload(
+        { fileName: 'me.svg', contentType: 'image/svg+xml', size: 100 },
+        options,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException)
+  })
+
   it('deletes only keys it handed out', async () => {
     const send = vi
       .spyOn(S3Client.prototype, 'send')
@@ -81,6 +110,7 @@ describe('FilesService', () => {
 
     // Dots inside a name are fine, only ".." path segments are not
     await files.remove('uploads/2026/10/id/report..v2.pdf')
+    await files.remove('avatars/u1/id/me.png')
 
     await expect(files.remove('secrets/db.dump')).rejects.toBeInstanceOf(
       BadRequestException,
@@ -88,6 +118,6 @@ describe('FilesService', () => {
     await expect(files.remove('uploads/../secrets')).rejects.toBeInstanceOf(
       BadRequestException,
     )
-    expect(send).toHaveBeenCalledTimes(2)
+    expect(send).toHaveBeenCalledTimes(3)
   })
 })

@@ -8,15 +8,14 @@ import { parseEnv } from 'node:util'
  * server by accident: the dev `.env` may point DATABASE_URL / REDIS_URL at a shared server.
  */
 
-/** localhost, loopback, or a single-label name (Docker / CI service: `postgres`, `redis`). */
+/**
+ * localhost, loopback, or a single-label name (Docker / CI service: `postgres`, `redis`). IPv6
+ * literals have no '.' either: only `::1` counts as local.
+ */
 export function isLocalHost(hostname) {
   const host = hostname.replace(/^\[|\]$/g, '')
-  return (
-    host === 'localhost' ||
-    host === '::1' ||
-    /^127\./.test(host) ||
-    !host.includes('.')
-  )
+  if (host.includes(':')) return host === '::1'
+  return host === 'localhost' || /^127\./.test(host) || !host.includes('.')
 }
 
 /** Throws unless `url` is local, or was set explicitly through `explicitVar`. */

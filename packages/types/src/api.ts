@@ -31,6 +31,11 @@ export interface PresignedUpload {
   key: string
 }
 
+/** GET /auth/me: the signed-in user, plus a temporary URL of the profile photo (null: none). */
+export interface Me extends User {
+  avatarUrl: string | null
+}
+
 /**
  * POST /auth/login, /auth/register, /auth/refresh. Browsers get the tokens as httpOnly cookies;
  * native clients sending `x-auth-transport: token` get them here.

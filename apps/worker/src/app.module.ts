@@ -34,7 +34,10 @@ import { AppScheduleModule } from './schedule/schedule.module'
     // The admin sees this process alive (ADR 0041)
     HeartbeatModule.forRoot({ service: 'worker' }),
     // BullMQ: the jobs the api adds (ADR 0040)
-    QueueModule.forRoot({ prefix: `${env.redisKeyPrefix}bull` }),
+    QueueModule.forRoot({
+      prefix: `${env.redisKeyPrefix}bull`,
+      consumer: true,
+    }),
     HealthModule,
     AppScheduleModule,
     AppQueueModule,

@@ -9,7 +9,7 @@ import {
   Users,
 } from 'pulsoicon-react'
 
-import type { User } from '@repo/types'
+import type { Me } from '@repo/types'
 
 import { type SectionGroup, SectionNav } from '@/components/section-nav'
 
@@ -35,7 +35,7 @@ export function AdminNav({
   user,
   children,
 }: {
-  user: User | null
+  user: Me | null
   children: React.ReactNode
 }) {
   return (
