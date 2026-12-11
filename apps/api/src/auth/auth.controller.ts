@@ -1,10 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Post,
+  Put,
   Req,
   Res,
   UnauthorizedException,
@@ -24,12 +26,15 @@ import { parseCookies } from '@repo/nest-common/auth'
 import { type AuthUser, CurrentUser, Public } from '@repo/nest-common/auth/nest'
 
 import { env } from '../env'
+import { CreateUploadDto } from '../files/dto/create-upload.dto'
+import { PresignedUploadDto } from '../files/dto/presigned-upload.dto'
 import { AuthService } from './auth.service'
-import { AuthResponseDto, UserDto } from './dto/auth-response.dto'
+import { AuthResponseDto, MeDto } from './dto/auth-response.dto'
 import { ChangePasswordDto } from './dto/change-password.dto'
 import { LoginDto } from './dto/login.dto'
 import { RefreshDto } from './dto/refresh.dto'
 import { RegisterDto } from './dto/register.dto'
+import { SetAvatarDto } from './dto/set-avatar.dto'
 import {
   PENDING_LINK_COOKIE,
   PendingLinks,
@@ -128,9 +133,31 @@ export class AuthController {
   }
 
   @Get('me')
-  @ApiOkResponse({ type: UserDto })
+  @ApiOkResponse({ type: MeDto })
   me(@CurrentUser() user: AuthUser) {
     return this.auth.me(user)
+  }
+
+  /** Presigned POST for a profile photo (JPEG, PNG or WebP, up to 2 MB). */
+  @Post('me/avatar/uploads')
+  @ApiCreatedResponse({ type: PresignedUploadDto })
+  createAvatarUpload(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: CreateUploadDto,
+  ) {
+    return this.auth.createAvatarUpload(user, dto)
+  }
+
+  @Put('me/avatar')
+  @ApiOkResponse({ type: MeDto })
+  setAvatar(@CurrentUser() user: AuthUser, @Body() { key }: SetAvatarDto) {
+    return this.auth.setAvatar(user, key)
+  }
+
+  @Delete('me/avatar')
+  @ApiOkResponse({ type: MeDto })
+  removeAvatar(@CurrentUser() user: AuthUser) {
+    return this.auth.setAvatar(user, null)
   }
 
   @Post('password')

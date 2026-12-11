@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
 import { Role } from '@repo/db'
-import type { AuthResponse, User } from '@repo/types'
+import type { AuthResponse, Me, User } from '@repo/types'
 
 /** Response shapes, for Swagger only. */
 export class UserDto implements User {
@@ -20,6 +20,9 @@ export class UserDto implements User {
   @ApiProperty({ enum: Role })
   role: Role
 
+  @ApiProperty({ type: String, nullable: true })
+  avatarKey: string | null
+
   @ApiProperty({ type: String, nullable: true, format: 'date-time' })
   disabledAt: string | null
 
@@ -28,6 +31,12 @@ export class UserDto implements User {
 
   @ApiProperty({ format: 'date-time' })
   updatedAt: string
+}
+
+/** GET /auth/me: the user plus a temporary URL of the profile photo. */
+export class MeDto extends UserDto implements Me {
+  @ApiProperty({ type: String, nullable: true, format: 'uri' })
+  avatarUrl: string | null
 }
 
 export class AuthResponseDto implements AuthResponse {
