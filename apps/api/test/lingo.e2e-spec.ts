@@ -159,6 +159,34 @@ describe('Lingo (e2e)', () => {
     expect(parts.find((p) => p.code === 'P5')?.published).toBe(30)
   })
 
+  it('refuses to publish a test whose items are not all published', async () => {
+    const service = app.get(AdminService)
+    const { id: adminId } = await prisma.user.findFirstOrThrow({
+      where: { role: 'ADMIN' },
+      orderBy: { createdAt: 'desc' },
+    })
+    const content = lingoContentSchema.parse(toeicTestContent())
+    content.tests[0]!.title = 'e2e partial test'
+    const draft = { exam: 'TOEIC_LR', part: 'P5' }
+    await prisma.lingoItem.updateMany({
+      where: draft,
+      data: { status: 'DRAFT' },
+    })
+    try {
+      await expect(service.importContent(adminId, content)).rejects.toThrow(
+        /e2e partial test/,
+      )
+      expect(
+        await prisma.lingoTest.count({ where: { title: 'e2e partial test' } }),
+      ).toBe(0)
+    } finally {
+      await prisma.lingoItem.updateMany({
+        where: draft,
+        data: { status: 'PUBLISHED' },
+      })
+    }
+  })
+
   it('serves the course and practises one lesson’s skill', async () => {
     const course = (await as(learner).get('/lessons/TOEIC_LR').expect(200))
       .body as { modules: { id: string; lessons: { id: string }[] }[] }
