@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -11,7 +12,7 @@ import {
 } from '@nestjs/common'
 
 import { SOCKET_EMITTER } from '@repo/agenda/notifications'
-import type { User } from '@repo/db'
+import { Prisma, type User } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
 import type { SocketEmitter } from '@repo/infra/redis/socket-emitter'
 import {
@@ -31,9 +32,12 @@ import {
 } from '@repo/socket-events'
 
 import { AuthRegistration, env } from '../env'
+import type { CreateUploadDto } from '../files/dto/create-upload.dto'
+import { AVATAR_PREFIX, FilesService } from '../files/files.service'
 import type { ChangePasswordDto } from './dto/change-password.dto'
 import type { LoginDto } from './dto/login.dto'
 import type { RegisterDto } from './dto/register.dto'
+import type { UpdateProfileDto } from './dto/update-profile.dto'
 
 /** Who is signing in, stored on the session. */
 export interface ClientMeta {
@@ -57,6 +61,10 @@ const ROTATION_GRACE_MS = 60_000
 
 const DAY_MS = 86_400_000
 
+/** Profile photos: small raster images only (no SVG: it can carry script). */
+export const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024
+
 /**
  * Provider-agnostic sessions: password sign-in today; SSO (Keycloak / OIDC) only has to find or
  * create the `User` and call `issue()`.
@@ -68,6 +76,7 @@ export class AuthService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly files: FilesService,
     @Inject(AccessTokens) private readonly tokens: AccessTokens,
     @Inject(RevokedSessions) private readonly revoked: RevokedSessions,
     // Global via NotificationsCoreModule; absent only in tests that leave it out
@@ -211,13 +220,72 @@ export class AuthService {
     if (count > 0) await this.revoked.revoke(parsed.sessionId)
   }
 
+  /** The signed-in user, with a temporary URL of the profile photo. */
   async me({ id }: AuthUser) {
     const user = await this.prisma.user.findUnique({
       where: { id },
       omit: OMIT_SECRET,
     })
     if (!user || user.disabledAt) throw new UnauthorizedException()
-    return user
+    return {
+      ...user,
+      avatarUrl: user.avatarKey
+        ? await this.files.readUrl(user.avatarKey)
+        : null,
+    }
+  }
+
+  /** Changes the name (`''` removes it) and / or the username; a taken username → 409. */
+  async updateProfile(user: AuthUser, { name, username }: UpdateProfileDto) {
+    try {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          ...(name !== undefined && { name: name || null }),
+          ...(username !== undefined && { username }),
+        },
+      })
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      )
+        throw new ConflictException('This username is already taken')
+      throw error
+    }
+    return this.me(user)
+  }
+
+  /** Presigned POST for a new profile photo, under the user's own `avatars/<id>/`. */
+  createAvatarUpload({ id }: AuthUser, dto: CreateUploadDto) {
+    return this.files.createUpload(dto, {
+      prefix: `${AVATAR_PREFIX}${id}/`,
+      maxBytes: AVATAR_MAX_BYTES,
+      contentTypes: AVATAR_TYPES,
+    })
+  }
+
+  /** Sets (a key from `createAvatarUpload`) or clears the photo; the old file is deleted. */
+  async setAvatar(user: AuthUser, key: string | null) {
+    const own = `${AVATAR_PREFIX}${user.id}/`
+    if (key !== null && (!key.startsWith(own) || key.split('/').includes('..')))
+      throw new BadRequestException('Not a photo you uploaded')
+    const old = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      select: { avatarKey: true },
+    })
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { avatarKey: key },
+    })
+    // The row is what counts: a leftover file only costs storage
+    if (old?.avatarKey && old.avatarKey !== key)
+      await this.files.remove(old.avatarKey).catch((error: unknown) => {
+        this.logger.warn(
+          `Old avatar ${old.avatarKey} not deleted: ${String(error)}`,
+        )
+      })
+    return this.me(user)
   }
 
   /** Changes the password and signs out every other device. */

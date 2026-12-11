@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { User } from '@repo/types'
+import type { Me } from '@repo/types'
 
 import { renderWithQuery } from '@/lib/test-utils'
 
@@ -13,7 +13,7 @@ const user = {
   username: null,
   name: 'Mai Anh',
   role: 'USER',
-} as User
+} as Me
 
 let pathname = '/planner'
 vi.mock('next/navigation', () => ({

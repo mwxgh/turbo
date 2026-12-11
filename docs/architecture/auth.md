@@ -32,6 +32,7 @@ enforced-by:
 - Đăng xuất / đổi mật khẩu / phát hiện refresh token bị dùng lại: session bị thu hồi trong DB **và** `sid` được ghi vào Redis (`auth:revoked-session:<sid>`, TTL = `ACCESS_TOKEN_TTL_SECONDS`). `AuthGuard` và `socketAuth` kiểm tra key này sau khi verify chữ ký → access token đã phát bị từ chối ngay. Redis lỗi → request lỗi (fail closed). Xem [ADR 0010](../decisions/0010-thu-hoi-session-ngay-qua-redis.md).
 - Đăng xuất chỉ thu hồi khi refresh token đúng (biết `sessionId` thôi thì không đủ).
 - Đổi mật khẩu: đăng xuất mọi thiết bị khác.
+- Trang `/account` của web (mục "Cài đặt tài khoản" trong menu tài khoản): đổi mật khẩu (`POST /auth/password`), tên hiển thị và username (`PATCH /auth/me`: username theo luật đăng ký, trùng → 409, không xoá được; `name: ''` bỏ tên) và ảnh đại diện. Ảnh: `POST /auth/me/avatar/uploads` ký presigned POST dưới `avatars/<userId>/` (JPEG / PNG / WebP, tối đa 2 MB, không SVG), `PUT /auth/me/avatar { key }` chỉ nhận key dưới thư mục của chính user đó, `DELETE /auth/me/avatar` gỡ ảnh; ảnh cũ bị xoá khỏi storage. `GET /auth/me` trả thêm `avatarUrl` (signed URL, `null` nếu chưa có ảnh). Tài khoản chỉ đăng nhập bằng provider (không có mật khẩu) chưa đặt được mật khẩu ở đây.
 
 ## Theo client
 
@@ -142,7 +143,7 @@ Mỗi môi trường một client (ít nhất tách prod): secret của local n�
 ## Test
 
 - `@repo/nest-common/auth`: unit test (argon2id kể cả vector chuẩn, JWT, `RevokedSessions`, guard, socket middleware).
-- api: `test/auth.e2e-spec.ts` (cookie / token mode, xoay token, phát hiện dùng lại, đăng xuất, đổi mật khẩu; access token bị từ chối ngay sau khi session kết thúc). `test/oauth.e2e-spec.ts`: luồng provider với Google / GitHub giả (stub `fetch`): PKCE, state dùng 1 lần, cookie `oauth_state`, `next` ngoài site, quy tắc liên kết, liên kết chờ (`oauth_link`), registration closed, luồng mobile + exchange. socket: `test/gateway.e2e-spec.ts` từ chối token của session đã thu hồi. Route khác trong e2e dùng `bearer(app)` từ `test/create-app.ts`.
+- api: `test/auth.e2e-spec.ts` (cookie / token mode, xoay token, phát hiện dùng lại, đăng xuất, đổi mật khẩu, ảnh đại diện; access token bị từ chối ngay sau khi session kết thúc). `test/oauth.e2e-spec.ts`: luồng provider với Google / GitHub giả (stub `fetch`): PKCE, state dùng 1 lần, cookie `oauth_state`, `next` ngoài site, quy tắc liên kết, liên kết chờ (`oauth_link`), registration closed, luồng mobile + exchange. socket: `test/gateway.e2e-spec.ts` từ chối token của session đã thu hồi. Route khác trong e2e dùng `bearer(app)` từ `test/create-app.ts`.
 - Controller có guard trong unit test: `overrideGuard(...)` nếu cần.
 - Playwright: project `setup` (`tests/auth.setup.ts`) đăng ký + đăng nhập qua UI một lần, lưu cookie vào `.auth/user.json`; test khác dùng lại. Test đăng xuất **PHẢI** tự đăng nhập session riêng: đăng xuất session dùng chung làm các test chạy song song nhận 401. `tests/auth.spec.ts`: chuyển hướng login, sai mật khẩu, tab đăng ký + tạo tài khoản, thông báo lỗi provider, refresh trước khi render, đăng xuất. Playwright nâng `AUTH_RATE_LIMIT` (nhiều test đăng nhập trong 1 phút). Không có test với provider thật.
 - mobile: `src/lib/oauth.spec.ts` (PKCE, đổi mã, huỷ, lỗi), `session.spec.ts` (đăng ký).

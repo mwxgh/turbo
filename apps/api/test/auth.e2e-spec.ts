@@ -18,6 +18,7 @@ import { parseCookies } from '@repo/nest-common/auth'
 import { userRoom } from '@repo/socket-events'
 
 import { env } from '../src/env'
+import { FilesService } from '../src/files/files.service'
 import { createApp } from './create-app'
 
 const PASSWORD = 'correct horse battery'
@@ -251,6 +252,80 @@ describe('Auth (e2e)', () => {
     await http()
       .post('/api/auth/login')
       .send({ login: 'jane', password: 'new password 123' })
+      .expect(200)
+  })
+
+  it('sets a profile photo from its own upload, and clears it', async () => {
+    const { accessToken, user } = (await register()).body
+    const auth = { authorization: `Bearer ${accessToken}` }
+    const remove = vi
+      .spyOn(app.get(FilesService), 'remove')
+      .mockResolvedValue(undefined)
+
+    await http()
+      .post('/api/auth/me/avatar/uploads')
+      .set(auth)
+      .send({ fileName: 'x.svg', contentType: 'image/svg+xml', size: 100 })
+      .expect(400)
+    const { body: upload } = await http()
+      .post('/api/auth/me/avatar/uploads')
+      .set(auth)
+      .send({ fileName: 'me.png', contentType: 'image/png', size: 100 })
+      .expect(201)
+    expect(upload.key).toMatch(new RegExp(`^avatars/${user.id}/`))
+
+    // Another user's (or any other) object is refused
+    await http()
+      .put('/api/auth/me/avatar')
+      .set(auth)
+      .send({ key: 'avatars/someone-else/x/me.png' })
+      .expect(400)
+    const { body: set } = await http()
+      .put('/api/auth/me/avatar')
+      .set(auth)
+      .send({ key: upload.key })
+      .expect(200)
+    expect(set).toMatchObject({ avatarKey: upload.key })
+    expect(set.avatarUrl).toContain(upload.key)
+    expect(set).not.toHaveProperty('passwordHash')
+    expect((await me(accessToken).expect(200)).body.avatarUrl).toContain(
+      upload.key,
+    )
+
+    const { body: cleared } = await http()
+      .delete('/api/auth/me/avatar')
+      .set(auth)
+      .expect(200)
+    expect(cleared).toMatchObject({ avatarKey: null, avatarUrl: null })
+    expect(remove).toHaveBeenCalledWith(upload.key)
+  })
+
+  it('renames the user and changes the username, refusing a taken one', async () => {
+    await register('taken@example.com', 'taken')
+    const { accessToken } = (await register()).body
+    const patch = (body: object) =>
+      http()
+        .patch('/api/auth/me')
+        .set('authorization', `Bearer ${accessToken}`)
+        .send(body)
+
+    const { body } = await patch({
+      name: ' Jane D ',
+      username: 'Jane.New',
+    }).expect(200)
+    expect(body).toMatchObject({ name: 'Jane D', username: 'jane.new' })
+    expect(body).not.toHaveProperty('passwordHash')
+
+    await patch({ username: 'taken' }).expect(409)
+    await patch({ username: 'no spaces' }).expect(400)
+    await patch({ username: 'me@x' }).expect(400)
+    // '' removes the name; the username is kept when not sent
+    const { body: cleared } = await patch({ name: '' }).expect(200)
+    expect(cleared).toMatchObject({ name: null, username: 'jane.new' })
+
+    await http()
+      .post('/api/auth/login')
+      .send({ login: 'jane.new', password: PASSWORD })
       .expect(200)
   })
 })

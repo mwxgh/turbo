@@ -9,9 +9,10 @@ import {
   LayoutGrid,
   LogOut,
   type PulsoIcon,
+  UserCog,
 } from 'pulsoicon-react'
 
-import type { User } from '@repo/types'
+import type { Me, User } from '@repo/types'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,6 +43,7 @@ import {
 import { cn } from '@repo/ui/lib/utils'
 
 import { NotificationBell } from '@/components/notification-bell'
+import { UserAvatar } from '@/components/user-avatar'
 import { displayName, signOut } from '@/components/user-menu'
 import { type AppEntry, appOf, launcherApps } from '@/lib/apps'
 
@@ -60,14 +62,6 @@ export function activeHref(pathname: string, groups: SectionGroup[]) {
   return rest
     .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
     .sort((a, b) => b.length - a.length)[0]
-}
-
-/** Two letters for the avatar: initials of the name, else the start of the handle. */
-const initials = (name: string) => {
-  const words = name.trim().split(/\s+/)
-  return (
-    words.length > 1 ? `${words[0]![0]}${words.at(-1)![0]}` : name.slice(0, 2)
-  ).toUpperCase()
 }
 
 function AppTile({ app, className }: { app: AppEntry; className?: string }) {
@@ -139,18 +133,10 @@ function AppSwitcher({ app, user }: { app: AppEntry; user: User | null }) {
 }
 
 /** Sidebar foot: who is signed in; opens the account menu. */
-function AccountMenu({ user }: { user: User }) {
+function AccountMenu({ user }: { user: Me }) {
   const { isMobile } = useSidebar()
   const name = displayName(user)
-  const avatar = (
-    <span
-      aria-hidden="true"
-      className="flex size-8 shrink-0 items-center justify-center rounded-lg
-        bg-muted text-xs font-medium"
-    >
-      {initials(name)}
-    </span>
-  )
+  const avatar = <UserAvatar user={user} />
   const who = (
     <span className="grid min-w-0 flex-1 text-left leading-tight">
       <span className="truncate font-medium">{name}</span>
@@ -191,6 +177,10 @@ function AccountMenu({ user }: { user: User }) {
               Tất cả ứng dụng
             </DropdownMenuItem>
             <DropdownMenuSeparator />
+            <DropdownMenuItem render={<Link href="/account" />}>
+              <UserCog aria-hidden="true" />
+              Cài đặt tài khoản
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={signOut}>
               <LogOut aria-hidden="true" />
               Đăng xuất
@@ -213,7 +203,7 @@ function SectionSidebar({
   groups: SectionGroup[]
   active: string | undefined
   app: AppEntry | undefined
-  user: User | null
+  user: Me | null
 }) {
   const { isMobile, setOpenMobile } = useSidebar()
   return (
@@ -277,7 +267,7 @@ export function SectionNav({
 }: {
   label: string
   groups: SectionGroup[]
-  user: User | null
+  user: Me | null
   children: React.ReactNode
 }) {
   const pathname = usePathname()
