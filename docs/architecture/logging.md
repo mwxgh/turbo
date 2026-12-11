@@ -14,7 +14,7 @@ enforced-by:
 
 - Log qua `Logger` của Nest (`new Logger(MyService.name)`) hoặc `PinoLogger` / `@InjectPinoLogger()` từ `@repo/nest-common/logger`. **Không** dùng `console.log`.
 - **Không** log secret: token, password, header `authorization` / `cookie`, nội dung `.env`. Request log của pino chỉ chứa `method`, `url`, `statusCode` (không có header).
-- Cần tìm kiếm theo field → dùng `PinoLogger` (cú pháp pino: object trước, message sau): `this.logger.info({ helloId: id }, 'hello created')`.
+- Cần tìm kiếm theo field → dùng `PinoLogger` (cú pháp pino: object trước, message sau): `this.logger.info({ taskId: id }, 'task created')`.
 
 ## Một dòng log
 
@@ -25,7 +25,7 @@ enforced-by:
   "service": "api",
   "env": "dev",
   "reqId": "abc-1",
-  "req": { "method": "GET", "url": "/api/hellos" },
+  "req": { "method": "GET", "url": "/api/planner/tasks" },
   "res": { "statusCode": 200 },
   "responseTime": 82,
   "msg": "request completed"

@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common'
 
 import { PrismaService } from '@repo/db/nest'
+import { today } from '@repo/utils'
 
 import type { AgendaItem } from '../agenda.js'
-import { today } from '../dates.js'
 
 /** The planner's own part of the day (ADR 0039): today's tasks and habits. */
 @Injectable()

@@ -59,12 +59,24 @@ describe('mobile session', () => {
       )
     })
 
-    await expect(apiFetch('/hellos')).resolves.toEqual({ ok: true })
+    await expect(apiFetch('/planner/tasks')).resolves.toEqual({ ok: true })
     expect(calls).toEqual([
-      '/hellos Bearer access-1',
+      '/planner/tasks Bearer access-1',
       '/auth/refresh ',
-      '/hellos Bearer access-2',
+      '/planner/tasks Bearer access-2',
     ])
+  })
+
+  it('keeps the tokens when the refresh fails for another reason (offline, 5xx)', async () => {
+    const before = accessToken()
+    expect(before).toBeDefined()
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+      new TypeError('offline'),
+    )
+    expect(await refreshSession()).toBe(false)
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(json({}, 503))
+    expect(await refreshSession()).toBe(false)
+    expect(accessToken()).toBe(before)
   })
 
   it('signs out when the refresh is refused, and after a restart stays signed out', async () => {

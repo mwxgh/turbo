@@ -5,11 +5,15 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common'
 
+import { SOCKET_EMITTER } from '@repo/agenda/notifications'
 import type { User } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
+import type { SocketEmitter } from '@repo/infra/redis/socket-emitter'
 import {
   AccessTokens,
   type AuthUser,
@@ -20,6 +24,11 @@ import {
   parseRefreshToken,
   verifyPassword,
 } from '@repo/nest-common/auth'
+import {
+  SOCKET_NAMESPACE,
+  type ServerToClientEvents,
+  userRoom,
+} from '@repo/socket-events'
 
 import { AuthRegistration, env } from '../env'
 import type { ChangePasswordDto } from './dto/change-password.dto'
@@ -61,7 +70,13 @@ export class AuthService {
     private readonly prisma: PrismaService,
     @Inject(AccessTokens) private readonly tokens: AccessTokens,
     @Inject(RevokedSessions) private readonly revoked: RevokedSessions,
+    // Global via NotificationsCoreModule; absent only in tests that leave it out
+    @Optional()
+    @Inject(SOCKET_EMITTER)
+    private readonly sockets?: SocketEmitter<ServerToClientEvents>,
   ) {}
+
+  private readonly logger = new Logger(AuthService.name)
 
   async register(dto: RegisterDto, meta: ClientMeta): Promise<IssuedSession> {
     if (env.AUTH_REGISTRATION !== AuthRegistration.Open)
@@ -166,7 +181,8 @@ export class AuthService {
       where: { id: session.id, tokenHash: session.tokenHash, revokedAt: null },
       data: {
         tokenHash: hash,
-        prevTokenHash: isCurrent ? session.tokenHash : session.prevTokenHash,
+        // The token being replaced stays valid for the grace window, also when a concurrent refresh replaced it
+        prevTokenHash: session.tokenHash,
         rotatedAt: new Date(now),
         expiresAt: this.refreshExpiry(),
         ...this.client(meta),
@@ -232,6 +248,15 @@ export class AuthService {
       select: { id: true },
     })
     await this.revoked.revoke(...ended.map((session) => session.id))
+    // Sockets authenticate only on connect: close them; this device reconnects with its valid token
+    try {
+      this.sockets
+        ?.of(SOCKET_NAMESPACE)
+        .in(userRoom(id))
+        .disconnectSockets(true)
+    } catch (error) {
+      this.logger.warn(`Sockets of ${id} not closed: ${String(error)}`)
+    }
   }
 
   /** Ends the session in the database and for its access tokens. */

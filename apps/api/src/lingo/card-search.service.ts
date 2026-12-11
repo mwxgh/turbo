@@ -224,6 +224,7 @@ export class CardSearchService implements OnApplicationBootstrap {
   async reindexAll() {
     await this.safely('reindex', async (index) => {
       await index.ensure(INDEX, CARD_INDEX)
+      const startedAt = new Date()
       const ids: string[] = []
       for (let cursor: string | undefined; ;) {
         const cards = await this.prisma.lingoCard.findMany({
@@ -242,6 +243,12 @@ export class CardSearchService implements OnApplicationBootstrap {
         { bool: { must_not: { ids: { values: ids } } } },
         true,
       )
+      // Cards created during the scan may sit behind the cursor and were just dropped: put them back
+      const fresh = await this.prisma.lingoCard.findMany({
+        where: { createdAt: { gte: startedAt } },
+        select: cardSelect,
+      })
+      if (fresh.length) await index.upsert(INDEX, fresh.map(toDoc), true)
       this.logger.log(`indexed ${ids.length} cards`)
     })
   }

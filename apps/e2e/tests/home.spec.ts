@@ -14,11 +14,6 @@ test('home lists the apps and the support card', async ({ page }) => {
     await expect(
       page.getByRole('link', { name: new RegExp(name) }).first(),
     ).toBeVisible()
-  // Reference apps stay reachable by URL only
-  for (const name of ['Hellos', 'Chat', 'Files'])
-    await expect(
-      page.getByRole('link', { name: new RegExp(name) }),
-    ).toHaveCount(0)
   // The Ko-fi panel itself is not opened: e2e stays off the network
   await expect(
     page.getByRole('heading', { name: 'Buy me a coffee', level: 2 }),

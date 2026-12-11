@@ -38,11 +38,26 @@ describe('HTTP hardening (e2e)', () => {
     // Any signed token passes the auth guard; the presign is computed locally (no S3)
     const res = await request(app.getHttpServer())
       .post('/api/files/uploads')
-      .set('authorization', await bearer(app))
+      .set('authorization', await bearer(app, 'ADMIN'))
       .send({ fileName: 'a.pdf', contentType: 'application/pdf', size: 1 })
       .expect(201)
     expect(res.headers['x-ratelimit-limit']).toBe('100000')
     expect(Number(res.headers['x-ratelimit-remaining'])).toBeLessThan(100000)
+  })
+
+  it('lets only admins use storage', async () => {
+    const server = app.getHttpServer()
+    const user = await bearer(app)
+    await request(server)
+      .post('/api/files/uploads')
+      .set('authorization', user)
+      .send({ fileName: 'a.pdf', contentType: 'application/pdf', size: 1 })
+      .expect(403)
+    await request(server)
+      .delete('/api/files')
+      .query({ key: 'uploads/2026/01/x/a.pdf' })
+      .set('authorization', user)
+      .expect(403)
   })
 
   it('leaves controllers without the guard unlimited (health probes)', async () => {

@@ -22,6 +22,8 @@ describe('AdminUsersService', () => {
       update: vi.fn(),
     },
     session: { findMany: vi.fn(), updateMany: vi.fn() },
+    $queryRaw: vi.fn(),
+    $transaction: vi.fn((run: (tx: unknown) => unknown) => run(prisma)),
   }
   const revoked = { revoke: vi.fn() }
   const disconnectSockets = vi.fn()
@@ -34,6 +36,7 @@ describe('AdminUsersService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    prisma.$queryRaw.mockResolvedValue([{ id: admin }, { id: target }])
     service = new AdminUsersService(
       prisma as unknown as PrismaService,
       revoked as unknown as RevokedSessions,
@@ -62,6 +65,17 @@ describe('AdminUsersService', () => {
     )
     await expect(service.disable(admin, admin)).rejects.toThrow(
       BadRequestException,
+    )
+    expect(prisma.user.update).not.toHaveBeenCalled()
+  })
+
+  it('never demotes or locks the last active admin', async () => {
+    prisma.$queryRaw.mockResolvedValue([{ id: target }])
+    await expect(service.setRole(admin, target, 'USER')).rejects.toThrow(
+      'at least one admin',
+    )
+    await expect(service.disable(admin, target)).rejects.toThrow(
+      'at least one admin',
     )
     expect(prisma.user.update).not.toHaveBeenCalled()
   })

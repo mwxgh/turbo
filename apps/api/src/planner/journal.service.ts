@@ -2,9 +2,8 @@ import { Injectable } from '@nestjs/common'
 
 import { type Prisma, toPrismaListArgs } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
-import { type ListQuery, paginated } from '@repo/utils'
+import { type ListQuery, paginated, toDay, today } from '@repo/utils'
 
-import { toDay, today } from './dates'
 import type {
   CreatePlannerJournalEntryDto,
   UpdatePlannerJournalEntryDto,

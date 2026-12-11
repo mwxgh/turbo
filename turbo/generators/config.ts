@@ -11,8 +11,8 @@ import type { PlopTypes } from '@turbo/gen'
  *   infra     client of an infrastructure service in @repo/infra (subpath @repo/infra/<name>)
  *   resource  CRUD resource: Prisma model + Nest module (api) + list/form page (web)
  *
- * Templates live next to this file and follow the reference code in the repo
- * (`apps/api/src/hellos`, `apps/web/app/(app)/hellos`, `packages/socket-events`, `packages/ui`).
+ * Templates live next to this file; the `resource` templates are the CRUD reference itself
+ * (list endpoint + DataTable + TanStack Form), the others follow `packages/infra`, `packages/ui`.
  * Generated files are formatted with Prettier (import order included).
  */
 

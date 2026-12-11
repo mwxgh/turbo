@@ -1,8 +1,10 @@
 /**
  * 12-week TOEIC study plan (built for 650 → 800+, works for any target): what to do each week,
  * measured on that week's activity only. Like the roadmap, nothing is stored: the plan starts on
- * the day (UTC) of the learner's first placement test, in 7-day weeks, recomputed on every request.
+ * the day (Vietnam time) of the learner's first placement test, in 7-day weeks, recomputed on every request.
  */
+import { dayRange } from '@repo/utils'
+
 import {
   type RoadmapStats,
   type RoadmapTask,
@@ -24,7 +26,7 @@ export interface PlanWeek {
   title: string
   focus: string
   tips: string[]
-  /** ISO dates: 7 days from `start` (00:00 UTC) to `end` (excluded) */
+  /** ISO dates: 7 days from `start` (00:00 Vietnam time) to `end` (excluded) */
   start: string | null
   end: string | null
   /** done: every task done; missed: the week is over without it */
@@ -256,11 +258,9 @@ export const TOEIC_PLAN: WeekSpec[] = [
   },
 ]
 
-/** 00:00 UTC of the day holding `date`: the plan starts on the placement test's day. */
+/** 00:00 Vietnam time of the day holding `date`: the plan starts on the placement test's day. */
 export function dayStart(date: Date): Date {
-  return new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
-  )
+  return dayRange(date).start
 }
 
 /** Date range of week `n` (1-based) of a plan starting on `start`. */

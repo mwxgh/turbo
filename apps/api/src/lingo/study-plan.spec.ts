@@ -53,9 +53,12 @@ describe('study plan', () => {
     ])
   })
 
-  it('starts on the day of the placement test, 00:00 UTC', () => {
-    expect(dayStart(new Date('2026-11-16T23:30:00.000Z'))).toEqual(monday)
-    expect(dayStart(monday)).toEqual(monday)
+  it('starts on the day of the placement test, 00:00 Vietnam time', () => {
+    // 06:30 on 17 Nov in Vietnam is still 16 Nov in UTC
+    const vnMidnight = new Date('2026-11-16T17:00:00.000Z')
+    expect(dayStart(new Date('2026-11-16T23:30:00.000Z'))).toEqual(vnMidnight)
+    expect(dayStart(new Date('2026-11-17T16:59:00.000Z'))).toEqual(vnMidnight)
+    expect(dayStart(vnMidnight)).toEqual(vnMidnight)
   })
 
   it('knows the current week and nothing outside the plan', () => {

@@ -17,16 +17,18 @@ import {
 
 type Scores = Record<string, { scaled?: number }> | null
 
-/** Sum of the scaled sections, or null when one is missing. */
-function totalOf(scores: Scores): number | null {
-  const scaled = Object.values(scores ?? {}).map((s) => s.scaled)
-  if (!scaled.length) return null
+/** Sum of the scaled score of every section of the exam, or null when one is missing. */
+export function totalOf(
+  scores: Scores,
+  sections: readonly { code: string }[],
+): number | null {
   let total = 0
-  for (const s of scaled) {
-    if (s === undefined) return null
-    total += s
+  for (const { code } of sections) {
+    const scaled = scores?.[code]?.scaled
+    if (scaled === undefined) return null
+    total += scaled
   }
-  return total
+  return sections.length ? total : null
 }
 
 /** ts-fsrs Review state: the card was learned at least once */
@@ -86,7 +88,7 @@ export class RoadmapService {
 
     const totals = scored.map((a) => ({
       mode: a.mode,
-      total: totalOf(a.scores as Scores),
+      total: totalOf(a.scores as Scores, exam.sections),
     }))
     const stats: RoadmapStats = {
       estimate: totals.find((t) => t.total !== null)?.total ?? null,

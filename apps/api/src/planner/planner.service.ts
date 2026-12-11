@@ -13,9 +13,8 @@ import {
   toPrismaListArgs,
 } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
-import { type ListQuery, paginated } from '@repo/utils'
+import { type ListQuery, paginated, toDay } from '@repo/utils'
 
-import { toDay } from './dates'
 import type {
   CreatePlannerTaskDto,
   PlannerRangeQueryDto,

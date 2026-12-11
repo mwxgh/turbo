@@ -54,7 +54,7 @@ gitGraph
 | `release/X.Y.Z`                                    | `develop`                            | `main` **và** `develop`                         | đến khi phát hành | Đóng băng tính năng, chỉ nhận `fix/*`                     |
 | `hotfix/X.Y.Z`                                     | `main`                               | `main` **và** `develop` (+ `release/*` đang mở) | rất ngắn          | Sửa lỗi khẩn cấp trên production                          |
 
-Đặt tên: chữ thường, số, `.` `_` `-` (vd. `feature/hello-pagination`). `release/` và `hotfix/` **bắt buộc** đúng `X.Y.Z` vì version này thành tag.
+Đặt tên: chữ thường, số, `.` `_` `-` (vd. `feature/task-pagination`). `release/` và `hotfix/` **bắt buộc** đúng `X.Y.Z` vì version này thành tag.
 
 Tên nhánh được kiểm tra ở 3 chỗ, cùng một luật (`scripts/gitflow-check.sh --branch <tên>`):
 
@@ -93,9 +93,9 @@ sh scripts/gitflow-check.sh feature/login main      # ✖ Only release/* and hot
 
 ```bash
 git switch develop && git pull
-git switch -c feature/hello-pagination
+git switch -c feature/task-pagination
 # … code, commit theo Conventional Commits
-git push -u origin feature/hello-pagination
+git push -u origin feature/task-pagination
 # Mở MR/PR → develop (mẫu Default), chờ check + review, squash/merge
 ```
 
@@ -131,7 +131,7 @@ git push -u origin feature/hello-pagination
 ```text
 <type>(<scope>): <mô tả ngắn, ≤ 72 ký tự>
 
-feat(api): add hellos pagination
+feat(api): add planner task pagination
 fix(web): show api validation errors
 chore(deps): update nestjs to 12.3.0
 ```

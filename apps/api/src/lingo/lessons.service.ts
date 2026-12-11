@@ -84,26 +84,32 @@ export class LessonsService {
       ),
     ]
     if (!tags.length) return new Map<string, LessonProgress>()
-    const [goal, answers] = await Promise.all([
+    // One window per tag: a shared one lets a busy tag push a quieter one out
+    const [goal, ...perTag] = await Promise.all([
       this.lingo.goal(userId, exam),
-      this.prisma.lingoAnswer.findMany({
-        where: {
-          correct: { not: null },
-          question: { skillTags: { hasSome: tags } },
-          attempt: { userId, exam, submittedAt: { not: null } },
-        },
-        orderBy: { answeredAt: 'desc' },
-        take: LESSON_WINDOW * tags.length,
-        select: { correct: true, question: { select: { skillTags: true } } },
-      }),
+      ...tags.map((tag) =>
+        this.prisma.lingoAnswer.findMany({
+          where: {
+            correct: { not: null },
+            question: { skillTags: { has: tag } },
+            attempt: { userId, exam, submittedAt: { not: null } },
+          },
+          orderBy: { answeredAt: 'desc' },
+          take: LESSON_WINDOW,
+          select: { correct: true },
+        }),
+      ),
     ])
-    return skillProgress(
-      answers.map((a) => ({
-        correct: a.correct,
-        skillTags: a.question.skillTags,
-      })),
-      tags,
-      lessonGoal(goal.targetScore ?? DEFAULT_TARGET),
+    const target = lessonGoal(goal.targetScore ?? DEFAULT_TARGET)
+    return new Map(
+      tags.map((tag, i) => [
+        tag,
+        skillProgress(
+          perTag[i]!.map((a) => ({ correct: a.correct, skillTags: [tag] })),
+          [tag],
+          target,
+        ).get(tag)!,
+      ]),
     )
   }
 

@@ -356,29 +356,66 @@ export class PracticeService {
     if (body.choice != null && body.choice >= options.length)
       throw new BadRequestException(`choice must be below ${options.length}`)
 
-    await this.prisma.lingoAnswer.update({
-      where: { id: answer.id },
-      data: {
-        ...(body.choice !== undefined && {
-          response:
-            body.choice === null ? Prisma.DbNull : { choice: body.choice },
-          answeredAt: new Date(),
-        }),
-        ...(body.timeMs !== undefined && { timeMs: body.timeMs }),
-        ...(body.flagged !== undefined && { flagged: body.flagged }),
-      },
+    await this.prisma.$transaction(async (tx) => {
+      // Locks the attempt row until commit, so a concurrent submit grades after this answer or
+      // this answer sees the submit and stops (no answer saved after grading)
+      const open = await tx.lingoAttempt.updateMany({
+        where: { id: attemptId, userId, submittedAt: null },
+        data: { submittedAt: null },
+      })
+      if (!open.count) throw new ConflictException('Attempt already submitted')
+      await tx.lingoAnswer.update({
+        where: { id: answer.id },
+        data: {
+          ...(body.choice !== undefined && {
+            response:
+              body.choice === null ? Prisma.DbNull : { choice: body.choice },
+            answeredAt: new Date(),
+          }),
+          ...(body.timeMs !== undefined && { timeMs: body.timeMs }),
+          ...(body.flagged !== undefined && { flagged: body.flagged }),
+        },
+      })
     })
   }
 
   /** Grades every answer; unanswered questions count as wrong. */
   async submit(userId: string, id: string) {
-    const attempt = await this.prisma.lingoAttempt.findFirst({
-      where: { id, userId },
-      include: { answers: { include: answerInclude } },
-    })
-    if (!attempt) throw new NotFoundException('Attempt not found')
-    if (attempt.submittedAt) return this.view(userId, id)
+    const graded = await this.prisma.$transaction(
+      async (tx) => {
+        const now = new Date()
+        // Claims the attempt (row lock until commit): a concurrent submit or answer waits for it
+        const claimed = await tx.lingoAttempt.updateMany({
+          where: { id, userId, submittedAt: null },
+          data: { submittedAt: now },
+        })
+        if (!claimed.count) return false
+        const attempt = await tx.lingoAttempt.findUniqueOrThrow({
+          where: { id },
+          include: { answers: { include: answerInclude } },
+        })
+        await this.grade(tx, attempt, now)
+        return true
+      },
+      { timeout: 30_000 },
+    ) // a full test grades ~200 answers one update each
+    if (!graded) {
+      const exists = await this.prisma.lingoAttempt.count({
+        where: { id, userId },
+      })
+      if (!exists) throw new NotFoundException('Attempt not found')
+    }
+    return this.view(userId, id)
+  }
 
+  /** Grades the answers of a claimed attempt and stores the scores (inside the submit transaction). */
+  private async grade(
+    tx: Prisma.TransactionClient,
+    attempt: Prisma.LingoAttemptGetPayload<{
+      include: { answers: { include: typeof answerInclude } }
+    }>,
+    now: Date,
+  ) {
     const exam = getExam(attempt.exam)
     const graded = attempt.answers.map((a) => {
       const choice = (a.response as unknown as ChoiceAnswer | null)?.choice
@@ -412,24 +449,18 @@ export class PracticeService {
         if (s) s.scaled = scaledScore(section.score, s.correct, s.total)
       }
 
-    const now = new Date()
-    await this.prisma.$transaction([
-      ...graded.map((g) =>
-        this.prisma.lingoAnswer.update({
-          where: { id: g.id },
-          data: { correct: g.correct, answeredAt: g.answeredAt ?? now },
-        }),
-      ),
-      this.prisma.lingoAttempt.update({
-        where: { id },
-        data: {
-          submittedAt: now,
-          correct: graded.filter((g) => g.correct).length,
-          scores,
-        },
-      }),
-    ])
-    return this.view(userId, id)
+    for (const g of graded)
+      await tx.lingoAnswer.update({
+        where: { id: g.id },
+        data: { correct: g.correct, answeredAt: g.answeredAt ?? now },
+      })
+    await tx.lingoAttempt.update({
+      where: { id: attempt.id },
+      data: {
+        correct: graded.filter((g) => g.correct).length,
+        scores,
+      },
+    })
   }
 
   /** Questions the learner last answered wrong, newest first. */

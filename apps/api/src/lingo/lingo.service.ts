@@ -120,50 +120,64 @@ export class LingoService {
 
   async dashboard(userId: string, code: string) {
     const exam = getExam(code)
-    const [goal, review, attempts, answers, reviewDays, recentAnswers] =
-      await Promise.all([
-        this.goal(userId, code),
-        this.vocab.queueCounts(userId, code),
-        this.prisma.lingoAttempt.findMany({
-          where: { userId, exam: code, submittedAt: { not: null } },
-          orderBy: { submittedAt: 'desc' },
-          select: {
-            id: true,
-            mode: true,
-            parts: true,
-            total: true,
-            correct: true,
-            submittedAt: true,
+    const [
+      goal,
+      review,
+      attempts,
+      answers,
+      reviewDays,
+      recentAnswers,
+      answered,
+    ] = await Promise.all([
+      this.goal(userId, code),
+      this.vocab.queueCounts(userId, code),
+      this.prisma.lingoAttempt.findMany({
+        where: { userId, exam: code, submittedAt: { not: null } },
+        orderBy: { submittedAt: 'desc' },
+        select: {
+          id: true,
+          mode: true,
+          parts: true,
+          total: true,
+          correct: true,
+          submittedAt: true,
+        },
+      }),
+      this.prisma.lingoAnswer.findMany({
+        where: {
+          correct: { not: null },
+          attempt: { userId, exam: code, submittedAt: { not: null } },
+        },
+        orderBy: { answeredAt: 'desc' },
+        take: STATS_WINDOW,
+        select: {
+          correct: true,
+          question: {
+            select: { skillTags: true, item: { select: { part: true } } },
           },
-        }),
-        this.prisma.lingoAnswer.findMany({
-          where: {
-            correct: { not: null },
-            attempt: { userId, exam: code, submittedAt: { not: null } },
-          },
-          orderBy: { answeredAt: 'desc' },
-          take: STATS_WINDOW,
-          select: {
-            correct: true,
-            question: {
-              select: { skillTags: true, item: { select: { part: true } } },
-            },
-          },
-        }),
-        this.prisma.lingoCardState.findMany({
-          where: { userId, lastReview: { not: null } },
-          select: { lastReview: true },
-          orderBy: { lastReview: 'desc' },
-          take: 2000,
-        }),
-        this.prisma.lingoAnswer.findMany({
-          where: {
-            answeredAt: { gte: activitySince() },
-            attempt: { userId, exam: code },
-          },
-          select: { answeredAt: true },
-        }),
-      ])
+        },
+      }),
+      this.prisma.lingoCardState.findMany({
+        where: { userId, lastReview: { not: null } },
+        select: { lastReview: true },
+        orderBy: { lastReview: 'desc' },
+        take: 2000,
+      }),
+      this.prisma.lingoAnswer.findMany({
+        where: {
+          answeredAt: { gte: activitySince() },
+          attempt: { userId, exam: code },
+        },
+        select: { answeredAt: true },
+      }),
+      // All graded answers: `answers` above is only the last STATS_WINDOW
+      this.prisma.lingoAnswer.count({
+        where: {
+          correct: { not: null },
+          attempt: { userId, exam: code, submittedAt: { not: null } },
+        },
+      }),
+    ])
 
     const byPart = new Map<string, { correct: number; total: number }>()
     const byTag = new Map<string, { correct: number; total: number }>()
@@ -190,7 +204,7 @@ export class LingoService {
       review,
       totals: {
         attempts: attempts.length,
-        answered: answers.length,
+        answered,
         accuracy: accuracy({
           correct: answers.filter((a) => a.correct).length,
           total: answers.length,

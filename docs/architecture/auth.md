@@ -42,7 +42,7 @@ sequenceDiagram
   participant A as api
   B->>A: POST /auth/login (credentials: include)
   A-->>B: Set-Cookie access_token, refresh_token (httpOnly, SameSite=Lax)
-  B->>W: GET /hellos (cookies)
+  B->>W: GET /planner (cookies)
   alt access_token hết hạn, còn refresh_token
     W->>A: POST /auth/refresh (forward Cookie)
     A-->>W: Set-Cookie mới
@@ -142,7 +142,7 @@ Mỗi môi trường một client (ít nhất tách prod): secret của local n�
 ## Test
 
 - `@repo/nest-common/auth`: unit test (argon2id kể cả vector chuẩn, JWT, `RevokedSessions`, guard, socket middleware).
-- api: `test/auth.e2e-spec.ts` (cookie / token mode, xoay token, phát hiện dùng lại, đăng xuất, đổi mật khẩu; access token bị từ chối ngay sau khi session kết thúc). `test/oauth.e2e-spec.ts`: luồng provider với Google / GitHub giả (stub `fetch`): PKCE, state dùng 1 lần, cookie `oauth_state`, `next` ngoài site, quy tắc liên kết, liên kết chờ (`oauth_link`), registration closed, luồng mobile + exchange. socket: `test/chat.e2e-spec.ts` từ chối token của session đã thu hồi. Route khác trong e2e dùng `bearer(app)` từ `test/create-app.ts`.
+- api: `test/auth.e2e-spec.ts` (cookie / token mode, xoay token, phát hiện dùng lại, đăng xuất, đổi mật khẩu; access token bị từ chối ngay sau khi session kết thúc). `test/oauth.e2e-spec.ts`: luồng provider với Google / GitHub giả (stub `fetch`): PKCE, state dùng 1 lần, cookie `oauth_state`, `next` ngoài site, quy tắc liên kết, liên kết chờ (`oauth_link`), registration closed, luồng mobile + exchange. socket: `test/gateway.e2e-spec.ts` từ chối token của session đã thu hồi. Route khác trong e2e dùng `bearer(app)` từ `test/create-app.ts`.
 - Controller có guard trong unit test: `overrideGuard(...)` nếu cần.
 - Playwright: project `setup` (`tests/auth.setup.ts`) đăng ký + đăng nhập qua UI một lần, lưu cookie vào `.auth/user.json`; test khác dùng lại. Test đăng xuất **PHẢI** tự đăng nhập session riêng: đăng xuất session dùng chung làm các test chạy song song nhận 401. `tests/auth.spec.ts`: chuyển hướng login, sai mật khẩu, tab đăng ký + tạo tài khoản, thông báo lỗi provider, refresh trước khi render, đăng xuất. Playwright nâng `AUTH_RATE_LIMIT` (nhiều test đăng nhập trong 1 phút). Không có test với provider thật.
 - mobile: `src/lib/oauth.spec.ts` (PKCE, đổi mã, huỷ, lỗi), `session.spec.ts` (đăng ký).

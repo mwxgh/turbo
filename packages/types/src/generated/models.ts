@@ -3,13 +3,6 @@
 import type { LimitDepth, JsonValue } from '../helpers.js'
 import type { LingoAttemptMode, LingoBatchSource, LingoBatchStatus, LingoChatRole, LingoContentStatus, LingoDifficulty, LingoTestKind, NotificationKind, PlannerActivityAction, PlannerMood, PlannerPriority, PlannerStatus, Role, StudioCategory, StudioLevel, StudioStatus } from './enums.js'
 
-export interface Hello {
-  id: string
-  message: string
-  createdAt: string
-  updatedAt: string
-}
-
 /** Someone who signs in: with a password and / or external providers (`UserIdentity`);
  * `passwordHash` stays null for accounts that only use a provider. */
 export interface User {

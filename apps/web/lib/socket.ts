@@ -11,15 +11,10 @@ import {
 import { redirectToLogin, refreshSession } from './auth'
 import { publicEnv } from './env'
 
-export type { ChatMessage } from '@repo/socket-events'
-
 /** `connect_error` message when the handshake has no valid access token (`@repo/nest-common/auth`). */
 export const SOCKET_UNAUTHORIZED = 'unauthorized'
 
 export type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>
-
-/** emitWithAck rejects after this instead of waiting forever for a lost ack. */
-export const ACK_TIMEOUT_MS = 5_000
 
 let socket: AppSocket | undefined
 
@@ -30,7 +25,6 @@ export function getSocket(): AppSocket {
   const created: AppSocket = io(`${publicEnv.socketUrl}${SOCKET_NAMESPACE}`, {
     autoConnect: false,
     withCredentials: true,
-    ackTimeout: ACK_TIMEOUT_MS,
   })
   // Expired access token: refresh once, then reconnect; a second refusal means signed out
   let retried = false
@@ -52,7 +46,7 @@ export function getSocket(): AppSocket {
 let users = 0
 
 /**
- * Opens the shared connection for one user of it (the chat, the notification bell) and returns
+ * Opens the shared connection for one user of it (the notification bell, …) and returns
  * its release: the connection closes when the last user releases it.
  */
 export function acquireSocket(): { socket: AppSocket; release: () => void } {

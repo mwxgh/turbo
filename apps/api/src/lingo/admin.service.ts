@@ -444,6 +444,12 @@ export class AdminService {
     const ids = new Map(found.map((i) => [i.contentHash, i.id]))
     // Exam order: parts in order, items as written
     const itemIds = hashes.flatMap((h) => ids.get(h) ?? [])
+    const written = Object.values(fixture.items).flat().length
+    // An invalid, draft or unpublished item would silently shrink the published test
+    if (itemIds.length !== written)
+      throw new BadRequestException(
+        `Test "${fixture.title}": ${written - itemIds.length} of ${written} items are invalid or not published`,
+      )
     return this.prisma.lingoTest.create({
       data: {
         exam: exam.code,
