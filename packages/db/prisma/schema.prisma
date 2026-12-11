@@ -46,6 +46,7 @@ model User {
   lingoGoals      LingoGoal[]
   lingoDecks      LingoDeck[]
   lingoCardStates LingoCardState[]
+  lingoReviewDays LingoReviewDay[]
   lingoChats      LingoChat[]
   lingoTests      LingoTest[]
 
@@ -359,6 +360,19 @@ model LingoCardState {
   @@id([userId, cardId])
   @@index([userId, due])
   @@map("lingo_card_states")
+}
+
+/// A day (Vietnam time) the learner reviewed cards of an exam: card states keep only the last
+/// review, so the streak needs this log
+model LingoReviewDay {
+  userId String   @map("user_id") @db.Uuid
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Deck exam ('' for a deck without one)
+  exam   String   @db.VarChar(32)
+  day    DateTime @db.Date
+
+  @@id([userId, exam, day])
+  @@map("lingo_review_days")
 }
 
 /// Who wrote a message of an AI tutor chat

@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { PrismaService } from '@repo/db/nest'
 import { AccessTokens } from '@repo/nest-common/auth'
+import { addDaysToKey, toDateKey, toDay } from '@repo/utils'
 
 import { AdminService } from '../src/lingo/admin.service'
 import { lingoContentSchema } from '../src/lingo/content-file'
@@ -157,6 +158,22 @@ describe('Lingo (e2e)', () => {
       }
     ).sections.flatMap((s) => s.parts)
     expect(parts.find((p) => p.code === 'P5')?.published).toBe(30)
+  })
+
+  it('imports a deck with the same term twice once', async () => {
+    const service = app.get(AdminService)
+    const { id: adminId } = await prisma.user.findFirstOrThrow({
+      where: { role: 'ADMIN' },
+      orderBy: { createdAt: 'desc' },
+    })
+    const content = lingoContentSchema.parse(toeicTestContent())
+    const deck = content.decks[0]!
+    deck.title = 'e2e duplicate terms'
+    deck.cards = [deck.cards[0]!, { ...deck.cards[0]!, term: 'ACCEPT' }]
+    content.items = {}
+    content.tests = []
+    const result = await service.importContent(adminId, content)
+    expect(result.cards).toMatchObject({ succeeded: 1, duplicates: 1 })
   })
 
   it('refuses to publish a test whose items are not all published', async () => {
@@ -445,6 +462,14 @@ describe('Lingo (e2e)', () => {
     ).body as { scores: Record<string, { scaled?: number }> }
     expect(graded.scores.L?.scaled).toBeGreaterThanOrEqual(5)
     expect(graded.scores.R?.scaled).toBeGreaterThanOrEqual(5)
+    const placements = (
+      await as(other)
+        .get(
+          `/attempts?filter=${encodeURIComponent(JSON.stringify({ mode: 'PLACEMENT' }))}`,
+        )
+        .expect(200)
+    ).body as { items: { id: string }[] }
+    expect(placements.items.map((a) => a.id)).toEqual([placement.id])
 
     const after = (await as(other).get('/roadmap/TOEIC_LR').expect(200))
       .body as Roadmap
@@ -502,6 +527,24 @@ describe('Lingo (e2e)', () => {
       lessons: { total: expect.any(Number) as number },
     })
     expect(dashboard.activity.at(-1)?.count).toBe(3)
+
+    // A review day stays in the streak after the same cards are reviewed again later
+    const { userId } = reviewed.body as { userId: string }
+    expect(
+      await prisma.lingoReviewDay.count({
+        where: { userId, exam: 'TOEIC_LR' },
+      }),
+    ).toBe(1)
+    await prisma.lingoReviewDay.create({
+      data: {
+        userId,
+        exam: 'TOEIC_LR',
+        day: toDay(addDaysToKey(toDateKey(new Date()), -1)),
+      },
+    })
+    const later = (await as(learner).get('/dashboard/TOEIC_LR').expect(200))
+      .body as { streak: number }
+    expect(later.streak).toBe(2)
   })
 
   it('learns the "từ mở rộng" of a card in the learner\'s own deck', async () => {
