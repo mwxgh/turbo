@@ -376,7 +376,7 @@ export class AdminService {
   private async importDeck(examCode: string, { cards, ...deck }: DeckContent) {
     const { id: deckId } =
       (await this.prisma.lingoDeck.findFirst({
-        where: { ownerId: null, title: deck.title },
+        where: { ownerId: null, exam: examCode, title: deck.title },
       })) ??
       (await this.prisma.lingoDeck.create({
         data: {
@@ -395,9 +395,14 @@ export class AdminService {
       ).map((c) => [c.term.toLowerCase(), c.id]),
     )
     const fresh: Prisma.LingoCardCreateManyInput[] = []
+    const seen = new Set<string>()
     for (const card of cards) {
       const data = { ...card, topic: deck.topic, deckId }
-      const id = stored.get(card.term.toLowerCase())
+      const key = card.term.toLowerCase()
+      // The same term twice in one file is stored once (first wins), like a stored one
+      if (seen.has(key)) continue
+      seen.add(key)
+      const id = stored.get(key)
       if (!id) fresh.push(data)
       else
         await this.prisma.lingoCard.update({

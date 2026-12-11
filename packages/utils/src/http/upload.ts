@@ -59,7 +59,11 @@ export function uploadFile<T = unknown>(
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(event.loaded / event.total)
     }
+    const onAbort = () => xhr.abort()
+    // A signal shared by several uploads would otherwise keep every finished xhr alive
+    const release = () => signal?.removeEventListener('abort', onAbort)
     xhr.onload = () => {
+      release()
       let body: unknown
       try {
         body = xhr.responseText ? JSON.parse(xhr.responseText) : null
@@ -69,9 +73,15 @@ export function uploadFile<T = unknown>(
       if (xhr.status >= 200 && xhr.status < 300) resolve(body as T)
       else reject(new UploadError(xhr.status, body))
     }
-    xhr.onerror = () => reject(new UploadError(0, null, 'Network error'))
-    xhr.onabort = () => reject(new DOMException('Upload aborted', 'AbortError'))
-    signal?.addEventListener('abort', () => xhr.abort(), { once: true })
+    xhr.onerror = () => {
+      release()
+      reject(new UploadError(0, null, 'Network error'))
+    }
+    xhr.onabort = () => {
+      release()
+      reject(new DOMException('Upload aborted', 'AbortError'))
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
 
     const body = new FormData()
     for (const [name, value] of Object.entries(fields)) body.append(name, value)

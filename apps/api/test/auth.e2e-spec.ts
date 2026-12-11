@@ -84,6 +84,10 @@ describe('Auth (e2e)', () => {
       COOKIES.refresh,
     ])
     for (const cookie of raw) expect(cookie).toMatch(/HttpOnly.*SameSite=Lax/i)
+    // The access cookie ends 30 s before the 900 s token, so proxy.ts refreshes in time
+    expect(raw.find((c) => c.startsWith(`${COOKIES.access}=`))).toMatch(
+      /Max-Age=870;/,
+    )
 
     const me = await http()
       .get('/api/auth/me')

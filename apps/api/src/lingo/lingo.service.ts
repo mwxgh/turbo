@@ -6,6 +6,7 @@ import {
   ACTIVITY_DAYS,
   activitySince,
   dailyCounts,
+  dayKeyOf,
   dayStreak,
   toDateKey,
 } from '@repo/utils'
@@ -157,11 +158,10 @@ export class LingoService {
           },
         },
       }),
-      this.prisma.lingoCardState.findMany({
-        where: { userId, lastReview: { not: null } },
-        select: { lastReview: true },
-        orderBy: { lastReview: 'desc' },
-        take: 2000,
+      // Every day with a card review (card states keep only the last one)
+      this.prisma.lingoReviewDay.findMany({
+        where: { userId, exam: code },
+        select: { day: true },
       }),
       this.prisma.lingoAnswer.findMany({
         where: {
@@ -196,7 +196,7 @@ export class LingoService {
 
     const studyDays = new Set([
       ...attempts.map((a) => toDateKey(a.submittedAt!)),
-      ...reviewDays.map((r) => toDateKey(r.lastReview!)),
+      ...reviewDays.map((r) => dayKeyOf(r.day)),
     ])
 
     return {

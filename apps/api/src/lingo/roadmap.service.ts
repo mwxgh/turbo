@@ -14,6 +14,7 @@ import {
   currentWeekOf,
   dayStart,
 } from './study-plan'
+import { REVIEW_STATE } from './vocab.service'
 
 type Scores = Record<string, { scaled?: number }> | null
 
@@ -30,9 +31,6 @@ export function totalOf(
   }
   return sections.length ? total : null
 }
-
-/** ts-fsrs Review state: the card was learned at least once */
-const REVIEW_STATE = 2
 
 @Injectable()
 export class RoadmapService {
@@ -70,7 +68,11 @@ export class RoadmapService {
         select: { test: { select: { kind: true } } },
       }),
       this.prisma.lingoCardState.count({
-        where: { userId, state: { gte: REVIEW_STATE } },
+        where: {
+          userId,
+          state: { gte: REVIEW_STATE },
+          card: { deck: { exam: exam.code } },
+        },
       }),
       ...parts.map((part) =>
         this.prisma.lingoAnswer.findMany({
@@ -158,7 +160,11 @@ export class RoadmapService {
         },
       }),
       this.prisma.lingoCardState.findMany({
-        where: { userId, createdAt: { gte: start } },
+        where: {
+          userId,
+          createdAt: { gte: start },
+          card: { deck: { exam } },
+        },
         select: { createdAt: true },
       }),
       this.prisma.lingoAttempt.findMany({
