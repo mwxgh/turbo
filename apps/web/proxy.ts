@@ -18,10 +18,15 @@ export async function proxy(request: NextRequest) {
 
   if (PUBLIC_PATHS.includes(pathname) || hasAccess) return NextResponse.next()
 
+  const forwardedFor = request.headers.get('x-forwarded-for')
   const res = hasRefresh
     ? await fetch(`${serverApiUrl}/auth/refresh`, {
         method: 'POST',
-        headers: { cookie: request.headers.get('cookie') ?? '' },
+        headers: {
+          cookie: request.headers.get('cookie') ?? '',
+          // Rate-limited per client by the api, as for Server Components (lib/api-server.ts)
+          ...(forwardedFor && { 'x-forwarded-for': forwardedFor }),
+        },
         cache: 'no-store',
       }).catch(() => null)
     : null
