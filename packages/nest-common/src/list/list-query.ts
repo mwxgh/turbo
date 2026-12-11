@@ -67,7 +67,7 @@ const describeFilters = (spec: ListSpec): string => {
 /**
  * Swagger docs for a list endpoint generated from its spec (allowed filters,
  * operators, sort fields, keyword fields):
- *   @Get() @ApiListQuery(helloListSpec) findAll(@Query() q: ListQueryDto)
+ *   @Get() @ApiListQuery(taskListSpec) findAll(@Query() q: ListQueryDto)
  */
 export const ApiListQuery = (spec: ListSpec) =>
   applyDecorators(

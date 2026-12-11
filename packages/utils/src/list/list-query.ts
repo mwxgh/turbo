@@ -115,7 +115,7 @@ export const defineListSpec = <const S extends ListSpec>(spec: S): S => spec
  * `defineListSpec` with field names checked against a model type, e.g. the
  * Prisma-generated one – a typo or a renamed column fails at compile time:
  *
- *   export const helloListSpec = defineListSpecFor<Hello>()({ sortable: ['message'] })
+ *   export const taskListSpec = defineListSpecFor<PlannerTask>()({ sortable: ['title'] })
  */
 export const defineListSpecFor =
   <TModel>() =>
@@ -342,7 +342,7 @@ export function normalizeKeyword(keyword?: string): string | undefined {
 
 /**
  * Client helper: query string for a list endpoint (filter sent as JSON).
- *   apiFetch(`/hellos?${listQueryToSearchParams({ keyword, filter })}`)
+ *   apiFetch(`/planner/tasks/list?${listQueryToSearchParams({ keyword, filter })}`)
  */
 export function listQueryToSearchParams(
   query: Partial<ListQuery>,

@@ -34,21 +34,9 @@ async function seedAdmin() {
   console.log(`Seeded admin ${email}.`)
 }
 
-async function seedHellos() {
-  if ((await prisma.hello.count()) > 0) {
-    console.log('hellos already seeded, skipping.')
-    return
-  }
-  await prisma.hello.createMany({
-    data: [{ message: 'Hello, world!' }, { message: 'Xin chào!' }],
-  })
-  console.log('Seeded hellos.')
-}
-
 /** Accounts and sample rows only: learning content goes to the database with `pnpm --filter api content:import` (ADR 0032). */
 async function main() {
   await seedAdmin()
-  await seedHellos()
 }
 
 main()

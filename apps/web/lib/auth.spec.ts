@@ -6,7 +6,9 @@ const { refreshSession, safeNext } = await import('./auth')
 
 describe('safeNext', () => {
   it('keeps same-site paths only', () => {
-    expect(safeNext('/hellos?page=2')).toBe('/hellos?page=2')
+    expect(safeNext('/planner/tasks?view=week')).toBe(
+      '/planner/tasks?view=week',
+    )
     for (const bad of [
       '//evil.com',
       '/\\evil.com',

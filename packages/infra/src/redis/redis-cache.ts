@@ -10,8 +10,8 @@ export const escapeGlob = (value: string) => value.replace(/[*?[\]\\]/g, '\\$&')
 /**
  * JSON values in Redis – keys are relative to the client's `keyPrefix`:
  *
- *   const hellos = await cache.getOrSet('hellos:count', 60, () => prisma.hello.count())
- *   await cache.delByPrefix('hellos:') // after a write
+ *   const notes = await cache.getOrSet('notes:count', 60, () => prisma.plannerNote.count())
+ *   await cache.delByPrefix('notes:') // after a write
  */
 @Injectable()
 export class RedisCache {

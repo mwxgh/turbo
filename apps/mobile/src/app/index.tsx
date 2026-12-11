@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'expo-router'
 import { ScrollView, Text, View } from 'react-native'
 
 import { Button } from '../components/button'
@@ -35,9 +34,6 @@ export default function Home() {
           {env.appEnv} → {env.apiUrl}
         </Text>
       </View>
-      <Link href="/hellos" asChild>
-        <Button label="Open hellos" />
-      </Link>
       <Button label="Sign out" variant="ghost" onPress={() => void signOut()} />
     </ScrollView>
   )

@@ -23,7 +23,6 @@ App trong launcher (`/studio`). Trước đây Studio chỉ sinh project (ADR 00
 | DevOps & Cloud | `/studio/devops`           | Linux, CI/CD, Kubernetes, cloud, giám sát…                          |
 | Khoa học MT    | `/studio/computer-science` | Cấu trúc dữ liệu, giải thuật, thiết kế hệ thống                     |
 | Bảo mật        | `/studio/security`         | OWASP, xác thực và phân quyền…                                      |
-| Hỏi AI         | `/studio/chat`             | Hỏi đáp lập trình, có thể hỏi trong ngữ cảnh một bài                |
 | Tạo project    | `/studio/generator`        | Bộ sinh project (ADR 0018)                                          |
 | Quản lý        | `/studio/manage`           | Chỉ admin: soạn chủ đề, bài, quiz, lộ trình                         |
 
@@ -86,8 +85,9 @@ Trang một lộ trình vẽ theo kiểu roadmap.sh: các bước nằm trên m�
 
 ## 6. Phạm vi
 
-| Đã có / đang làm                              | Sau                                          |
-| --------------------------------------------- | -------------------------------------------- |
-| Đọc bài, quiz, tiến độ, lộ trình, khu vườn    | AI sinh nháp bài và quiz trong trang Quản lý |
-| Trang Quản lý: chủ đề, bài, quiz, lộ trình    | Bài tập code chạy trong trình duyệt          |
-| Hỏi AI (dùng chung model với Lingo, ADR 0017) | Bình luận dưới bài                           |
+| Đã có / đang làm                           | Sau                                           |
+| ------------------------------------------ | --------------------------------------------- |
+| Đọc bài, quiz, tiến độ, lộ trình, khu vườn | AI sinh nháp bài và quiz trong trang Quản lý  |
+| Trang Quản lý: chủ đề, bài, quiz, lộ trình | Bài tập code chạy trong trình duyệt           |
+|                                            | Bình luận dưới bài                            |
+|                                            | Hỏi AI (dùng chung model với Lingo, ADR 0017) |

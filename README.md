@@ -76,7 +76,7 @@ Tài liệu dự án (quy trình, yêu cầu, kiến trúc, ADR) ở [`docs/`](d
 
 ### NestJS apps (`api`, `socket`, `worker`)
 
-- **Cấu trúc `src/`** (mặc định của Nest): `main.ts`, `app.module.ts`, `app.setup.ts`, `env.ts` ở gốc `src/`; mỗi thư mục là **một module có controller/service** (`files/`, `health/`, `hellos/`, `chat/`). Hạ tầng dùng chung nằm ở package: `PrismaModule`/`PrismaService`/`PrismaExceptionFilter` → `@repo/db/nest`, `jsonReplacer` → `@repo/nest-common`, `RedisIoAdapter` → `@repo/infra/redis/socket-io`.
+- **Cấu trúc `src/`** (mặc định của Nest): `main.ts`, `app.module.ts`, `app.setup.ts`, `env.ts` ở gốc `src/`; mỗi thư mục là **một module có controller/service** (`files/`, `health/`, `planner/`, `notifications/`). Hạ tầng dùng chung nằm ở package: `PrismaModule`/`PrismaService`/`PrismaExceptionFilter` → `@repo/db/nest`, `jsonReplacer` → `@repo/nest-common`, `RedisIoAdapter` → `@repo/infra/redis/socket-io`.
 - **ESM** (`"type": "module"`), import tương đối **không cần đuôi** (`./app.module`): type-check bằng `moduleResolution: Bundler`, khi build SWC tự thêm `.js`. Cấu hình dùng chung trong `@repo/typescript-config`: `nestjs.json` (tsconfig) + `nest.swcrc` (Nest CLI trỏ tới qua `builder.options.swcrcPath`) – app Nest mới chỉ cần `extends` và chép `nest-cli.json`. Package `@repo/*` (build bằng `tsc`) vẫn giữ đuôi `.js`.
 - **Build bằng Nest CLI + SWC** (`nest build`, builder `swc` trong `nest-cli.json`, mặc định SWC của Nest + `nest.swcrc`) → `dist/` (giữ cấu trúc thư mục). Build **không** type-check – lỗi type bị chặn bởi `check-types` (turbo/CI).
 - **Dev**: `nest start --watch --type-check --env-file .env` (SWC khởi động lại app ngay, `tsc` chạy song song và in lỗi type ra terminal); debug: `pnpm --filter api start:debug`.
@@ -90,7 +90,7 @@ Tài liệu dự án (quy trình, yêu cầu, kiến trúc, ADR) ở [`docs/`](d
 - **Auth** (mặc định chặn): mọi route api/socket cần đăng nhập trừ `@Public()`. Email/username + mật khẩu (argon2id), access JWT 15 phút + refresh token xoay vòng; web dùng cookie httpOnly (`proxy.ts` refresh trước khi render), mobile dùng Bearer + `expo-secure-store`. Admin đầu tiên: `ADMIN_*` trong `packages/db/.env` rồi `pnpm db:seed`. Chi tiết: [docs/architecture/auth.md](docs/architecture/auth.md).
 - **Bảo mật HTTP (api, `app.setup.ts` + `app.module.ts`)**:
   - `helmet`: security header; CSP chỉ bật ở `prod` (Swagger UI ở dev/stg cần inline asset).
-  - Rate limit **opt-in theo controller**: gắn `@UseGuards(ThrottlerGuard)` (từ `@nestjs/throttler`) lên controller cần limit (đang gắn: `hellos`, `files`); controller không gắn thì không bị limit (vd. `health`). Bộ đếm dùng chung qua Redis (`RedisThrottlerStorage` từ `@repo/infra/redis`), mặc định `RATE_LIMIT=100` request / `RATE_LIMIT_TTL_SECONDS=60` / IP. Đổi mức cho controller/route: `@Throttle({ default: { limit, ttl } })`; bỏ một route trong controller đã gắn: `@SkipThrottle()`. **Controller mới nhận request từ ngoài nhớ gắn guard.** Chi tiết: [docs/architecture/rate-limit.md](docs/architecture/rate-limit.md).
+  - Rate limit **opt-in theo controller**: gắn `@UseGuards(ThrottlerGuard)` (từ `@nestjs/throttler`) lên controller cần limit (vd. `planner`, `files`); controller không gắn thì không bị limit (vd. `health`). Bộ đếm dùng chung qua Redis (`RedisThrottlerStorage` từ `@repo/infra/redis`), mặc định `RATE_LIMIT=100` request / `RATE_LIMIT_TTL_SECONDS=60` / IP. Đổi mức cho controller/route: `@Throttle({ default: { limit, ttl } })`; bỏ một route trong controller đã gắn: `@SkipThrottle()`. **Controller mới nhận request từ ngoài nhớ gắn guard.** Chi tiết: [docs/architecture/rate-limit.md](docs/architecture/rate-limit.md).
   - Body limit: `BODY_LIMIT=100kb` cho JSON và form, áp cho cả app (middleware Express, không theo module). File upload đi thẳng lên S3 nên không cần limit lớn.
   - Sau load balancer / ingress: đặt `TRUST_PROXY=<số proxy>` để rate limit theo IP thật (`X-Forwarded-For`), nếu không mọi client chung một bộ đếm.
   - Lưu ý: Server Component / Server Action của web gọi api từ IP của server Next → chung một bộ đếm; tăng `RATE_LIMIT`, hoặc không gắn / `@SkipThrottle()` cho route đó nếu trang SSR nhiều.
@@ -114,24 +114,23 @@ apps/api/src/<feature>/
 
 rồi import module vào `app.module.ts`. DTO là nguồn duy nhất cho input; Swagger (`/api/docs-json`) mô tả cả input lẫn output.
 
-Mẫu tham khảo: `apps/api/src/hellos` – CRUD đầy đủ trên bảng `hellos` (phần mẫu, `pnpm template:init --strip-examples` gỡ đi; `pnpm gen resource` sinh lại đúng dạng này):
+Mẫu tham khảo: `pnpm gen resource` sinh một CRUD đầy đủ (model Prisma + module Nest + trang list/form); code thật cùng dạng: `apps/api/src/planner` (`planner.controller.ts`, `planner.list-spec.ts`):
 
-| Method   | Path                             | Mô tả                       |
-| -------- | -------------------------------- | --------------------------- |
-| `GET`    | `/api/hellos?page=1&pageSize=20` | Danh sách (phân trang)      |
-| `GET`    | `/api/hellos/:id`                | Chi tiết (404 nếu không có) |
-| `POST`   | `/api/hellos`                    | Tạo `{ "message": "..." }`  |
-| `PATCH`  | `/api/hellos/:id`                | Cập nhật                    |
-| `DELETE` | `/api/hellos/:id`                | Xoá (204)                   |
+| Method   | Path                                         | Mô tả                  |
+| -------- | -------------------------------------------- | ---------------------- |
+| `GET`    | `/api/planner/tasks/list?page=1&pageSize=20` | Danh sách (phân trang) |
+| `POST`   | `/api/planner/tasks`                         | Tạo                    |
+| `PATCH`  | `/api/planner/tasks/:id`                     | Cập nhật               |
+| `DELETE` | `/api/planner/tasks/:id`                     | Xoá (204)              |
 
 ### Danh sách: tìm kiếm, lọc, sắp xếp, phân trang
 
 Mọi endpoint danh sách nhận cùng một query (cách gọi giống btp-backoffice-web; dùng **một thuật ngữ `sort`**):
 
 ```text
-GET /api/hellos?page=1&pageSize=20&keyword=xin&sortBy=createdAt&sortDir=desc
-               &filter={"message":{"contains":"chào"},"createdAt":{"from":"2026-10-01","to":"2026-10-31"}}
-GET /api/hellos?filter[message][startsWith]=X&filter[id][]=<uuid>&filter[id][]=<uuid>
+GET /api/planner/tasks/list?page=1&pageSize=20&keyword=xin&sortBy=createdAt&sortDir=desc
+               &filter={"title":{"contains":"chào"},"createdAt":{"from":"2026-10-01","to":"2026-10-31"}}
+GET /api/planner/tasks/list?filter[title][startsWith]=X&filter[id][]=<uuid>&filter[id][]=<uuid>
 ```
 
 | Dạng giá trị `filter`    | Ý nghĩa                                                                                                                    |
@@ -242,8 +241,8 @@ constructor(
   @InjectRedis() private readonly redis: Redis, // lệnh Redis thô
   private readonly cache: RedisCache, // JSON
 ) {}
-await this.cache.getOrSet('hellos:count', 60, () => this.prisma.hello.count())
-await this.cache.delByPrefix('hellos:') // sau khi ghi
+await this.cache.getOrSet('notes:count', 60, () => this.prisma.plannerNote.count())
+await this.cache.delByPrefix('notes:') // sau khi ghi
 ```
 
 - **Key prefix theo môi trường** (`dev:`, `stg:`, `prod:` từ `APP_ENV`): nhiều môi trường dùng chung một Redis không đụng key của nhau. `keyPrefix` của ioredis không áp dụng cho pattern `SCAN` và kênh pub/sub – `RedisCache.delByPrefix` và `RedisIoAdapter` đã tự xử lý.
@@ -286,7 +285,7 @@ STORAGE_BUCKET=btp
 - Server `NAME` = `default` (không có thì server đầu); `PUBLIC_ENDPOINT` (URL trình duyệt upload tới) mặc định = `ENDPOINT`; `REGION` mặc định `us-east-1`. Thiếu / JSON sai → api không khởi động.
 - Bucket phải cho phép CORS `POST` từ origin của web (MinIO mặc định cho phép mọi origin).
 - Local: `pnpm infra:up` chạy RustFS ở `http://127.0.0.1:9000` (key `dev-access-key` / `dev-secret-key`, bucket `turbo-dev` + CORS do `storage-init` tạo) – giá trị mặc định trong `apps/api/.env.example`.
-- Giới hạn 50 MB: `MAX_UPLOAD_BYTES` (`apps/api/src/files/storage.ts`). Test không cần storage: `apps/api/test/storage-env.ts` (ký offline), Playwright giả lập S3.
+- Giới hạn 50 MB: `MAX_UPLOAD_BYTES` (`apps/api/src/files/storage.ts`). Test không cần storage: `apps/api/test/storage-env.ts` (ký offline).
 - Cần đăng nhập: `files` không có `@Public()` nên `AuthGuard` global chặn người chưa đăng nhập (ADR [0005](docs/decisions/0005-auth-cookie-web-bearer-mobile-mac-dinh-chan.md), [0007](docs/decisions/0007-upload-file-bang-presigned-post.md)).
 
 ### Utils (`@repo/utils`)
@@ -310,7 +309,7 @@ Thêm helper: tạo `src/<thư mục>/<module>.ts` (+ `<module>.spec.ts` cạnh 
 
 ### Socket events (`@repo/socket-events`)
 
-Tên event, payload và ack khai báo **một nơi** trong `packages/socket-events/src/index.ts` (`ServerToClientEvents`, `ClientToServerEvents`, `Ack<T>`, `ChatMessage`, `SOCKET_NAMESPACE`). Gateway (`Server<...>`) và web (`Socket<...>`) cùng import → đổi event mà một bên chưa theo thì `check-types` báo lỗi ngay.
+Tên event, payload và ack khai báo **một nơi** trong `packages/socket-events/src/index.ts` (`ServerToClientEvents`, `ClientToServerEvents`, `NotificationPayload`, `SOCKET_NAMESPACE`, `userRoom`). Gateway (`Server<...>`) và web (`Socket<...>`) cùng import → đổi event mà một bên chưa theo thì `check-types` báo lỗi ngay.
 
 - Handler `@SubscribeMessage` trả về `Ack<T>` → client nhận qua `emitWithAck`.
 - Payload được validate bằng DTO class + `validateDto()` trong gateway (không dùng `ValidationPipe`, vì lỗi từ pipe không tới được ack của client).
@@ -328,7 +327,7 @@ app/
     layout.tsx
     page.tsx            /
     _components/        component chỉ trang chủ dùng (_ = không thành route)
-    hellos/             /hellos – CRUD mẫu
+    planner/ lingo/ …   mỗi app một thư mục
   (auth)/               trang public (khai trong PUBLIC_PATHS của proxy.ts)
     login/              /login
 components/             component dùng ở nhiều route (user-menu, env-badge, theme-provider)
@@ -338,20 +337,19 @@ lib/                    api, auth, env, socket, query client, lib/queries/* (Tan
 - Import khác thư mục dùng alias `@/` (`@/lib/api`, `@/components/user-menu`); `./` chỉ cho file cùng thư mục hoặc thư mục con. ESLint báo lỗi `../`; Prettier xếp nhóm `@/` sau `@repo/`.
 - `lib/env.ts`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL` (browser), `API_URL` (server-only). Kiểm tra bằng `parseUrlEnv` (`@repo/utils`): `stg`/`prod` thiếu URL hoặc trỏ `localhost` → `next build` lỗi (xem [environments](docs/process/environments.md#cấu-hình-theo-môi-trường)).
 - `lib/api.ts`: `apiFetch<T>()` cho Server Components.
-- Kiểu dữ liệu: **model Prisma không khai báo tay** – `import type { Hello } from '@repo/types'` dùng thẳng (ngày đã là `string` như JSON); contract không phải model (health, error, upload) cũng ở `@repo/types`. Input riêng của feature (vd. `HelloInput = Pick<Hello, 'message'>`) khai báo ngay trong feature (`app/(app)/hellos/hello-form.tsx`); quan hệ có sẵn dạng optional (`hello.author?.name`) khi API `include`, cột API giấu → `Omit`. `ActionState` (kết quả Server Action) nằm trong `lib/action-toast.ts`.
+- Kiểu dữ liệu: **model Prisma không khai báo tay** – `import type { PlannerTask } from '@repo/types'` dùng thẳng (ngày đã là `string` như JSON); contract không phải model (health, error, upload) cũng ở `@repo/types`. Input riêng của feature (vd. `TaskInput = Pick<PlannerTask, 'title'>`) khai báo ngay trong feature; quan hệ có sẵn dạng optional (`task.user?.name`) khi API `include`, cột API giấu → `Omit`. `ActionState` (kết quả Server Action) nằm trong `lib/action-toast.ts`.
 
 Tận dụng code Prisma sinh ra ở mọi tầng:
 
-| Nơi                                  | Dùng                                                                         |
-| ------------------------------------ | ---------------------------------------------------------------------------- |
-| list spec (api)                      | `defineListSpecFor<Hello>()` – tên field kiểm tra theo model                 |
-| Swagger DTO response (api)           | `class HelloDto implements Jsonify<Hello>`                                   |
-| service (api)                        | `Prisma.HelloWhereInput`, `HelloOrderByWithRelationInput`, `Hello`           |
-| type cho table / detail / form (web) | `Hello` từ `@repo/types`, `Pick<…>`, enum `Object.values(Status)` cho select |
+| Nơi                                  | Dùng                                                                               |
+| ------------------------------------ | ---------------------------------------------------------------------------------- |
+| list spec (api)                      | `defineListSpecFor<PlannerTask>()` – tên field kiểm tra theo model                 |
+| Swagger DTO response (api)           | `class TaskDto implements Jsonify<PlannerTask>`                                    |
+| service (api)                        | `Prisma.PlannerTaskWhereInput`, `PlannerTaskOrderByWithRelationInput`              |
+| type cho table / detail / form (web) | `PlannerTask` từ `@repo/types`, `Pick<…>`, enum `Object.values(Status)` cho select |
 
 - `lib/socket.ts`: singleton socket.io client, type event từ `@repo/socket-events`.
-- `app/(app)/page.tsx` + `_components/chat.tsx`: trang demo (health API + chat realtime).
-- `app/(app)/hellos`: CRUD mẫu dùng Server Actions (`actions.ts`) gọi API; lỗi validation lấy từ response của API.
+- `app/(app)/page.tsx`: launcher các app + "Today" từ Planner.
 
 ### Mobile (`apps/mobile`)
 
@@ -371,10 +369,9 @@ Expo SDK 58 + Expo Router (`src/app`), cùng bộ thư viện dữ liệu với 
 | Tailwind CSS v4   | `packages/tooling/tailwind-config` (`shared-styles.css`, `postcss.config.mjs`)                                                                                                                                                                       | App: `@import '@repo/tailwind-config'` + `@source` tới `packages/ui/src` (xem `apps/web/app/globals.css`)                                                                                                                                                                                                                                                                                                                         |
 | Theme             | `theme.css` (`:root` sáng, `.dark` tối, màu `oklch`; web import qua `shared-styles.css`, mobile import trực tiếp)                                                                                                                                    | Dark mode: `next-themes` (`apps/web/components/theme-provider.tsx`); nút `ModeToggle` (`@repo/ui/components/mode-toggle`, 1 click đổi sáng ↔ tối, lưu localStorage) ở header trong `app/layout.tsx`; phím tắt `d`                                                                                                                                                                                                                 |
 | shadcn/ui         | `packages/ui/src/components/` – primitive shadcn để phẳng (CLI thêm vào đây: `button`, `select`…); component tự viết dùng nhiều nơi cũng phẳng (`date-picker`, `icon-button`); cụm nhiều file gom thư mục (`data-table/`: `index.tsx` là public API) | Import: `@repo/ui/components/button`, `@repo/ui/components/data-table`, `cn` từ `@repo/ui/lib/utils`                                                                                                                                                                                                                                                                                                                              |
-| TanStack Table v9 | `@repo/ui/components/data-table` (+ `/server` cho prefetch)                                                                                                                                                                                          | Bảng danh sách phía server: `useListTable` + `<DataTable list>` (xem mục dưới); ví dụ `apps/web/app/(app)/hellos/hellos-table.tsx`                                                                                                                                                                                                                                                                                                |
-| TanStack Form     | `apps/web/app/(app)/hellos/hello-form.tsx`                                                                                                                                                                                                           | Validate client (`onChange`) + lỗi API qua `validators.onSubmitAsync` (Server Action)                                                                                                                                                                                                                                                                                                                                             |
-| TanStack Virtual  | `apps/web/app/(app)/_components/chat.tsx`                                                                                                                                                                                                            | Chỉ render dòng đang thấy, tự cuộn tới tin mới                                                                                                                                                                                                                                                                                                                                                                                    |
-| TanStack Query v5 | `apps/web/lib/query-client.ts`, `lib/queries/*`, `app/providers.tsx`                                                                                                                                                                                 | Server Component `prefetchQuery` → `HydrationBoundary` → `useQuery` ở client. Ví dụ: `app/(app)/hellos/hellos-view.tsx` + `use-hello-mutations.ts` (invalidate sau khi ghi, xoá optimistic + rollback). Devtools chỉ có ở development                                                                                                                                                                                             |
+| TanStack Table v9 | `@repo/ui/components/data-table` (+ `/server` cho prefetch)                                                                                                                                                                                          | Bảng danh sách phía server: `useListTable` + `<DataTable list>` (xem mục dưới); ví dụ `apps/web/app/(app)/admin/users/_components/users-table.tsx`                                                                                                                                                                                                                                                                                |
+| TanStack Form     | `apps/web/app/(app)/admin/notifications/_components/announcement-form.tsx`                                                                                                                                                                           | Validate client (`onChange`) + lỗi API qua `validators.onSubmitAsync` (Server Action)                                                                                                                                                                                                                                                                                                                                             |
+| TanStack Query v5 | `apps/web/lib/query-client.ts`, `lib/queries/*`, `app/providers.tsx`                                                                                                                                                                                 | Server Component `prefetchQuery` → `HydrationBoundary` → `useQuery` ở client. Ví dụ: `app/(app)/planner/list/_components/task-list-view.tsx` (invalidate sau khi ghi). Devtools chỉ có ở development                                                                                                                                                                                                                              |
 | Toast (sonner)    | `@repo/ui/components/sonner` (shadcn), `<Toaster />` trong `app/providers.tsx`                                                                                                                                                                       | Mặc định góc trên bên phải, theo theme; màu theo loại (viền + nền nhạt Tailwind): success `green`, error `red`, warning `amber`, info `blue` – sửa ở `toastOptions.classNames`. Server Action: `withToast(createX(input), { success, error })` (`lib/action-toast.ts`) – thành công / lỗi API (mô tả = message) / mất kết nối; mutation khác: `toast.success/error` từ `@repo/ui/components/sonner` (không import thẳng `sonner`) |
 
 ### Bảng danh sách (cấu hình theo cột, như btp)
@@ -382,15 +379,15 @@ Expo SDK 58 + Expo Router (`src/app`), cùng bộ thư viện dữ liệu với 
 Mỗi cột = một field của API (id cột = tên field trong list spec). Chỉ cần bật thuộc tính, `DataTable` tự hiện control và gửi `ListQuery` lên API:
 
 ```tsx
-const col = dataTableColumns<Hello>()
+const col = dataTableColumns<PlannerTask>()
 const columns = col.columns([
-  col.accessor('message', { header: 'Message', enableSorting: true }), // sort
+  col.accessor('title', { header: 'Title', enableSorting: true }), // sort
   col.accessor('code', { header: 'Code', meta: { filterVariant: 'text' } }), // filter[code][contains]
   col.accessor('status', {
     header: 'Status',
     meta: {
       filterVariant: 'select',
-      filterOptions: Object.values(HelloStatus),
+      filterOptions: Object.values(PlannerStatus),
     }, // filter[status]=…
   }),
   col.accessor('createdAt', {
@@ -399,19 +396,19 @@ const columns = col.columns([
     meta: { filterVariant: 'dateRange' },
   }), // {from,to}
   // Thao tác của dòng: cột "Actions" = nút ⋯ mở menu (icon + label); `false` = ẩn với dòng đó
-  actionsColumn<Hello>((hello) => [
-    { label: 'Edit', icon: <Pencil />, onClick: () => edit(hello) },
-    canDelete(hello) && {
+  actionsColumn<PlannerTask>((task) => [
+    { label: 'Edit', icon: <Pencil />, onClick: () => edit(task) },
+    canDelete(task) && {
       label: 'Delete',
       icon: <Trash2 />,
       variant: 'destructive',
-      onClick: () => remove(hello.id),
+      onClick: () => remove(task.id),
     },
   ]),
 ])
 const list = useListTable({
   columns,
-  listQuery: hellosListQueryOptions,
+  listQuery: plannerTaskListQueryOptions,
   getRowId: (h) => h.id,
 })
 return <DataTable list={list} searchPlaceholder="Search…" /> // keyword
@@ -425,7 +422,7 @@ return <DataTable list={list} searchPlaceholder="Search…" /> // keyword
 | `meta.filterVariant: 'dateRange'`                    | 2 field "<header> from" / "<header> to" (`DatePicker` dd/mm/yyyy, nút ×) → `filter[id]={from,to}` (cả ngày, giờ VN) |
 | `searchPlaceholder` (prop của `DataTable`)           | Ô tìm chung → `keyword` (theo `keywordFields` của API)                                                              |
 
-- Trạng thái nằm trên URL (`nuqs`, `?page=2&sortBy=…&filter={…}`): F5 / chia sẻ link giữ nguyên. Page prefetch đúng URL đó: `hellosListQueryOptions(toListQuery(await loadListTableState(searchParams)))`.
+- Trạng thái nằm trên URL (`nuqs`, `?page=2&sortBy=…&filter={…}`): F5 / chia sẻ link giữ nguyên. Page prefetch đúng URL đó: `plannerTaskListQueryOptions(toListQuery(await loadListTableState(searchParams)))`.
 - Bố cục như btp: **khung bộ lọc** (lưới tự chia cột theo độ rộng khung, nhãn trên ô; `meta.filterLabel` đổi nhãn) → **thanh công cụ** bên phải, nút icon + tooltip: Reset (cục tẩy, sáng khi có lọc), Filter + chấm số bộ lọc đang bật (ẩn/hiện khung), Refresh, Columns (ẩn/hiện cột có header chữ).
 - `DataTable` lo sẵn: loading (`aria-busy`), lỗi + Retry, nút Reset filter, và phân trang server (`data-table/pagination.tsx`): "Showing 21–40 of 45", chọn số dòng (`pageSizeOptions`, mặc định 10/20/50/100, API tối đa 100), đầu/trước/số trang có `…`/sau/cuối.
 - Field phải được API cho phép (list spec `sortable` / `filters`), nếu không API trả 400.
@@ -515,7 +512,7 @@ TypeScript ghim **6.0.3** (bản 6.x mới nhất): TS 7.0 chỉ có binary `tsc
 
 ## Git & quy ước commit
 
-- Commit theo [Conventional Commits](https://www.conventionalcommits.org): `feat(api): add hellos pagination`. Scope gợi ý: tên workspace (`api`, `socket`, `worker`, `web`, `db`, `agenda`, `nest-common`, `utils`, …), `tooling` cho `packages/tooling/*`, hoặc `deploy`, `deps`, `ci`.
+- Commit theo [Conventional Commits](https://www.conventionalcommits.org): `feat(api): add planner task pagination`. Scope gợi ý: tên workspace (`api`, `socket`, `worker`, `web`, `db`, `agenda`, `nest-common`, `utils`, …), `tooling` cho `packages/tooling/*`, hoặc `deploy`, `deps`, `ci`.
 - Husky hooks:
   - `pre-commit`: `lint-staged` → Prettier cho file được commit.
   - `commit-msg`: `commitlint`.
@@ -613,16 +610,13 @@ Model sinh ra có `id`, `name`, `createdAt`, `updatedAt` – sửa field trong `
 2. Chạy init (xem trước bằng `--dry-run`, cần working tree sạch):
 
    ```bash
-   pnpm template:init --name acme-portal --scope @acme --strip-examples [--title "Acme Portal"]
+   pnpm template:init --name acme-portal --scope @acme [--title "Acme Portal"]
    ```
 
-   | Option             | Làm gì                                                                                                                                                            |
-   | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `--name`           | Thay `turbo-base`: package root, Docker Compose project, tag image, Expo slug/scheme, JWT issuer; tên hiển thị web/mobile lấy từ `--title` (mặc định từ `--name`) |
-   | `--scope`          | Thay `@repo/` ở mọi file đã track (cả lockfile, import order Prettier, template generator)                                                                        |
-   | `--strip-examples` | Gỡ CRUD `hellos` (db, api, web, mobile, test), widget chat + upload ở trang chủ web; gộp migrations thành một migration `init`                                    |
-
-   Giữ lại có chủ đích: auth, files (presign S3), health, `ChatGateway` của socket + `packages/socket-events` (gateway mẫu; e2e của socket – auth, scale-out qua Redis – chạy trên nó).
+   | Option    | Làm gì                                                                                                                                                            |
+   | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `--name`  | Thay `turbo-base`: package root, Docker Compose project, tag image, Expo slug/scheme, JWT issuer; tên hiển thị web/mobile lấy từ `--title` (mặc định từ `--name`) |
+   | `--scope` | Thay `@repo/` ở mọi file đã track (cả lockfile, import order Prettier, template generator)                                                                        |
 
 3. `pnpm turbo run build lint check-types test`, tạo DB mới: `pnpm infra:up && pnpm db:deploy && pnpm db:seed`.
 4. Cập nhật `.env.example` của từng app, README và `docs/` cho dự án mới.

@@ -44,7 +44,6 @@ export default function RootLayout() {
                   name="index"
                   options={{ title: 'Turborepo base' }}
                 />
-                <Stack.Screen name="hellos" options={{ title: 'Hellos' }} />
               </Stack.Protected>
               <Stack.Protected guard={session === 'signedOut'}>
                 <Stack.Screen name="login" options={{ title: 'Sign in' }} />

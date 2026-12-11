@@ -59,11 +59,11 @@ describe('mobile session', () => {
       )
     })
 
-    await expect(apiFetch('/hellos')).resolves.toEqual({ ok: true })
+    await expect(apiFetch('/planner/tasks')).resolves.toEqual({ ok: true })
     expect(calls).toEqual([
-      '/hellos Bearer access-1',
+      '/planner/tasks Bearer access-1',
       '/auth/refresh ',
-      '/hellos Bearer access-2',
+      '/planner/tasks Bearer access-2',
     ])
   })
 
