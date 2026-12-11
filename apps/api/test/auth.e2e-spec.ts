@@ -1,10 +1,21 @@
 import type { INestApplication } from '@nestjs/common'
 
 import request from 'supertest'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 
+import { SOCKET_EMITTER } from '@repo/agenda/notifications'
 import type { PrismaService } from '@repo/db/nest'
+import type { SocketEmitter } from '@repo/infra/redis/socket-emitter'
 import { parseCookies } from '@repo/nest-common/auth'
+import { userRoom } from '@repo/socket-events'
 
 import { env } from '../src/env'
 import { createApp } from './create-app'
@@ -213,11 +224,19 @@ describe('Auth (e2e)', () => {
       .set('authorization', `Bearer ${laptop.accessToken}`)
       .send({ currentPassword: 'wrong', newPassword: 'new password 123' })
       .expect(400)
+    const disconnectSockets = vi.fn()
+    const inRoom = vi.fn(() => ({ disconnectSockets }))
+    vi.spyOn(app.get<SocketEmitter>(SOCKET_EMITTER), 'of').mockReturnValue({
+      in: inRoom,
+    } as never)
     await http()
       .post('/api/auth/password')
       .set('authorization', `Bearer ${laptop.accessToken}`)
       .send({ currentPassword: PASSWORD, newPassword: 'new password 123' })
       .expect(204)
+    // Open sockets of the account are closed (they authenticate only on connect)
+    expect(inRoom).toHaveBeenCalledWith(userRoom(laptop.user.id as string))
+    expect(disconnectSockets).toHaveBeenCalledWith(true)
 
     const refresh = (refreshToken: string) =>
       http().post('/api/auth/refresh').set(TOKEN_MODE).send({ refreshToken })

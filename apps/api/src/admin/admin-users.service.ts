@@ -73,11 +73,15 @@ export class AdminUsersService {
    */
   async setRole(actorId: string, id: string, role: Role) {
     this.notSelf(actorId, id)
-    const before = await this.prisma.user.findUniqueOrThrow({
-      where: { id },
-      select: { role: true },
+    const before = await this.prisma.$transaction(async (tx) => {
+      if (role !== 'ADMIN') await this.keepAnAdmin(tx, id)
+      const user = await tx.user.findUniqueOrThrow({
+        where: { id },
+        select: { role: true },
+      })
+      await tx.user.update({ where: { id }, data: { role } })
+      return user
     })
-    await this.prisma.user.update({ where: { id }, data: { role } })
     if (before.role === 'ADMIN' && role !== 'ADMIN')
       await this.revokeSessions(id)
   }
@@ -85,11 +89,25 @@ export class AdminUsersService {
   /** Blocks sign-in and refresh, and ends every session at once (access tokens too). */
   async disable(actorId: string, id: string) {
     this.notSelf(actorId, id)
-    await this.prisma.user.update({
-      where: { id },
-      data: { disabledAt: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      await this.keepAnAdmin(tx, id)
+      await tx.user.update({
+        where: { id },
+        data: { disabledAt: new Date() },
+      })
     })
     return this.revokeSessions(id)
+  }
+
+  /**
+   * Refuses to demote or lock the last active admin. Locks the active admin rows until commit, so
+   * two admins demoting each other at once cannot both succeed.
+   */
+  private async keepAnAdmin(tx: Prisma.TransactionClient, id: string) {
+    const admins = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM users WHERE role = 'ADMIN' AND disabled_at IS NULL FOR UPDATE`
+    if (admins.length <= 1 && admins.some((a) => a.id === id))
+      throw new BadRequestException('The platform needs at least one admin')
   }
 
   async enable(id: string) {
