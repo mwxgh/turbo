@@ -299,4 +299,33 @@ describe('Auth (e2e)', () => {
     expect(cleared).toMatchObject({ avatarKey: null, avatarUrl: null })
     expect(remove).toHaveBeenCalledWith(upload.key)
   })
+
+  it('renames the user and changes the username, refusing a taken one', async () => {
+    await register('taken@example.com', 'taken')
+    const { accessToken } = (await register()).body
+    const patch = (body: object) =>
+      http()
+        .patch('/api/auth/me')
+        .set('authorization', `Bearer ${accessToken}`)
+        .send(body)
+
+    const { body } = await patch({
+      name: ' Jane D ',
+      username: 'Jane.New',
+    }).expect(200)
+    expect(body).toMatchObject({ name: 'Jane D', username: 'jane.new' })
+    expect(body).not.toHaveProperty('passwordHash')
+
+    await patch({ username: 'taken' }).expect(409)
+    await patch({ username: 'no spaces' }).expect(400)
+    await patch({ username: 'me@x' }).expect(400)
+    // '' removes the name; the username is kept when not sent
+    const { body: cleared } = await patch({ name: '' }).expect(200)
+    expect(cleared).toMatchObject({ name: null, username: 'jane.new' })
+
+    await http()
+      .post('/api/auth/login')
+      .send({ login: 'jane.new', password: PASSWORD })
+      .expect(200)
+  })
 })

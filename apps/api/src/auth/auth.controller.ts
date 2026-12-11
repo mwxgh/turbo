@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Put,
   Req,
@@ -35,6 +36,7 @@ import { LoginDto } from './dto/login.dto'
 import { RefreshDto } from './dto/refresh.dto'
 import { RegisterDto } from './dto/register.dto'
 import { SetAvatarDto } from './dto/set-avatar.dto'
+import { UpdateProfileDto } from './dto/update-profile.dto'
 import {
   PENDING_LINK_COOKIE,
   PendingLinks,
@@ -136,6 +138,12 @@ export class AuthController {
   @ApiOkResponse({ type: MeDto })
   me(@CurrentUser() user: AuthUser) {
     return this.auth.me(user)
+  }
+
+  @Patch('me')
+  @ApiOkResponse({ type: MeDto })
+  updateProfile(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
+    return this.auth.updateProfile(user, dto)
   }
 
   /** Presigned POST for a profile photo (JPEG, PNG or WebP, up to 2 MB). */

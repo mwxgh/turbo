@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -11,7 +12,7 @@ import {
 } from '@nestjs/common'
 
 import { SOCKET_EMITTER } from '@repo/agenda/notifications'
-import type { User } from '@repo/db'
+import { Prisma, type User } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
 import type { SocketEmitter } from '@repo/infra/redis/socket-emitter'
 import {
@@ -36,6 +37,7 @@ import { AVATAR_PREFIX, FilesService } from '../files/files.service'
 import type { ChangePasswordDto } from './dto/change-password.dto'
 import type { LoginDto } from './dto/login.dto'
 import type { RegisterDto } from './dto/register.dto'
+import type { UpdateProfileDto } from './dto/update-profile.dto'
 
 /** Who is signing in, stored on the session. */
 export interface ClientMeta {
@@ -231,6 +233,27 @@ export class AuthService {
         ? await this.files.readUrl(user.avatarKey)
         : null,
     }
+  }
+
+  /** Changes the name (`''` removes it) and / or the username; a taken username → 409. */
+  async updateProfile(user: AuthUser, { name, username }: UpdateProfileDto) {
+    try {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          ...(name !== undefined && { name: name || null }),
+          ...(username !== undefined && { username }),
+        },
+      })
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      )
+        throw new ConflictException('This username is already taken')
+      throw error
+    }
+    return this.me(user)
   }
 
   /** Presigned POST for a new profile photo, under the user's own `avatars/<id>/`. */
