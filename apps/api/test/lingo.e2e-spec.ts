@@ -382,6 +382,37 @@ describe('Lingo (e2e)', () => {
     expect((retry.body as Attempt).total).toBe(3 - expected)
   })
 
+  it('never keeps an answer saved after grading (save and submit at once)', async () => {
+    const racer = await userToken('USER')
+    const attempt = (
+      await as(racer)
+        .post('/attempts', { exam: 'TOEIC_LR', part: 'P5', count: 3 })
+        .expect(201)
+    ).body as Attempt
+    const saves = attempt.questions.map((q) =>
+      as(racer).put(`/attempts/${attempt.id}/answers/${q.id}`, { choice: 0 }),
+    )
+    const results = await Promise.all([
+      ...saves,
+      as(racer).post(`/attempts/${attempt.id}/submit`),
+    ])
+    expect(results.at(-1)!.status).toBe(200)
+    for (const r of results.slice(0, -1)) expect([204, 409]).toContain(r.status)
+    const answers = await prisma.lingoAnswer.findMany({
+      where: { attemptId: attempt.id },
+      select: {
+        response: true,
+        correct: true,
+        question: { select: { answer: true } },
+      },
+    })
+    for (const a of answers) {
+      const choice = (a.response as { choice?: number } | null)?.choice
+      const key = (a.question.answer as { choice: number }).choice
+      expect(a.correct).toBe(choice !== undefined && choice === key)
+    }
+  })
+
   it('places a learner with a short test of every part and starts the roadmap', async () => {
     const before = (await as(other).get('/roadmap/TOEIC_LR').expect(200))
       .body as Roadmap
