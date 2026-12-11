@@ -7,6 +7,7 @@ import type { AuthResponse } from '@repo/types'
 import {
   AUTH_TRANSPORT_HEADER,
   AUTH_TRANSPORT_TOKEN,
+  ApiError,
   createApiFetch,
 } from '@repo/utils'
 
@@ -125,8 +126,10 @@ export function refreshSession(): Promise<boolean> {
   })
     .then(store)
     .then(() => true)
-    .catch(async () => {
-      await clear()
+    .catch(async (e: unknown) => {
+      // Only a refused refresh ends the session; offline, 5xx or 429 keep the tokens for a retry
+      if (e instanceof ApiError && (e.status === 401 || e.status === 403))
+        await clear()
       return false
     })
     .finally(() => {

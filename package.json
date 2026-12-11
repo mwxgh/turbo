@@ -26,7 +26,7 @@
     "infra:ps": "pnpm infra ps",
     "infra:logs": "pnpm infra logs -f --tail=100",
     "stack:up": "pnpm infra --profile app up -d --build --wait",
-    "stack:down": "pnpm infra --profile app rm -sf migrate api socket web",
+    "stack:down": "pnpm infra --profile app rm -sf migrate api socket worker web",
     "db:generate": "pnpm --filter @repo/db db:generate",
     "db:types": "pnpm --filter @repo/db db:types",
     "db:migrate": "pnpm --filter @repo/db db:migrate",
@@ -43,7 +43,7 @@
     "deps:update": "pnpm update -r -i --latest",
     "docs:convert": "sh scripts/docs-convert.sh",
     "test:cov": "turbo run test:cov",
-    "test:e2e": "turbo run test:e2e --filter=api --filter=socket --filter=@repo/infra",
+    "test:e2e": "turbo run test:e2e --filter=api --filter=socket --filter=worker --filter=@repo/infra",
     "test:e2e:browser": "turbo run test:e2e --filter=e2e"
   },
   "devDependencies": {

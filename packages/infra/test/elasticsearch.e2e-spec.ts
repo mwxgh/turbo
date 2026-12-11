@@ -53,6 +53,17 @@ describe('@repo/infra/elasticsearch against a real cluster', () => {
     )
   })
 
+  it('creates an index once when instances race to create it', async () => {
+    const definition = {
+      mappings: { properties: { word: { type: 'text' as const } } },
+    }
+    const created = await Promise.all(
+      Array.from({ length: 4 }, () => indices.ensure('race', definition)),
+    )
+    expect(created.filter(Boolean)).toHaveLength(1)
+    await indices.drop('race')
+  })
+
   it('upserts, searches and deletes documents', async () => {
     await indices.upsert(
       'words',

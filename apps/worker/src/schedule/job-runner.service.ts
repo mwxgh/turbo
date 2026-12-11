@@ -3,13 +3,8 @@ import { Injectable, Logger } from '@nestjs/common'
 import { type JobRunRecord, SCHEDULE_KEYS } from '@repo/agenda/jobs'
 import { InjectRedis, type Redis } from '@repo/infra/redis'
 
-export interface RunOptions {
-  /**
-   * How long the run lock of one firing is held. Longer than the job ever takes and shorter than
-   * the interval between two firings. Default 10 minutes.
-   */
-  lockSeconds?: number
-}
+/** How long the run lock of one firing is held: longer than any job takes, shorter than any interval. */
+const LOCK_SECONDS = 600
 
 /**
  * What every scheduled job needs (ADR 0040): one run per firing however many worker instances
@@ -28,11 +23,7 @@ export class JobRunner {
    * already runs this firing. `job` may return a short summary for the log ("12 sent").
    * Resolves whether it ran.
    */
-  async run(
-    name: string,
-    job: () => Promise<string | void>,
-    { lockSeconds = 600 }: RunOptions = {},
-  ): Promise<boolean> {
+  async run(name: string, job: () => Promise<string | void>): Promise<boolean> {
     const firing = new Date()
     firing.setSeconds(0, 0)
     const started = Date.now()
@@ -41,7 +32,7 @@ export class JobRunner {
         `schedule:lock:${name}:${firing.toISOString()}`,
         '1',
         'EX',
-        lockSeconds,
+        LOCK_SECONDS,
         'NX',
       )
       if (locked !== 'OK') {

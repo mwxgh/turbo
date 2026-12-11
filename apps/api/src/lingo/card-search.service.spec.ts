@@ -100,6 +100,7 @@ describe('CardSearchService', () => {
       .fn()
       .mockResolvedValueOnce([row('1'), row('2', 'u1')])
       .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([row('0')])
     const service = new CardSearchService(
       prismaWith(findMany),
       index as unknown as SearchIndex,
@@ -123,6 +124,15 @@ describe('CardSearchService', () => {
     expect(index.deleteWhere).toHaveBeenCalledWith(
       'lingo-cards-v1',
       { bool: { must_not: { ids: { values: ['1', '2'] } } } },
+      true,
+    )
+    // A card created behind the cursor during the scan is indexed again after the cleanup
+    expect(findMany.mock.calls[2]![0]).toMatchObject({
+      where: { createdAt: { gte: expect.any(Date) as Date } },
+    })
+    expect(index.upsert).toHaveBeenLastCalledWith(
+      'lingo-cards-v1',
+      [expect.objectContaining({ id: '0' })],
       true,
     )
   })

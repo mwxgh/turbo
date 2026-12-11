@@ -52,6 +52,9 @@ describe('NotificationsController', () => {
       title: 'Hi',
       href: '/lingo',
       kind: 'ANNOUNCEMENT',
+      dedupeKey: expect.stringMatching(
+        /^announcement:[0-9a-f-]{36}$/,
+      ) as string,
     })
   })
 })

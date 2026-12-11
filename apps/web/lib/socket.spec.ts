@@ -28,7 +28,7 @@ const { io, handlers, fake, refreshSession, redirectToLogin } = vi.hoisted(
 vi.mock('socket.io-client', () => ({ io }))
 vi.mock('./auth', () => ({ refreshSession, redirectToLogin }))
 
-const { ACK_TIMEOUT_MS, SOCKET_UNAUTHORIZED, acquireSocket, getSocket } =
+const { SOCKET_UNAUTHORIZED, acquireSocket, getSocket } =
   await import('./socket')
 
 describe('getSocket', () => {
@@ -50,8 +50,6 @@ describe('getSocket', () => {
         autoConnect: false,
         // the access cookie authenticates the handshake
         withCredentials: true,
-        // acks never hang forever
-        ackTimeout: ACK_TIMEOUT_MS,
       },
     )
   })

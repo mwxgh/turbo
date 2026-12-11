@@ -244,6 +244,23 @@ describe('LearnService', () => {
     )
   })
 
+  it('keeps the first finish date when a done lesson is marked done again', async () => {
+    const finished = new Date('2026-11-01T08:00:00Z')
+    prisma.studioLesson.findFirst.mockResolvedValue({ id: LESSON, questions })
+    prisma.studioProgress.findUnique.mockResolvedValueOnce({
+      completedAt: finished,
+    })
+    await expect(service.setDone(USER, LESSON, true)).resolves.toMatchObject({
+      completedAt: finished,
+    })
+    prisma.studioProgress.findUnique.mockResolvedValueOnce(null)
+    const first = await service.setDone(USER, LESSON, true)
+    expect(first.completedAt).toBeInstanceOf(Date)
+    await expect(service.setDone(USER, LESSON, false)).resolves.toMatchObject({
+      completedAt: null,
+    })
+  })
+
   it('counts roadmap progress over published tracks only', async () => {
     prisma.studioRoadmap.findMany.mockResolvedValue([
       {

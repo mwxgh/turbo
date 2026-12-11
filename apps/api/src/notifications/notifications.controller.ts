@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import {
   Body,
   Controller,
@@ -61,6 +63,8 @@ export class NotificationsController {
     return this.notifications.broadcast({
       ...body,
       kind: NotificationKind.ANNOUNCEMENT,
+      // One key per announcement: a retried job does not send it twice
+      dedupeKey: `announcement:${randomUUID()}`,
     })
   }
 }
