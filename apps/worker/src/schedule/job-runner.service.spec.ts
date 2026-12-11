@@ -24,16 +24,14 @@ describe('JobRunner', () => {
   it('takes the lock of this firing, runs the job and logs its summary', async () => {
     set.mockResolvedValue('OK')
     const job = vi.fn(() => Promise.resolve('3 sent'))
-    await expect(runner.run('app.job', job, { lockSeconds: 60 })).resolves.toBe(
-      true,
-    )
+    await expect(runner.run('app.job', job)).resolves.toBe(true)
     expect(set).toHaveBeenCalledWith(
       expect.stringMatching(
         /^schedule:lock:app\.job:\d{4}-\d\d-\d\dT\d\d:\d\d:00\.000Z$/,
       ),
       '1',
       'EX',
-      60,
+      600,
       'NX',
     )
     expect(job).toHaveBeenCalledOnce()
