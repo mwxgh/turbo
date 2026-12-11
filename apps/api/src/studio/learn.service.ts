@@ -512,9 +512,17 @@ export class LearnService {
   /** Marks a lesson finished (or not) by hand; keeps the quiz score. */
   async setDone(userId: string, lessonId: string, done: boolean) {
     await this.publishedLesson(lessonId)
-    const completedAt = done ? new Date() : null
+    const where = { userId_lessonId: { userId, lessonId } }
+    const before = done
+      ? await this.prisma.studioProgress.findUnique({
+          where,
+          select: { completedAt: true },
+        })
+      : null
+    // Done again keeps the first finish date (activity chart, garden order)
+    const completedAt = done ? (before?.completedAt ?? new Date()) : null
     return this.prisma.studioProgress.upsert({
-      where: { userId_lessonId: { userId, lessonId } },
+      where,
       create: { userId, lessonId, completedAt },
       update: { completedAt },
     })
