@@ -112,4 +112,13 @@ describe('uploadFile', () => {
     controller.abort()
     await expect(aborted).rejects.toMatchObject({ name: 'AbortError' })
   })
+
+  it('lets go of a shared abort signal once an upload is done', async () => {
+    const controller = new AbortController()
+    const remove = vi.spyOn(controller.signal, 'removeEventListener')
+    const done = uploadFile('/api/files', file, { signal: controller.signal })
+    FakeXhr.last.respond(204, '')
+    await done
+    expect(remove).toHaveBeenCalledWith('abort', expect.any(Function))
+  })
 })

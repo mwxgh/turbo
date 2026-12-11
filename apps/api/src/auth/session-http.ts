@@ -23,11 +23,16 @@ export const clientMeta = (req: Request): ClientMeta => ({
   userAgent: req.get('user-agent'),
 })
 
+const ACCESS_COOKIE_MARGIN_SECONDS = 30
+
 /** Browsers: both tokens as httpOnly cookies. */
 export function setSessionCookies(res: Response, session: IssuedSession) {
   res.cookie(env.authCookies.access, session.accessToken, {
     ...cookieOptions(),
-    maxAge: session.expiresIn * 1000,
+    // Gone a little before the JWT expires: web's proxy.ts then refreshes before the page's api
+    // calls, instead of a request sent just before expiry arriving just after it (401)
+    maxAge:
+      Math.max(session.expiresIn - ACCESS_COOKIE_MARGIN_SECONDS, 0) * 1000,
   })
   res.cookie(env.authCookies.refresh, session.refreshToken, {
     ...cookieOptions(),
