@@ -13,7 +13,7 @@ import {
   Route,
 } from 'pulsoicon-react'
 
-import type { User } from '@repo/types'
+import type { Me } from '@repo/types'
 
 import { type SectionGroup, SectionNav } from '@/components/section-nav'
 import { DEFAULT_EXAM } from '@/lib/lingo'
@@ -63,7 +63,7 @@ export function LingoNav({
   user,
   children,
 }: {
-  user: User | null
+  user: Me | null
   children: React.ReactNode
 }) {
   return (

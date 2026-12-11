@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { User } from '@repo/types'
+import type { Me } from '@repo/types'
 
 import { renderWithQuery } from '@/lib/test-utils'
 
@@ -14,7 +14,7 @@ const learner = {
   username: null,
   name: 'Mai Anh',
   role: 'USER',
-} as User
+} as Me
 
 let pathname = '/lingo/TOEIC_LR/tests'
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }))

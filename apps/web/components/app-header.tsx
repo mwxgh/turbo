@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 
 import { ChevronRight } from 'pulsoicon-react'
 
-import type { User } from '@repo/types'
+import type { Me } from '@repo/types'
 import { ModeToggle } from '@repo/ui/components/mode-toggle'
 
 import { NotificationBell } from '@/components/notification-bell'
@@ -14,7 +14,7 @@ import { Wordmark } from '@/components/wordmark'
 import { appOf } from '@/lib/apps'
 
 /** Signed-in pages without a SectionNav: home (launcher) link, the current app, account and theme. */
-export function AppHeader({ user }: { user: User | null }) {
+export function AppHeader({ user }: { user: Me | null }) {
   const app = appOf(usePathname())
   // Apps with sections show the account and theme in their own SectionNav
   if (app?.sections) return null

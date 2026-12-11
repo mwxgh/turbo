@@ -2,9 +2,12 @@
 
 import { useState } from 'react'
 
-import type { User } from '@repo/types'
+import Link from 'next/link'
+
+import type { Me, User } from '@repo/types'
 import { Button } from '@repo/ui/components/button'
 
+import { UserAvatar } from '@/components/user-avatar'
 import { apiFetch } from '@/lib/api'
 
 /** Revoke the session, then a full load of /login (drops the signed-in caches and socket). */
@@ -19,14 +22,22 @@ export function signOut() {
 export const displayName = (user: User) =>
   user.name ?? user.username ?? user.email ?? 'Tài khoản'
 
-/** Who is signed in, and sign-out. */
-export function UserMenu({ user }: { user: User }) {
+/** Who is signed in (opens the account settings), and sign-out. */
+export function UserMenu({ user }: { user: Me }) {
   const [pending, setPending] = useState(false)
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm">
-      <span className="hidden truncate text-muted-foreground sm:inline">
-        {displayName(user)}
-      </span>
+      <Link
+        href="/account"
+        aria-label={`Cài đặt tài khoản: ${displayName(user)}`}
+        className="flex min-w-0 items-center gap-2 rounded-md outline-none
+          focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <UserAvatar user={user} className="size-7" />
+        <span className="hidden truncate text-muted-foreground sm:inline">
+          {displayName(user)}
+        </span>
+      </Link>
       <Button
         variant="outline"
         size="sm"
