@@ -7,7 +7,10 @@ export const attemptListSpec = defineListSpecFor<LingoAttempt>()({
   defaultSort: { field: 'startedAt', dir: 'desc' },
   filters: {
     exam: { type: 'string' },
-    mode: { type: 'enum', values: ['QUICK', 'PRACTICE', 'FULL_TEST'] },
+    mode: {
+      type: 'enum',
+      values: ['QUICK', 'PRACTICE', 'FULL_TEST', 'PLACEMENT'],
+    },
     submittedAt: { type: 'date' },
   },
 })

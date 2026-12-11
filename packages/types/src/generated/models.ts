@@ -22,6 +22,7 @@ export interface User {
   lingoGoals?: LimitDepth<LingoGoal, 2>[]
   lingoDecks?: LimitDepth<LingoDeck, 2>[]
   lingoCardStates?: LimitDepth<LingoCardState, 2>[]
+  lingoReviewDays?: LimitDepth<LingoReviewDay, 2>[]
   lingoChats?: LimitDepth<LingoChat, 2>[]
   lingoTests?: LimitDepth<LingoTest, 2>[]
   plannerTasks?: LimitDepth<PlannerTask, 2>[]
@@ -199,6 +200,16 @@ export interface LingoCardState {
   lastReview: string | null
   /** First review: counts against the learner's new cards per day */
   createdAt: string
+}
+
+/** A day (Vietnam time) the learner reviewed cards of an exam: card states keep only the last
+ * review, so the streak needs this log */
+export interface LingoReviewDay {
+  userId: string
+  user?: LimitDepth<User, 2>
+  /** Deck exam ('' for a deck without one) */
+  exam: string
+  day: string
 }
 
 /** A learner's conversation with the AI tutor */

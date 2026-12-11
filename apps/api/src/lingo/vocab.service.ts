@@ -11,7 +11,7 @@ import {
 
 import type { LingoCardState, Prisma } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
-import { dayRange, toDateKey } from '@repo/utils'
+import { dayRange, toDateKey, today } from '@repo/utils'
 
 import { seededOrder } from './assemble'
 import { CardSearchService } from './card-search.service'
@@ -27,8 +27,8 @@ const DEFAULT_NEW_PER_DAY = 20
 const KNOWN_DAYS = 36_500
 
 const scheduler = fsrs({ enable_fuzz: true })
-/** `State.Review` as stored in the Int column */
-const REVIEW_STATE: number = State.Review
+/** `State.Review` as stored in the Int column; `>=` also counts Relearning (learned once) */
+export const REVIEW_STATE: number = State.Review
 
 /** Decks a learner sees: system decks + their own, of one exam (or all). */
 const visibleDecks = (
@@ -295,7 +295,10 @@ export class VocabService {
   async review(userId: string, cardId: string, rating: Grade) {
     const card = await this.prisma.lingoCard.findFirst({
       where: { id: cardId, deck: visibleDecks(userId) },
-      include: { states: { where: { userId } } },
+      include: {
+        states: { where: { userId } },
+        deck: { select: { exam: true } },
+      },
     })
     if (!card) throw new NotFoundException('Card not found')
     const now = new Date()
@@ -306,11 +309,7 @@ export class VocabService {
       scheduler.next(current, now, rating).card,
       daysSinceReview(current, now),
     )
-    return this.prisma.lingoCardState.upsert({
-      where: { userId_cardId: { userId, cardId } },
-      create: { userId, cardId, ...next },
-      update: next,
-    })
+    return this.save(userId, cardId, card.deck.exam, next, now)
   }
 
   /**
@@ -320,7 +319,10 @@ export class VocabService {
   async markKnown(userId: string, cardId: string) {
     const card = await this.prisma.lingoCard.findFirst({
       where: { id: cardId, deck: visibleDecks(userId) },
-      include: { states: { where: { userId } } },
+      include: {
+        states: { where: { userId } },
+        deck: { select: { exam: true } },
+      },
     })
     if (!card) throw new NotFoundException('Card not found')
     const now = new Date()
@@ -336,10 +338,28 @@ export class VocabService {
       scheduledDays: KNOWN_DAYS,
       due: new Date(now.getTime() + KNOWN_DAYS * 86_400_000),
     }
-    return this.prisma.lingoCardState.upsert({
-      where: { userId_cardId: { userId, cardId } },
-      create: { userId, cardId, ...next },
-      update: next,
-    })
+    return this.save(userId, cardId, card.deck.exam, next, now)
+  }
+
+  /** Stores the card's next state and logs the day for the streak (states keep only the last review). */
+  private async save(
+    userId: string,
+    cardId: string,
+    exam: string | null,
+    next: Omit<Prisma.LingoCardStateUncheckedCreateInput, 'userId' | 'cardId'>,
+    now: Date,
+  ) {
+    const [state] = await this.prisma.$transaction([
+      this.prisma.lingoCardState.upsert({
+        where: { userId_cardId: { userId, cardId } },
+        create: { userId, cardId, ...next },
+        update: next,
+      }),
+      this.prisma.lingoReviewDay.createMany({
+        data: { userId, exam: exam ?? '', day: today(now) },
+        skipDuplicates: true,
+      }),
+    ])
+    return state
   }
 }
