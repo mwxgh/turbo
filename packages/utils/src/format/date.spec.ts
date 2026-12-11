@@ -5,6 +5,7 @@ import { describe, it } from 'vitest'
 import {
   addDaysToKey,
   dailyCounts,
+  dayKeyOf,
   dayRange,
   dayStreak,
   daysBetween,
@@ -16,6 +17,8 @@ import {
   parseDate,
   toDate,
   toDateKey,
+  toDay,
+  today,
 } from './date.js'
 
 // 2026-10-20 17:30 UTC = 2026-10-21 00:30 in Asia/Ho_Chi_Minh (UTC+7)
@@ -109,5 +112,15 @@ describe('day streaks', () => {
         { date: '2026-11-18', count: 2 },
       ],
     )
+  })
+})
+
+describe('@db.Date helpers', () => {
+  it('maps the Vietnam day to a UTC-midnight date and back', () => {
+    // 23:30 UTC on 16 Nov is already 17 Nov in Vietnam
+    const day = today(new Date('2026-11-16T23:30:00.000Z'))
+    assert.equal(day.toISOString(), '2026-11-17T00:00:00.000Z')
+    assert.equal(dayKeyOf(day), '2026-11-17')
+    assert.deepEqual(toDay('2026-11-17T08:00'), day)
   })
 })

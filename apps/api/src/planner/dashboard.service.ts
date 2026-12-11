@@ -6,12 +6,12 @@ import {
   ACTIVITY_DAYS,
   addDaysToKey,
   dailyCounts,
+  dayKeyOf,
   dayStreak,
   longestDayStreak,
   toDateKey,
+  toDay,
 } from '@repo/utils'
-
-import { dayKeyOf, toDay } from './dates'
 
 /** Days after today the "coming up" panel looks at. */
 export const UPCOMING_DAYS = 7

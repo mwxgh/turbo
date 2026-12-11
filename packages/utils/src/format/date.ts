@@ -70,6 +70,16 @@ export function toDateKey(
   return formatDate(input, ISO_DATE_FORMAT, timeZone)
 }
 
+/** `yyyy-MM-dd…` → the calendar day as a UTC-midnight Date (what Prisma stores in a `@db.Date`). */
+export const toDay = (value: string) =>
+  new Date(`${value.slice(0, 10)}T00:00:00Z`)
+
+/** A `@db.Date` value → its `yyyy-MM-dd`. */
+export const dayKeyOf = (date: Date) => date.toISOString().slice(0, 10)
+
+/** Today (Vietnam time) as a `@db.Date` value. */
+export const today = (now: Date = new Date()) => toDay(toDateKey(now))
+
 /** Parse a wall-clock string (e.g. from a form) entered in a time zone; throws if invalid. */
 export function parseDate(
   value: string,

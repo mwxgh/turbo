@@ -1,9 +1,14 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
 
 import { PrismaService } from '@repo/db/nest'
-import { dayStreak, longestDayStreak, toDateKey } from '@repo/utils'
+import {
+  dayKeyOf,
+  dayStreak,
+  longestDayStreak,
+  toDateKey,
+  toDay,
+} from '@repo/utils'
 
-import { dayKeyOf, toDay } from './dates'
 import type {
   CreatePlannerHabitDto,
   UpdatePlannerHabitDto,
