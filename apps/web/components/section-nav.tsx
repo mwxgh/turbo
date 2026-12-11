@@ -125,10 +125,6 @@ function AppSwitcher({ app, user }: { app: AppEntry; user: User | null }) {
               <LayoutGrid aria-hidden="true" />
               Tất cả ứng dụng
             </DropdownMenuItem>
-            <DropdownMenuItem render={<Link href="/account" />}>
-              <UserCog aria-hidden="true" />
-              Cài đặt tài khoản
-            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
@@ -181,6 +177,10 @@ function AccountMenu({ user }: { user: Me }) {
               Tất cả ứng dụng
             </DropdownMenuItem>
             <DropdownMenuSeparator />
+            <DropdownMenuItem render={<Link href="/account" />}>
+              <UserCog aria-hidden="true" />
+              Cài đặt tài khoản
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={signOut}>
               <LogOut aria-hidden="true" />
               Đăng xuất

@@ -82,6 +82,10 @@ describe('LingoNav', () => {
     ).toHaveAttribute('href', '/studio')
     // Admin-only apps stay hidden from learners
     expect(screen.queryByRole('menuitem', { name: /Lingo Teach/ })).toBeNull()
+    // Account settings live in the account menu, not the app switch
+    expect(
+      screen.queryByRole('menuitem', { name: 'Cài đặt tài khoản' }),
+    ).toBeNull()
     await userEvent.keyboard('{Escape}')
 
     await userEvent.click(
@@ -90,5 +94,8 @@ describe('LingoNav', () => {
     expect(
       await screen.findByRole('menuitem', { name: 'Đăng xuất' }),
     ).toBeVisible()
+    expect(
+      screen.getByRole('menuitem', { name: 'Cài đặt tài khoản' }),
+    ).toHaveAttribute('href', '/account')
   })
 })
