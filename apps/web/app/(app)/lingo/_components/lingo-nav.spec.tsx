@@ -97,5 +97,21 @@ describe('LingoNav', () => {
     expect(
       screen.getByRole('menuitem', { name: 'Cài đặt tài khoản' }),
     ).toHaveAttribute('href', '/account')
+    expect(screen.queryByRole('menuitem', { name: 'Quản trị' })).toBeNull()
+    expect(
+      screen.queryByRole('menuitem', { name: 'Tất cả ứng dụng' }),
+    ).toBeNull()
+  })
+
+  it('links admins to the admin area from the account menu', async () => {
+    renderWithQuery(
+      <LingoNav user={{ ...learner, role: 'ADMIN' }}>page</LingoNav>,
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Tài khoản: Mai Anh' }),
+    )
+    expect(
+      await screen.findByRole('menuitem', { name: 'Quản trị' }),
+    ).toHaveAttribute('href', '/admin')
   })
 })

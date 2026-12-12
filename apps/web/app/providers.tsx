@@ -20,8 +20,8 @@ export function Providers({ children }: { children: ReactNode }) {
       <NuqsAdapter>
         <ThemeProvider>
           {children}
-          {/* Follows the theme; top right by default */}
-          <Toaster />
+          {/* Follows the theme; top right, below the 56px top bar */}
+          <Toaster offset={{ top: 72 }} mobileOffset={{ top: 64 }} />
         </ThemeProvider>
       </NuqsAdapter>
       {/* Not included in production builds */}

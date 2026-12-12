@@ -6,23 +6,22 @@ import { usePathname } from 'next/navigation'
 import { ChevronRight } from 'pulsoicon-react'
 
 import type { Me } from '@repo/types'
-import { ModeToggle } from '@repo/ui/components/mode-toggle'
 
-import { NotificationBell } from '@/components/notification-bell'
-import { UserMenu } from '@/components/user-menu'
+import { HeaderEnd } from '@/components/app-nav'
 import { Wordmark } from '@/components/wordmark'
 import { appOf } from '@/lib/apps'
 
-/** Signed-in pages without a SectionNav: home (launcher) link, the current app, account and theme. */
+/** Signed-in pages without a SectionNav: home link and where you are, then the shared `HeaderEnd`. */
 export function AppHeader({ user }: { user: Me | null }) {
   const app = appOf(usePathname())
   // Apps with sections show the account and theme in their own SectionNav
   if (app?.sections) return null
   return (
-    <header className="border-b">
-      <div
-        className="mx-auto flex h-14 w-full max-w-5xl items-center gap-3 px-4"
-      >
+    <header
+      className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur
+        supports-backdrop-filter:bg-background/80"
+    >
+      <div className="flex h-14 w-full items-center gap-3 px-4">
         <nav
           aria-label="Location"
           className="flex min-w-0 items-center gap-2 text-sm"
@@ -47,11 +46,7 @@ export function AppHeader({ user }: { user: Me | null }) {
             </>
           )}
         </nav>
-        <div className="ml-auto flex items-center gap-3">
-          {user && <NotificationBell />}
-          {user && <UserMenu user={user} />}
-          <ModeToggle />
-        </div>
+        <HeaderEnd user={user} />
       </div>
     </header>
   )
