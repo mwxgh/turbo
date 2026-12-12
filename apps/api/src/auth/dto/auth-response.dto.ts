@@ -26,6 +26,12 @@ export class UserDto implements User {
   @ApiProperty({ type: String, nullable: true, format: 'date-time' })
   disabledAt: string | null
 
+  @ApiProperty({
+    type: [String],
+    description: 'Tech-news topics; empty = defaults',
+  })
+  newsTags: string[]
+
   @ApiProperty({ format: 'date-time' })
   createdAt: string
 

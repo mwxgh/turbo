@@ -22,6 +22,7 @@ import { env } from './env'
 import { FilesModule } from './files/files.module'
 import { HealthModule } from './health/health.module'
 import { LingoModule } from './lingo/lingo.module'
+import { NewsModule } from './news/news.module'
 import { NotificationsModule } from './notifications/notifications.module'
 import { OAuthModule } from './oauth/oauth.module'
 import { PlannerModule } from './planner/planner.module'
@@ -82,6 +83,7 @@ import { StudioModule } from './studio/studio.module'
     LingoModule,
     PlannerModule,
     NotificationsModule,
+    NewsModule,
   ],
 })
 export class AppModule {}
