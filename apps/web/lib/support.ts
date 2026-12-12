@@ -1,6 +1,6 @@
 /**
  * Ko-fi page of "Buy me a coffee" (public; donations go to the owner's PayPal, no key in the app).
- * Empty: the home page shows no support card.
+ * Empty: the account menu shows no "Buy me a coffee".
  */
 export const SUPPORT_URL = 'https://ko-fi.com/novamei'
 

@@ -22,6 +22,8 @@ export interface AppEntry {
   href: `/${string}`
   /** Shown on the launcher to admins only */
   adminOnly?: boolean
+  /** Opened from the account menu (avatar), not listed with the apps */
+  accountMenu?: boolean
   /** Its layout is a `SectionNav` (sidebar + top bar), so the app header stays away (ADR 0036) */
   sections?: boolean
 }
@@ -84,12 +86,13 @@ export const APPS: AppEntry[] = [
     href: '/admin',
     sections: true,
     adminOnly: true,
+    accountMenu: true,
   },
 ]
 
 /** Apps listed on the launcher (and, for a signed-out visitor, on the sign-in page). */
 export const launcherApps = (isAdmin: boolean) =>
-  APPS.filter((app) => !app.adminOnly || isAdmin)
+  APPS.filter((app) => !app.accountMenu && (!app.adminOnly || isAdmin))
 
 /** The app a path belongs to (`/lingo`, `/planner/tasks?view=week` …), for the header. */
 export const appOf = (pathname: string) =>

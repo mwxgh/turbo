@@ -7,9 +7,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   LayoutGrid,
-  LogOut,
   type PulsoIcon,
-  UserCog,
 } from 'pulsoicon-react'
 
 import type { Me, User } from '@repo/types'
@@ -22,12 +20,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@repo/ui/components/dropdown-menu'
-import { ModeToggle } from '@repo/ui/components/mode-toggle'
 import { Separator } from '@repo/ui/components/separator'
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -42,9 +38,7 @@ import {
 } from '@repo/ui/components/sidebar'
 import { cn } from '@repo/ui/lib/utils'
 
-import { NotificationBell } from '@/components/notification-bell'
-import { UserAvatar } from '@/components/user-avatar'
-import { displayName, signOut } from '@/components/user-menu'
+import { HeaderEnd } from '@/components/app-nav'
 import { type AppEntry, appOf, launcherApps } from '@/lib/apps'
 
 export interface SectionGroup {
@@ -132,66 +126,6 @@ function AppSwitcher({ app, user }: { app: AppEntry; user: User | null }) {
   )
 }
 
-/** Sidebar foot: who is signed in; opens the account menu. */
-function AccountMenu({ user }: { user: Me }) {
-  const { isMobile } = useSidebar()
-  const name = displayName(user)
-  const avatar = <UserAvatar user={user} />
-  const who = (
-    <span className="grid min-w-0 flex-1 text-left leading-tight">
-      <span className="truncate font-medium">{name}</span>
-      <span className="truncate text-xs text-muted-foreground">
-        {user.email ?? user.username}
-      </span>
-    </span>
-  )
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton size="lg" aria-label={`Tài khoản: ${name}`} />
-            }
-          >
-            {avatar}
-            {who}
-            <ChevronsUpDown aria-hidden="true" className="ml-auto size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            side={isMobile ? 'top' : 'right'}
-            align="end"
-            className="min-w-60"
-          >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel
-                className="flex items-center gap-2 text-sm text-foreground"
-              >
-                {avatar}
-                {who}
-              </DropdownMenuLabel>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem render={<Link href="/" />}>
-              <LayoutGrid aria-hidden="true" />
-              Tất cả ứng dụng
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem render={<Link href="/account" />}>
-              <UserCog aria-hidden="true" />
-              Cài đặt tài khoản
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={signOut}>
-              <LogOut aria-hidden="true" />
-              Đăng xuất
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
-  )
-}
-
 function SectionSidebar({
   label,
   groups,
@@ -244,11 +178,6 @@ function SectionSidebar({
           ))}
         </nav>
       </SidebarContent>
-      {user && (
-        <SidebarFooter>
-          <AccountMenu user={user} />
-        </SidebarFooter>
-      )}
       <SidebarRail />
     </Sidebar>
   )
@@ -256,8 +185,8 @@ function SectionSidebar({
 
 /**
  * Layout of an app with sections (Studio, Lingo, Lingo Teach), in place of the app header: a
- * full-height sidebar (app switch, sections, account; collapses to icons on desktop, a sheet
- * on mobile) and a slim top bar (menu toggle, where you are, notifications, theme) above the page.
+ * full-height sidebar (app switch, sections; collapses to icons on desktop, a sheet
+ * on mobile) and a slim top bar (menu toggle, where you are, then `HeaderEnd`: apps, notifications, theme, account) above the page.
  */
 export function SectionNav({
   label,
@@ -296,7 +225,7 @@ export function SectionNav({
             aria-label={`Mở hoặc thu gọn menu ${label}`}
           />
           <Separator orientation="vertical" className="mr-1 h-4!" />
-          <nav aria-label="Vị trí" className="min-w-0 flex-1">
+          <nav aria-label="Vị trí" className="min-w-0">
             <ol className="flex items-center gap-1.5 text-sm">
               <li className="text-muted-foreground">{app?.name ?? label}</li>
               {section && (
@@ -311,8 +240,7 @@ export function SectionNav({
               )}
             </ol>
           </nav>
-          {user && <NotificationBell />}
-          <ModeToggle />
+          <HeaderEnd user={user} />
         </header>
         {children}
       </div>
