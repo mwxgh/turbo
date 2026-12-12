@@ -17,6 +17,8 @@ export interface User {
   avatarKey: string | null
   /** Set to block sign-in and refresh; existing access tokens expire on their own */
   disabledAt: string | null
+  /** DEV.to tags of the home page's tech news, in the order picked; empty = the defaults (`DEFAULT_NEWS_TAGS`) */
+  newsTags: string[]
   createdAt: string
   updatedAt: string
   lingoBatches?: LimitDepth<LingoBatch, 2>[]
