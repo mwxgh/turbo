@@ -50,7 +50,9 @@ test.describe('sign-up and provider errors', () => {
     await page.getByLabel('Password', { exact: true }).fill('e2e password 123')
     await page.getByRole('button', { name: 'Create account' }).click()
     await expect(page).toHaveURL(/\/\?page=1$/)
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: /^Tài khoản:/ }),
+    ).toBeVisible()
   })
 
   test('explains why a provider sign-in did not complete', async ({ page }) => {
@@ -69,7 +71,7 @@ test('refreshes an expired access token before rendering', async ({
   await context.clearCookies({ name: ACCESS_COOKIE })
   await page.goto('/')
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Tài khoản:/ })).toBeVisible()
   expect((await context.cookies()).some((c) => c.name === ACCESS_COOKIE)).toBe(
     true,
   )
@@ -88,7 +90,8 @@ test.describe('own session', () => {
 
     // Right after the full page load the button may not be hydrated yet: click until it works
     await expect(async () => {
-      await page.getByRole('button', { name: 'Sign out' }).click()
+      await page.getByRole('button', { name: /^Tài khoản:/ }).click()
+      await page.getByRole('menuitem', { name: 'Đăng xuất' }).click()
       await expect(page).toHaveURL(/\/login$/, { timeout: 1_000 })
     }).toPass()
     expect(

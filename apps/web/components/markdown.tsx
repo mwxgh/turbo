@@ -76,6 +76,10 @@ const components: Components = {
     />
   ),
   hr: () => <hr className="my-2" />,
+  img: ({ node: _, alt, ...props }) => (
+    // eslint-disable-next-line @next/next/no-img-element -- Markdown images come from any host
+    <img alt={alt ?? ''} className="max-w-full rounded-lg" {...props} />
+  ),
 }
 
 /** GitHub-flavoured Markdown with highlighted code. Raw HTML in the source is not rendered. */

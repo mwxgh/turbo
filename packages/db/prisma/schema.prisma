@@ -37,6 +37,8 @@ model User {
   avatarKey    String?   @map("avatar_key") @db.VarChar(512)
   /// Set to block sign-in and refresh; existing access tokens expire on their own
   disabledAt   DateTime? @map("disabled_at") @db.Timestamptz(3)
+  /// DEV.to tags of the home page's tech news, in the order picked; empty = the defaults (`DEFAULT_NEWS_TAGS`)
+  newsTags     String[]  @default([]) @map("news_tags") @db.VarChar(30)
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 

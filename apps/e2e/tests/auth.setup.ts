@@ -19,6 +19,6 @@ setup('sign in', async ({ page, request }) => {
   await page.getByRole('button', { name: 'Sign in' }).click()
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Tài khoản:/ })).toBeVisible()
   await page.context().storageState({ path: AUTH_FILE })
 })
