@@ -1,32 +1,25 @@
 import { expect, test } from '@playwright/test'
 
-test('home lists the apps and the support card', async ({ page }) => {
+test('home lists the apps and Support in the top bar', async ({ page }) => {
   await page.goto('/')
 
   await expect(
     page.getByRole('heading', { name: 'Where to grow today', level: 1 }),
   ).toBeVisible()
-  // Today across the apps, from the planner (ADR 0039)
-  const today = page.getByRole('region', { name: /^Today/ })
-  await expect(today.getByRole('link', { name: 'Open Planner' })).toBeVisible()
-  // `first()`: admins also see Lingo Teach
-  for (const name of ['Studio', 'Lingo'])
-    await expect(
-      page.getByRole('link', { name: new RegExp(name) }).first(),
-    ).toBeVisible()
-  // The Ko-fi panel itself is not opened: e2e stays off the network
-  await expect(
-    page.getByRole('heading', { name: 'Buy me a coffee', level: 2 }),
-  ).toBeVisible()
-  await expect(page.getByRole('button', { name: /Support/ })).toBeVisible()
+  // The apps live in the top bar only
+  const apps = page.getByRole('navigation', { name: 'Ứng dụng' })
+  for (const name of ['Studio', 'Planner', 'Lingo'])
+    await expect(apps.getByRole('link', { name })).toBeVisible()
+  // Support sits with the apps; the Ko-fi panel is not opened (e2e stays off the network)
+  await expect(apps.getByRole('button', { name: 'Support' })).toBeVisible()
 })
 
-test('opens an app from its card and comes back from its sidebar', async ({
+test('opens an app from the top bar and comes back from its sidebar', async ({
   page,
 }) => {
   await page.goto('/')
   await page
-    .getByRole('region', { name: 'Apps' })
+    .getByRole('navigation', { name: 'Ứng dụng' })
     .getByRole('link', { name: /Studio/ })
     .click()
   await expect(page).toHaveURL(/\/studio$/)
