@@ -5,7 +5,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-import { Coffee, Menu } from 'pulsoicon-react'
+import { Coffee, House, Menu } from 'pulsoicon-react'
 
 import type { Me } from '@repo/types'
 import { Button } from '@repo/ui/components/button'
@@ -86,10 +86,11 @@ function AppNav({ user }: { user: Me }) {
 
 /**
  * Below `md`, in place of the apps in the bar: a menu button at the left of the top bar that
- * drops down the apps and Support.
+ * drops down the home page (news), the apps and Support.
  */
 export function AppMenu({ user }: { user: Me | null }) {
-  const current = appOf(usePathname())?.id
+  const pathname = usePathname()
+  const current = appOf(pathname)?.id
   const support = supportUrl()
   const [supportOpen, setSupportOpen] = useState(false)
   if (!user) return null
@@ -109,6 +110,19 @@ export function AppMenu({ user }: { user: Me | null }) {
           <Menu aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-56">
+          <DropdownMenuItem
+            render={
+              <Link
+                href="/"
+                aria-current={pathname === '/' ? 'page' : undefined}
+              />
+            }
+            className={cn(pathname === '/' && 'bg-muted font-medium')}
+          >
+            <House aria-hidden="true" />
+            Trang chủ
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuGroup>
             <DropdownMenuLabel>Ứng dụng</DropdownMenuLabel>
             {launcherApps(user.role === 'ADMIN')

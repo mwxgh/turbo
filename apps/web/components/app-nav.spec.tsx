@@ -47,6 +47,11 @@ describe('AppMenu', () => {
       '/planner',
     )
     expect(screen.getByRole('menuitem', { name: 'Support' })).toBeVisible()
+    // The way back to the home page (news) from an app with a sidebar
+    expect(screen.getByRole('menuitem', { name: 'Trang chủ' })).toHaveAttribute(
+      'href',
+      '/',
+    )
   })
 
   it('is not there when signed out', () => {
