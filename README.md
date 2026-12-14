@@ -1,6 +1,15 @@
 # Turborepo base
 
-Monorepo base (pnpm + Turborepo) để copy làm khung cho các dự án mới.
+Monorepo pnpm + Turborepo chạy các app học tập và làm việc cá nhân, đồng thời dùng làm khung cho dự án mới (xem [Dùng làm base](#dùng-làm-base-cho-dự-án-mới)).
+
+| App (web)   | Đường dẫn  | Nội dung                                                               | Yêu cầu                                           |
+| ----------- | ---------- | ---------------------------------------------------------------------- | ------------------------------------------------- |
+| Trang chủ   | `/`        | Tin công nghệ (DEV.to theo chủ đề, VnExpress theo chuyên mục)          | –                                                 |
+| Studio      | `/studio`  | Học lập trình: track, bài học, quiz, roadmap, sinh project mẫu         | [studio.md](docs/product/studio.md)               |
+| Planner     | `/planner` | Việc, thói quen, nhật ký, ghi chú, báo cáo; trung tâm "việc hôm nay"   | [planner.md](docs/product/planner.md)             |
+| Lingo       | `/lingo`   | Ngoại ngữ, luyện thi: đề, phòng thi, thẻ ôn tập, lộ trình, chat với AI | [lingo.md](docs/product/lingo.md)                 |
+| Lingo Teach | `/teach`   | Soạn nội dung Lingo (item, đề, bài học, import, AI, thông báo)         | [lingo.md](docs/product/lingo.md)                 |
+| Admin       | `/admin`   | Người dùng, hàng đợi, lịch chạy, dịch vụ, thông báo (ADR 0041)         | [notifications.md](docs/product/notifications.md) |
 
 | Path                                 | Package                   | Mô tả                                                                                                                                                                                                                                                                                                                                                                                           | Port |
 | ------------------------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
@@ -8,12 +17,13 @@ Monorepo base (pnpm + Turborepo) để copy làm khung cho các dự án mới.
 | `apps/socket`                        | `socket`                  | NestJS 12 + Socket.IO gateway (namespace `/events`)                                                                                                                                                                                                                                                                                                                                             | 3002 |
 | `apps/worker`                        | `worker`                  | NestJS 12, việc nền: cron của mọi app trong `src/schedule/` (`@ScheduledJob` + `JobRunner`: chạy một lần mỗi lần cron dù nhiều instance, log, bắt lỗi; hiện có nhắc việc Planner 07:30 / 19:00), consumer BullMQ trong `src/queue/` (`JobProcessor`; hiện có `notifications.broadcast`); HTTP chỉ có `/worker/health` (ADR 0040)                                                                | 3003 |
 | `apps/web`                           | `web`                     | Next.js 16 (App Router)                                                                                                                                                                                                                                                                                                                                                                         | 3000 |
+| `apps/e2e`                           | `e2e`                     | Playwright: luồng trình duyệt của web (chỉ chạy local, ADR 0009)                                                                                                                                                                                                                                                                                                                                | –    |
 | `apps/mobile`                        | `mobile`                  | Expo SDK 58 (React Native, Expo Router, NativeWind)                                                                                                                                                                                                                                                                                                                                             | 8081 |
 | `packages/db`                        | `@repo/db`                | Prisma 7 + PostgreSQL (schema, migrations, seed, client)                                                                                                                                                                                                                                                                                                                                        | –    |
 | `packages/types`                     | `@repo/types`             | Interface model + enum sinh từ `schema.prisma` (commit sẵn, web dùng không cần Prisma)                                                                                                                                                                                                                                                                                                          | –    |
 | `packages/infra`                     | `@repo/infra`             | Client tới dịch vụ hạ tầng cho app Nest, mỗi dịch vụ một subpath: `/redis` (`RedisModule`, `@InjectRedis()`, `RedisCache`, `pingRedis`; `/redis/socket-io` cho app socket, `/redis/socket-emitter` cho api), `/elasticsearch` (`ElasticsearchModule`, `SearchIndex`, `pingElasticsearch`), `/queue` (BullMQ: `QueueModule.forRoot({ prefix })` / `.register(name)`, `@Processor`, `WorkerHost`) | –    |
 | `packages/agenda`                    | `@repo/agenda`            | Nghiệp vụ dùng chung của api và worker: ngày của mọi app (`AgendaModule`, `AgendaService`, AgendaSource của Planner / Lingo / Studio), `/notifications` (`NotificationsCoreModule`, `NotificationsService`, `broadcast` qua queue), `/jobs` (contract job BullMQ: `QUEUES`, `JobPayloads`; `JobsModule`, `JobsService.add`) (ADR 0040)                                                          | –    |
-| `packages/utils`                     | `@repo/utils`             | Hàm bổ trợ dùng chung server + browser: datetime (múi giờ VN), chuỗi, số                                                                                                                                                                                                                                                                                                                        | –    |
+| `packages/utils`                     | `@repo/utils`             | Hàm bổ trợ dùng chung server + browser: datetime (múi giờ VN), chuỗi, số, list query, `createApiFetch`, tên cookie / nhà cung cấp đăng nhập, chủ đề tin                                                                                                                                                                                                                                         | –    |
 | `packages/socket-events`             | `@repo/socket-events`     | Contract Socket.IO dùng chung gateway + web (type event, namespace)                                                                                                                                                                                                                                                                                                                             | –    |
 | `packages/nest-common`               | `@repo/nest-common`       | Dùng chung cho app Nest: field decorators (class-validator + Swagger), `validateDto`/`validateEnv`, `BaseEnv`, DTO danh sách/phân trang; `/auth` (JWT, argon2id, cookie), `/auth/nest` (guard, `@Public`/`@Roles`/`@CurrentUser`), `/logger`                                                                                                                                                    | –    |
 | `packages/ui`                        | `@repo/ui`                | Component shadcn/ui (base-nova, Base UI) + `DataTable` (TanStack Table v9)                                                                                                                                                                                                                                                                                                                      | –    |
@@ -24,9 +34,9 @@ Monorepo base (pnpm + Turborepo) để copy làm khung cho các dự án mới.
 
 ## Yêu cầu
 
-- Node.js >= 24 (`.node-version`; nvm/fnm/mise đọc được, CI GitHub cũng dùng file này)
-- pnpm 11 (`corepack enable`)
-- Docker (PostgreSQL chạy bằng `deploy/docker-compose.yml`)
+- Node.js 26 (`.node-version`; `engines` cho phép >= 24; nvm/fnm/mise đọc được, CI GitHub cũng dùng file này)
+- pnpm 12 (`packageManager` trong `package.json`; `corepack enable`)
+- Docker (Postgres, Redis, Elasticsearch, RustFS S3 chạy bằng `deploy/docker-compose.yml`)
 
 ## Bắt đầu
 
@@ -76,7 +86,7 @@ Tài liệu dự án (quy trình, yêu cầu, kiến trúc, ADR) ở [`docs/`](d
 
 ### NestJS apps (`api`, `socket`, `worker`)
 
-- **Cấu trúc `src/`** (mặc định của Nest): `main.ts`, `app.module.ts`, `app.setup.ts`, `env.ts` ở gốc `src/`; mỗi thư mục là **một module có controller/service** (`files/`, `health/`, `planner/`, `notifications/`). Hạ tầng dùng chung nằm ở package: `PrismaModule`/`PrismaService`/`PrismaExceptionFilter` → `@repo/db/nest`, `jsonReplacer` → `@repo/nest-common`, `RedisIoAdapter` → `@repo/infra/redis/socket-io`.
+- **Cấu trúc `src/`** (mặc định của Nest): `main.ts`, `app.module.ts`, `app.setup.ts`, `env.ts` ở gốc `src/`; mỗi thư mục là **một module có controller/service** (api: `admin/`, `auth/`, `oauth/`, `files/`, `health/`, `lingo/`, `news/`, `notifications/`, `planner/`, `studio/`). Hạ tầng dùng chung nằm ở package: `PrismaModule`/`PrismaService`/`PrismaExceptionFilter` → `@repo/db/nest`, `jsonReplacer` → `@repo/nest-common`, `RedisIoAdapter` → `@repo/infra/redis/socket-io`.
 - **ESM** (`"type": "module"`), import tương đối **không cần đuôi** (`./app.module`): type-check bằng `moduleResolution: Bundler`, khi build SWC tự thêm `.js`. Cấu hình dùng chung trong `@repo/typescript-config`: `nestjs.json` (tsconfig) + `nest.swcrc` (Nest CLI trỏ tới qua `builder.options.swcrcPath`) – app Nest mới chỉ cần `extends` và chép `nest-cli.json`. Package `@repo/*` (build bằng `tsc`) vẫn giữ đuôi `.js`.
 - **Build bằng Nest CLI + SWC** (`nest build`, builder `swc` trong `nest-cli.json`, mặc định SWC của Nest + `nest.swcrc`) → `dist/` (giữ cấu trúc thư mục). Build **không** type-check – lỗi type bị chặn bởi `check-types` (turbo/CI).
 - **Dev**: `nest start --watch --type-check --env-file .env` (SWC khởi động lại app ngay, `tsc` chạy song song và in lỗi type ra terminal); debug: `pnpm --filter api start:debug`.
@@ -87,7 +97,7 @@ Tài liệu dự án (quy trình, yêu cầu, kiến trúc, ADR) ở [`docs/`](d
 - **Swagger**: `/api/docs` (UI), `/api/docs-json` (OpenAPI) – bật ở `dev`/`stg`, tắt ở `prod`. Field decorators tự sinh `ApiProperty`.
 - **Database**: `PrismaModule.forRoot({ url: env.DATABASE_URL })` (global, từ `@repo/db/nest`) cung cấp `PrismaService`. `PrismaExceptionFilter` map lỗi Prisma → HTTP (`P2025` → 404, `P2002` → 409, `P2003` → 400).
 - **Global prefix**: route HTTP của api nằm dưới `/api`, của socket dưới `/socket` (`app.setGlobalPrefix` trong `app.setup.ts`). Socket.IO không bị ảnh hưởng: path `/socket.io`, namespace `/events`.
-- **Auth** (mặc định chặn): mọi route api/socket cần đăng nhập trừ `@Public()`. Email/username + mật khẩu (argon2id), access JWT 15 phút + refresh token xoay vòng; web dùng cookie httpOnly (`proxy.ts` refresh trước khi render), mobile dùng Bearer + `expo-secure-store`. Admin đầu tiên: `ADMIN_*` trong `packages/db/.env` rồi `pnpm db:seed`. Chi tiết: [docs/architecture/auth.md](docs/architecture/auth.md).
+- **Auth** (mặc định chặn): mọi route api/socket cần đăng nhập trừ `@Public()`. Email/username + mật khẩu (argon2id) hoặc OAuth Google / Facebook / GitHub (bật khi có `OAUTH_<PROVIDER>_CLIENT_ID/SECRET` trong `apps/api/.env`; liên kết tài khoản qua `UserIdentity`), access JWT 15 phút + refresh token xoay vòng; web dùng cookie httpOnly (`proxy.ts` refresh trước khi render), mobile dùng Bearer + `expo-secure-store`. Admin đầu tiên: `ADMIN_*` trong `packages/db/.env` rồi `pnpm db:seed`. Chi tiết: [docs/architecture/auth.md](docs/architecture/auth.md).
 - **Bảo mật HTTP (api, `app.setup.ts` + `app.module.ts`)**:
   - `helmet`: security header; CSP chỉ bật ở `prod` (Swagger UI ở dev/stg cần inline asset).
   - Rate limit **opt-in theo controller**: gắn `@UseGuards(ThrottlerGuard)` (từ `@nestjs/throttler`) lên controller cần limit (vd. `planner`, `files`); controller không gắn thì không bị limit (vd. `health`). Bộ đếm dùng chung qua Redis (`RedisThrottlerStorage` từ `@repo/infra/redis`), mặc định `RATE_LIMIT=100` request / `RATE_LIMIT_TTL_SECONDS=60` / IP. Đổi mức cho controller/route: `@Throttle({ default: { limit, ttl } })`; bỏ một route trong controller đã gắn: `@SkipThrottle()`. **Controller mới nhận request từ ngoài nhớ gắn guard.** Chi tiết: [docs/architecture/rate-limit.md](docs/architecture/rate-limit.md).
@@ -198,7 +208,7 @@ Phần dùng chung cho mọi app NestJS, chia theo thư mục trong `src/`: `fie
 Decorator gộp sẵn presence + transform + validate + Swagger cho một field:
 
 ```ts
-export class CreateUserDto implements CreateUserRequest {
+export class CreateUserDto {
   @StringField({ maxLength: 100, example: 'Ann' }) name: string
   @EmailField() email: string
   @PasswordField({ strong: true }) password: string
@@ -233,7 +243,7 @@ Tìm kiếm full-text (đang dùng: tìm thẻ Lingo, `GET /api/lingo/cards/sear
 Một kết nối ioredis cho mỗi app backend, cấu hình từ `REDIS_URL` (`BaseEnv`, mặc định `redis://127.0.0.1:6379`; Redis 8 trong `deploy/docker-compose.yml`).
 
 ```ts
-// app.module.ts (api, socket)
+// app.module.ts (api, socket, worker)
 RedisModule.forRoot({ url: env.REDIS_URL, keyPrefix: env.redisKeyPrefix }) // global, tự đóng khi app tắt
 
 // bất kỳ service nào
@@ -248,7 +258,7 @@ await this.cache.delByPrefix('notes:') // sau khi ghi
 - **Key prefix theo môi trường** (`dev:`, `stg:`, `prod:` từ `APP_ENV`): nhiều môi trường dùng chung một Redis không đụng key của nhau. `keyPrefix` của ioredis không áp dụng cho pattern `SCAN` và kênh pub/sub – `RedisCache.delByPrefix` và `RedisIoAdapter` đã tự xử lý.
 - `/api/health` (`database` + `redis`) và `/socket/health` (`redis`) trả 503 khi Redis không trả lời (`pingRedis`, timeout 2s).
 - **Socket chạy nhiều instance**: `RedisIoAdapter` (`@repo/infra/redis/socket-io`, `@socket.io/redis-adapter`, kênh `<env>:socket.io`) chuyển emit tới room qua Redis – client ở instance nào cũng nhận. Test: `apps/socket/test/scale-out.e2e-spec.ts`.
-- Kết nối subscribe / hàng đợi (BullMQ sau này) dùng **kết nối riêng** (`redis.duplicate()`; BullMQ cần `maxRetriesPerRequest: null`). Redis chạy `maxmemory-policy noeviction` (không xoá key ngầm khi đầy bộ nhớ).
+- Kết nối subscribe / hàng đợi (BullMQ, `@repo/infra/queue`) dùng **kết nối riêng** (`redis.duplicate()`; BullMQ cần `maxRetriesPerRequest: null`). Redis chạy `maxmemory-policy noeviction` (không xoá key ngầm khi đầy bộ nhớ).
 
 ### Upload file (S3)
 
@@ -294,14 +304,16 @@ Hàm bổ trợ thuần (không phụ thuộc Node/Nest/React) – dùng đượ
 
 Chia thư mục theo chức năng trong `src/`:
 
-| Thư mục   | Module                             | Hàm                                                                                                      |
-| --------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `env/`    | `app-env`                          | `AppEnv`, `parseAppEnv`, `isAppEnv`                                                                      |
-| `format/` | `date` (date-fns + `@date-fns/tz`) | `formatDate`, `formatDateTime`, `toDateKey`, `parseDate`, `dayRange`, `fromNow`, `toDate`, `isValidDate` |
-| `format/` | `string`, `number`                 | `removeDiacritics`, `slugify`, `truncate`, `formatNumber`, `formatCurrency`                              |
-| `http/`   | `api-fetch`, `upload`              | `createApiFetch`, `ApiError`, `uploadFile`, `UploadError`, `MAX_UPLOAD_BYTES`                            |
-| `list/`   | `list-query`, `pagination`         | `ListQuery`, `parseListFilter`, `parseListSort`, `Paginated`, `paginated`, `paginationArgs`              |
-| `health/` | `probe`                            | `probe` (health check có timeout)                                                                        |
+| Thư mục   | Module                             | Hàm                                                                                                                                      |
+| --------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `env/`    | `app-env`, `url-env`               | `AppEnv`, `parseAppEnv`, `isAppEnv`, `parseUrlEnv`                                                                                       |
+| `format/` | `date` (date-fns + `@date-fns/tz`) | `formatDate`, `formatDateTime`, `toDateKey`, `parseDate`, `dayRange`, `fromNow`, `today`, `dayStreak`, `dailyCounts` (biểu đồ hoạt động) |
+| `format/` | `string`, `number`                 | `removeDiacritics`, `slugify`, `truncate`, `formatNumber`, `formatCurrency`, `formatBytes`                                               |
+| `auth/`   | `auth`, `providers`                | `authCookieNames`, `SIGN_IN_PROVIDERS`, `enabledSignInProviders`, `oauthErrorMessage`                                                    |
+| `news/`   | `topics`                           | `DEFAULT_NEWS_TAGS`, `MAX_NEWS_TAGS`, `VNEXPRESS_CATEGORIES`                                                                             |
+| `http/`   | `api-fetch`, `upload`              | `createApiFetch`, `ApiError`, `uploadFile`, `UploadError`, `MAX_UPLOAD_BYTES`                                                            |
+| `list/`   | `list-query`, `pagination`         | `ListQuery`, `defineListSpecFor`, `parseListFilter`, `parseListSort`, `listQueryToSearchParams`, `Paginated`, `paginated`                |
+| `health/` | `probe`                            | `probe` (health check có timeout)                                                                                                        |
 
 Mặc định múi giờ `Asia/Ho_Chi_Minh` (`DEFAULT_TIME_ZONE`) và locale `vi`, nên SSR và browser cho cùng kết quả (không lệch hydration). Ví dụ: `dayRange(new Date())` → `{ start, end }` của ngày hôm nay theo giờ VN, dùng cho `where: { createdAt: { gte: start, lte: end } }`.
 
@@ -323,20 +335,24 @@ Cấu trúc (App Router, [route groups](https://nextjs.org/docs/app/api-referenc
 ```text
 app/
   layout.tsx            vỏ HTML: font, Providers, EnvBadge
-  (app)/                trang cần đăng nhập (proxy.ts chuyển về /login), header có UserMenu
-    layout.tsx
-    page.tsx            /
+  (app)/                trang cần đăng nhập (proxy.ts chuyển về /login)
+    layout.tsx          AppHeader (thanh trên chung, ADR 0042) + TodayToasts (việc hôm nay)
+    page.tsx            / – tin công nghệ (DEV.to, VnExpress)
     _components/        component chỉ trang chủ dùng (_ = không thành route)
-    planner/ lingo/ …   mỗi app một thư mục
+    studio/ planner/ lingo/ teach/ admin/   mỗi app một thư mục, menu qua SectionNav
+    account/            hồ sơ, avatar, mật khẩu
+  (room)/lingo/         phòng thi Lingo toàn màn hình (không có thanh trên)
   (auth)/               trang public (khai trong PUBLIC_PATHS của proxy.ts)
-    login/              /login
-components/             component dùng ở nhiều route (user-menu, env-badge, theme-provider)
-lib/                    api, auth, env, socket, query client, lib/queries/* (TanStack Query)
+    login/ register/    /login, /register
+components/             dùng ở nhiều route: app-header, section-nav, dashboard, confirm-dialog, user-menu, notification-bell, icons…
+lib/                    api (+ api-server), auth, env, socket, query client, apps.ts (danh sách app), lib/queries/* (TanStack Query), *-actions.ts (Server Actions)
 ```
 
 - Import khác thư mục dùng alias `@/` (`@/lib/api`, `@/components/user-menu`); `./` chỉ cho file cùng thư mục hoặc thư mục con. ESLint báo lỗi `../`; Prettier xếp nhóm `@/` sau `@repo/`.
 - `lib/env.ts`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL` (browser), `API_URL` (server-only). Kiểm tra bằng `parseUrlEnv` (`@repo/utils`): `stg`/`prod` thiếu URL hoặc trỏ `localhost` → `next build` lỗi (xem [environments](docs/process/environments.md#cấu-hình-theo-môi-trường)).
-- `lib/api.ts`: `apiFetch<T>()` cho Server Components.
+- `lib/api.ts`: `apiFetch<T>()` dùng cả server lẫn client (cookie, tự refresh); `lib/api-server.ts` chuyển cookie + IP của trình duyệt khi gọi từ server.
+- Khu có nhiều mục (Studio, Planner, Lingo, Teach, Admin): menu chỉ qua `SectionNav` (`@/components/section-nav`), app đánh dấu `sections: true` trong `lib/apps.ts` (ADR 0036); trang tổng quan dựng bằng `@/components/dashboard`, lấy dữ liệu từ một endpoint `GET …/dashboard` (ADR 0037).
+- Icon: `pulsoicon-react` (`lucide-react` bị lint chặn); server component import icon qua `@/components/icons`. Xác nhận dùng `useConfirm()` (`@/components/confirm-dialog`), không dùng `window.confirm`.
 - Kiểu dữ liệu: **model Prisma không khai báo tay** – `import type { PlannerTask } from '@repo/types'` dùng thẳng (ngày đã là `string` như JSON); contract không phải model (health, error, upload) cũng ở `@repo/types`. Input riêng của feature (vd. `TaskInput = Pick<PlannerTask, 'title'>`) khai báo ngay trong feature; quan hệ có sẵn dạng optional (`task.user?.name`) khi API `include`, cột API giấu → `Omit`. `ActionState` (kết quả Server Action) nằm trong `lib/action-toast.ts`.
 
 Tận dụng code Prisma sinh ra ở mọi tầng:
@@ -344,12 +360,12 @@ Tận dụng code Prisma sinh ra ở mọi tầng:
 | Nơi                                  | Dùng                                                                               |
 | ------------------------------------ | ---------------------------------------------------------------------------------- |
 | list spec (api)                      | `defineListSpecFor<PlannerTask>()` – tên field kiểm tra theo model                 |
-| Swagger DTO response (api)           | `class TaskDto implements Jsonify<PlannerTask>`                                    |
+| Swagger DTO response (api)           | `class PlannerActivityDto` (chỉ `@ApiProperty`, không `implements`)                |
 | service (api)                        | `Prisma.PlannerTaskWhereInput`, `PlannerTaskOrderByWithRelationInput`              |
 | type cho table / detail / form (web) | `PlannerTask` từ `@repo/types`, `Pick<…>`, enum `Object.values(Status)` cho select |
 
-- `lib/socket.ts`: singleton socket.io client, type event từ `@repo/socket-events`.
-- `app/(app)/page.tsx`: launcher các app + "Today" từ Planner.
+- `lib/socket.ts`: một socket.io client dùng chung (`acquireSocket()`), type event từ `@repo/socket-events`.
+- `app/(app)/page.tsx`: tin công nghệ; việc hôm nay của mọi app (Planner là trung tâm, ADR 0039) hiện thành toast sau khi đăng nhập.
 
 ### Mobile (`apps/mobile`)
 
@@ -367,7 +383,7 @@ Expo SDK 58 + Expo Router (`src/app`), cùng bộ thư viện dữ liệu với 
 | Phần              | Ở đâu                                                                                                                                                                                                                                                | Ghi chú                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tailwind CSS v4   | `packages/tooling/tailwind-config` (`shared-styles.css`, `postcss.config.mjs`)                                                                                                                                                                       | App: `@import '@repo/tailwind-config'` + `@source` tới `packages/ui/src` (xem `apps/web/app/globals.css`)                                                                                                                                                                                                                                                                                                                         |
-| Theme             | `theme.css` (`:root` sáng, `.dark` tối, màu `oklch`; web import qua `shared-styles.css`, mobile import trực tiếp)                                                                                                                                    | Dark mode: `next-themes` (`apps/web/components/theme-provider.tsx`); nút `ModeToggle` (`@repo/ui/components/mode-toggle`, 1 click đổi sáng ↔ tối, lưu localStorage) ở header trong `app/layout.tsx`; phím tắt `d`                                                                                                                                                                                                                 |
+| Theme             | `theme.css` (`:root` sáng, `.dark` tối, màu `oklch`; web import qua `shared-styles.css`, mobile import trực tiếp)                                                                                                                                    | Dark mode: `next-themes` (`apps/web/components/theme-provider.tsx`); nút `ModeToggle` (`@repo/ui/components/mode-toggle`, 1 click đổi sáng ↔ tối, lưu localStorage) ở thanh trên (`components/app-nav.tsx`) và trang đăng nhập; phím tắt `d`                                                                                                                                                                                      |
 | shadcn/ui         | `packages/ui/src/components/` – primitive shadcn để phẳng (CLI thêm vào đây: `button`, `select`…); component tự viết dùng nhiều nơi cũng phẳng (`date-picker`, `icon-button`); cụm nhiều file gom thư mục (`data-table/`: `index.tsx` là public API) | Import: `@repo/ui/components/button`, `@repo/ui/components/data-table`, `cn` từ `@repo/ui/lib/utils`                                                                                                                                                                                                                                                                                                                              |
 | TanStack Table v9 | `@repo/ui/components/data-table` (+ `/server` cho prefetch)                                                                                                                                                                                          | Bảng danh sách phía server: `useListTable` + `<DataTable list>` (xem mục dưới); ví dụ `apps/web/app/(app)/admin/users/_components/users-table.tsx`                                                                                                                                                                                                                                                                                |
 | TanStack Form     | `apps/web/app/(app)/admin/notifications/_components/announcement-form.tsx`                                                                                                                                                                           | Validate client (`onChange`) + lỗi API qua `validators.onSubmitAsync` (Server Action)                                                                                                                                                                                                                                                                                                                                             |
@@ -438,9 +454,9 @@ Dữ liệu: **đọc** qua TanStack Query (server prefetch, sau đó trình duy
 
 ### Internal packages
 
-Hai nhóm workspace: `apps/` (app chạy được) và `packages/`. Trong `packages/`: thư viện app import khi chạy ở `packages/<tên>`, client tới dịch vụ hạ tầng cho app Nest ở **một** package `packages/infra` (`@repo/infra/<dịch vụ>`: Redis, Elasticsearch – thêm dịch vụ bằng `pnpm gen infra`), cấu hình và công cụ dùng chung ở `packages/tooling/` (eslint, typescript, vitest, tailwind – sau này thêm generator, script… cũng đặt ở đây). Tên package không phụ thuộc thư mục (`@repo/eslint-config`…).
+Hai nhóm workspace: `apps/` (app chạy được) và `packages/`. Trong `packages/`: thư viện app import khi chạy ở `packages/<tên>`, client tới dịch vụ hạ tầng cho app Nest ở **một** package `packages/infra` (`@repo/infra/<dịch vụ>`: Redis, Elasticsearch, Queue – thêm dịch vụ bằng `pnpm gen infra`, ADR 0028), nghiệp vụ api và worker cùng cần ở `packages/agenda`, cấu hình và công cụ dùng chung ở `packages/tooling/` (eslint, typescript, vitest, tailwind – sau này thêm generator, script… cũng đặt ở đây). Tên package không phụ thuộc thư mục (`@repo/eslint-config`…).
 
-`@repo/utils`, `@repo/nest-common`, `@repo/socket-events`, `@repo/db` là compiled package (tsc → `dist/`); `@repo/ui`, `@repo/types` export source TS (web dùng `transpilePackages`). Task `dev`/`build`/`test` trong `turbo.json` đều `dependsOn: ["^build"]` nên package luôn được build trước app.
+`@repo/utils`, `@repo/nest-common`, `@repo/socket-events`, `@repo/db`, `@repo/infra`, `@repo/agenda` là compiled package (tsc → `dist/`); `@repo/ui`, `@repo/types` export source TS (web dùng `transpilePackages`). Task `dev`/`build`/`test` trong `turbo.json` đều `dependsOn: ["^build"]` nên package luôn được build trước app.
 
 ### Lint
 
@@ -461,16 +477,18 @@ ESLint dùng `typescript-eslint` **có kiểm tra kiểu** (`recommendedTypeChec
 
 Version dùng chung được khai báo **một lần** trong `catalog:` (một danh sách phẳng) của `pnpm-workspace.yaml`, `package.json` tham chiếu bằng `"catalog:"`. Các gói được xếp theo nhóm, mỗi nhóm có một dòng comment `#`:
 
-| Nhóm            | Gồm                                                                                                         | Dùng ở                                   |
-| --------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Dev tooling     | `typescript`, `eslint`, `@types/node`, `tsx`, `vitest`, `@swc/*`, `globals`, `turbo`, `eslint-plugin-turbo` | mọi package                              |
-| NestJS          | toàn bộ `@nestjs/*`, `class-validator`, `class-transformer`, `reflect-metadata`, `rxjs`                     | `api`, `socket`, `@repo/nest-common`     |
-| React           | `react`, `react-dom`, `@types/react`, `@types/react-dom` (theo version Expo SDK yêu cầu)                    | `web`, `mobile`, `@repo/ui`              |
-| Next            | `next`, `@next/eslint-plugin-next`                                                                          | `web`, `@repo/eslint-config`             |
-| Tailwind        | `tailwindcss`, `@tailwindcss/postcss`                                                                       | `web`, `mobile`, `@repo/tailwind-config` |
-| TanStack        | `@tanstack/react-query`, `react-query-devtools`, `react-form`                                               | `web`, `mobile`, `@repo/ui`              |
-| UI / realtime   | `date-fns`, `pulsoicon-react`, `motion`, `next-themes`, `nuqs`, `socket.io`, `socket.io-client`             | nhiều app/package                        |
-| Unit test React | `@testing-library/*`, `jsdom`                                                                               | `web`, `@repo/ui`                        |
+| Nhóm            | Gồm                                                                                                         | Dùng ở                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Dev tooling     | `typescript`, `eslint`, `@types/node`, `tsx`, `vitest`, `@swc/*`, `globals`, `turbo`, `eslint-plugin-turbo` | mọi package                                                         |
+| NestJS          | toàn bộ `@nestjs/*`, `class-validator`, `class-transformer`, `reflect-metadata`, `rxjs`                     | `api`, `socket`, `worker`, `@repo/*`                                |
+| React           | `react`, `react-dom`, `@types/react`, `@types/react-dom` (theo version Expo SDK yêu cầu)                    | `web`, `mobile`, `@repo/ui`                                         |
+| Next            | `next`, `@next/eslint-plugin-next`                                                                          | `web`, `@repo/eslint-config`                                        |
+| Tailwind        | `tailwindcss`, `@tailwindcss/postcss`                                                                       | `web`, `mobile`, `@repo/tailwind-config`                            |
+| TanStack        | `@tanstack/react-query`, `react-query-devtools`, `react-form`                                               | `web`, `mobile`, `@repo/ui`                                         |
+| UI / realtime   | `date-fns`, `pulsoicon-react`, `motion`, `next-themes`, `nuqs`, `socket.io`, `socket.io-client`             | nhiều app/package                                                   |
+| Queues / log    | `bullmq`, `@nestjs/bullmq`, `nestjs-pino`, `pino`, `pino-http`, `pino-pretty`                               | `api`, `worker`, `@repo/infra`, `@repo/agenda`, `@repo/nest-common` |
+| Prisma          | `prisma`, `@prisma/client`, `@prisma/adapter-pg`, `@prisma/generator-helper`, `dotenv`                      | `@repo/db`                                                          |
+| Unit test React | `@testing-library/*`, `jsdom`                                                                               | `web`, `@repo/ui`                                                   |
 
 - Nâng version (vd. Nest 13): sửa trong catalog → `pnpm install`. Renovate gom PR theo nhóm tên package (`renovate.json5`).
 - Thêm gói dùng ở nhiều nơi: thêm vào đúng nhóm trong catalog → `pnpm add <pkg>@catalog: --filter <app>`.
@@ -543,22 +561,23 @@ Tóm tắt: `feature/*` → `develop` → `release/X.Y.Z` → `main` (tag `vX.Y.
 
 ## CI/CD
 
-GitHub Actions (`.github/workflows/ci.yml`) và GitLab CI (`.gitlab-ci.yml`) làm cùng một việc:
+GitHub Actions (`.github/workflows/ci.yml`, CI đang dùng) và GitLab CI (`.gitlab-ci.yml`, giữ để dùng lại):
 
-| Trigger                               | Chạy                             | Image                                           | Môi trường |
-| ------------------------------------- | -------------------------------- | ----------------------------------------------- | ---------- |
-| MR / PR                               | `gitflow` + `check`              | –                                               | –          |
-| push `feature/*`…                     | `check` (GitLab; GitHub qua PR)  | –                                               | –          |
-| chạy tay trên `develop`               | `check` → images                 | `:dev`, `:dev-sha-<sha>`                        | `dev`      |
-| chạy tay trên `release/*`, `hotfix/*` | `check` → images                 | `:stg`, `:stg-sha-<sha>`                        | `stg`      |
-| tag `vX.Y.Z` (phải nằm trên `main`)   | `check` → images (**duyệt tay**) | `:prod`, `:X.Y.Z`, `:latest`, `:prod-sha-<sha>` | `prod`     |
+| Trigger                               | GitHub                                   | GitLab                              | Image                                           |
+| ------------------------------------- | ---------------------------------------- | ----------------------------------- | ----------------------------------------------- |
+| MR / PR                               | `gitflow` + `check`                      | `gitflow` + `check`                 | –                                               |
+| chạy tay (_Run workflow_) một nhánh   | `check`                                  | –                                   | –                                               |
+| chạy tay trên `develop`               | –                                        | `check` → `images:dev`              | `:dev`, `:dev-sha-<sha>`                        |
+| chạy tay trên `release/*`, `hotfix/*` | –                                        | `check` → `images:stg`              | `:stg`, `:stg-sha-<sha>`                        |
+| tag `vX.Y.Z` (phải nằm trên `main`)   | `check` → `images` → `deploy` (SSH) prod | `check` → `images:prod` (duyệt tay) | `:prod`, `:X.Y.Z`, `:latest`, `:prod-sha-<sha>` |
 
+- Server dev / stg đã gỡ: chỉ còn máy local và **prod** ([deploy.md](docs/process/deploy.md)). Trên GitHub, tag `vX.Y.Z` build image rồi job `deploy` gọi `/srv/turbo-prod/deploy.sh` qua SSH (forced command, ADR 0008); environment `prod` hiện **chưa** bật _Required reviewers_ nên tạo tag là deploy luôn.
 - `check`: `format:check` → `check-types:scripts` + `lint:workspace` → `turbo run build lint check-types test` → `db:deploy` + `db:check` trên Postgres.
 - Images: `api`, `migrate`, `socket`, `worker`, `web` (đều chạy bằng user `node`; `migrate` chỉ chứa `@repo/db` + Prisma CLI, ~750 MB).
-- Cache: GitHub Actions cache `.turbo/cache` (cache trên server GitHub). GitLab hiện **không** cache: runner chạy trên nhiều máy mà cache mặc định nằm trên từng máy; cần cache thì cấu hình distributed cache (S3/MinIO) cho runner hoặc turbo remote cache.
+- Cache: GitHub Actions cache `.turbo/cache` (cache trên server GitHub). GitLab dùng Turborepo Remote Cache tự host (`deploy/turbo-cache/`, đặt `TURBO_API` / `TURBO_TOKEN` trong CI/CD variables; không đặt thì không có cache chung): [docs/process/ci-cache.md](docs/process/ci-cache.md).
 - Registry: GitHub → `ghcr.io/<owner>/<repo>-<app>`; GitLab → `$CI_REGISTRY_IMAGE/<app>` (đổi registry, vd. OpenShift như btp: `REGISTRY_IMAGE`, `REGISTRY_HOST`, `REGISTRY_USER`, `REGISTRY_PASSWORD`).
 - 3 môi trường `dev` / `stg` / `prod` – chi tiết (nguồn code, tag image, biến, Swagger, nhãn UI): **[docs/process/environments.md](docs/process/environments.md)**. Variables theo environment: `PUBLIC_API_URL`, `PUBLIC_SOCKET_URL` (bake vào web image), `NEXT_PUBLIC_APP_ENV` do CI tự đặt.
-- Duyệt tay prod: GitLab – job `images:prod` là `when: manual`; GitHub – thêm _Required reviewers_ cho environment `prod`.
+- Duyệt tay prod: GitLab – job `images:prod` là `when: manual`; GitHub – bật _Required reviewers_ cho environment `prod` (Settings → Environments).
 - GitLab build image cần runner Docker-in-Docker (`docker:29-dind`, privileged). MR template: `.gitlab/merge_request_templates/Default.md`.
 - Nên protect `main`, `develop`, `release/*`, `hotfix/*` và tag `v*`.
 
@@ -582,7 +601,9 @@ GitHub Actions (`.github/workflows/ci.yml`) và GitLab CI (`.gitlab-ci.yml`) là
 | `nest.Dockerfile` `--target migrate` (`APP=api`)          | Job one-shot `prisma migrate deploy` (cần `DATABASE_URL`)                     |
 | `web.Dockerfile`                                          | Next.js `output: "standalone"`; `NEXT_PUBLIC_*` truyền bằng build arg         |
 
-`pnpm stack:up` chạy cả stack từ `deploy/docker-compose.yml` (profile `app`): `migrate` chạy xong → `api` healthy → `web`. Cấu hình port/URL trong `deploy/.env`. Môi trường của stack: `APP_ENV` trong `deploy/.env` (mặc định `dev`).
+`pnpm stack:up` chạy cả stack từ `deploy/docker-compose.yml` (profile `app`): `migrate` chạy xong → `api` và `worker` (`socket` chỉ cần Redis) → `web` chờ `api` (Postgres, Redis, Elasticsearch, RustFS là service hạ tầng, chạy cả khi không có profile).
+
+`deploy/turbo-cache/` là compose riêng cho Turborepo Remote Cache (xem [ci-cache.md](docs/process/ci-cache.md)). Compose của prod nằm trên server, không nằm trong repo ([deploy.md](docs/process/deploy.md)). Cấu hình port/URL trong `deploy/.env`. Môi trường của stack: `APP_ENV` trong `deploy/.env` (mặc định `dev`).
 
 Package nội bộ khai báo `"files": ["dist", …]` để `pnpm deploy` đóng gói code đã build.
 
@@ -593,6 +614,7 @@ Generator của Turborepo (`turbo gen`, Plop) ở `turbo/generators/` – templa
 | Lệnh                | Sinh ra                                                                                                                                                                                                                                                                     |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm gen resource` | CRUD cho một resource, chọn tầng: `db` (model trong `schema.prisma` + `db:generate` + `db:types`), `api` (module/controller/service/DTO/list spec/test, tự đăng ký vào `app.module.ts`), `web` (`app/<resource>`: bảng, form, server actions + `lib/queries/<resource>.ts`) |
+| `pnpm gen infra`    | Client dịch vụ hạ tầng mới trong `@repo/infra` (`packages/infra/src/<dịch vụ>`, subpath `@repo/infra/<dịch vụ>`), ADR 0028                                                                                                                                                  |
 | `pnpm gen package`  | Package `@repo/<tên>` trong `packages/`: `node` (tsc → `dist/`, như `@repo/utils`) hoặc `react` (source TSX, như `@repo/ui`); thêm scope commitlint, chạy `pnpm install`                                                                                                    |
 
 ```bash

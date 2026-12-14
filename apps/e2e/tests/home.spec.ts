@@ -34,9 +34,32 @@ test('opens an app from the top bar and comes back from its sidebar', async ({
     'page',
   )
 
-  await page.getByRole('button', { name: 'Studio: đổi ứng dụng' }).click()
-  await page.getByRole('menuitem', { name: 'Tất cả ứng dụng' }).click()
+  await page.getByRole('link', { name: 'Turbo Dev: trang chủ' }).click()
   await expect(page).toHaveURL(/\/$/)
+})
+
+test('on a phone the apps drop down from the menu, the rest from the avatar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 414, height: 896 })
+  await page.goto('/')
+  // Nothing in the top bar spills past the screen
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+  await expect(page.getByRole('navigation', { name: 'Ứng dụng' })).toBeHidden()
+
+  await page.getByRole('button', { name: 'Menu ứng dụng' }).click()
+  await page.getByRole('menuitem', { name: 'Planner' }).click()
+  await expect(page).toHaveURL(/\/planner/)
+
+  await page.getByRole('button', { name: /^Tài khoản/ }).click()
+  await expect(page.getByRole('menuitem', { name: /Thông báo/ })).toBeVisible()
+  await expect(
+    page.getByRole('menuitem', { name: /Giao diện (sáng|tối)/ }),
+  ).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Đăng xuất' })).toBeVisible()
 })
 
 test('switches the theme in one click from the header and keeps it', async ({
