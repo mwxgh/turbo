@@ -7,7 +7,7 @@ import { ChevronRight } from 'pulsoicon-react'
 
 import type { Me } from '@repo/types'
 
-import { HeaderEnd } from '@/components/app-nav'
+import { AppMenu, HeaderEnd } from '@/components/app-nav'
 import { Wordmark } from '@/components/wordmark'
 import { appOf } from '@/lib/apps'
 
@@ -22,6 +22,7 @@ export function AppHeader({ user }: { user: Me | null }) {
         supports-backdrop-filter:bg-background/80"
     >
       <div className="flex h-14 w-full items-center gap-3 px-4">
+        <AppMenu user={user} />
         <nav
           aria-label="Location"
           className="flex min-w-0 items-center gap-2 text-sm"
