@@ -105,19 +105,17 @@ function Item({
   )
 }
 
-/** The bell of the top bar: unread count, the newest notifications, live updates. */
-export function NotificationBell() {
+/** Header with "mark all read" and the newest notifications; `onClose` after opening one. */
+export function NotificationPanel({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
   const unread = useQuery(unreadCountQueryOptions()).data?.count ?? 0
-  const list = useQuery({ ...notificationsQueryOptions(), enabled: open })
-  useLiveNotifications()
+  const list = useQuery(notificationsQueryOptions())
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: notificationKeys.all })
 
   async function openOne(n: AppNotification) {
-    setOpen(false)
+    onClose()
     if (n.readAt) return
     // Reading is quiet; only a failure is worth a toast
     const res = await markNotificationRead(n.id).catch(() => ({
@@ -140,6 +138,73 @@ export function NotificationBell() {
 
   const items = list.data?.items ?? []
   return (
+    <>
+      <div className="flex items-center justify-between gap-2 border-b p-3">
+        <h2 className="font-medium">Thông báo</h2>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={!unread}
+          onClick={() => void readAll()}
+        >
+          Đánh dấu đã đọc
+        </Button>
+      </div>
+      <div className="max-h-96 overflow-y-auto p-1">
+        {list.isPending ? (
+          <p role="status" className="p-3 text-sm text-muted-foreground">
+            Đang tải…
+          </p>
+        ) : items.length ? (
+          <ul className="flex flex-col">
+            {items.map((n) => (
+              <li key={n.id}>
+                <Item notification={n} onOpen={(x) => void openOne(x)} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="p-3 text-sm text-muted-foreground">
+            Chưa có thông báo nào.
+          </p>
+        )}
+      </div>
+    </>
+  )
+}
+
+/** Unread badge on an icon button; `null` when nothing is unread. */
+export function UnreadBadge({
+  count,
+  className,
+}: {
+  count: number
+  className?: string
+}) {
+  if (!count) return null
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        `flex h-4 min-w-4 items-center justify-center rounded-full bg-primary
+        px-1 text-[10px] font-medium text-primary-foreground tabular-nums`,
+        className,
+      )}
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  )
+}
+
+/**
+ * The bell of the top bar: unread count, the newest notifications, live updates. Stays
+ * mounted on phones too (hidden by the caller), so the live updates keep running.
+ */
+export function NotificationBell() {
+  const [open, setOpen] = useState(false)
+  const unread = useQuery(unreadCountQueryOptions()).data?.count ?? 0
+  useLiveNotifications()
+  return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
@@ -152,48 +217,10 @@ export function NotificationBell() {
         }
       >
         <Bell aria-hidden="true" />
-        {unread > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4
-              items-center justify-center rounded-full bg-primary px-1
-              text-[10px] font-medium text-primary-foreground tabular-nums"
-          >
-            {unread > 99 ? '99+' : unread}
-          </span>
-        )}
+        <UnreadBadge count={unread} className="absolute -top-0.5 -right-0.5" />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
-        <div className="flex items-center justify-between gap-2 border-b p-3">
-          <h2 className="font-medium">Thông báo</h2>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={!unread}
-            onClick={() => void readAll()}
-          >
-            Đánh dấu đã đọc
-          </Button>
-        </div>
-        <div className="max-h-96 overflow-y-auto p-1">
-          {list.isPending ? (
-            <p role="status" className="p-3 text-sm text-muted-foreground">
-              Đang tải…
-            </p>
-          ) : items.length ? (
-            <ul className="flex flex-col">
-              {items.map((n) => (
-                <li key={n.id}>
-                  <Item notification={n} onOpen={(x) => void openOne(x)} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="p-3 text-sm text-muted-foreground">
-              Chưa có thông báo nào.
-            </p>
-          )}
-        </div>
+        <NotificationPanel onClose={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   )

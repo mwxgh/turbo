@@ -23,6 +23,8 @@ vi.mock('next/navigation', () => ({
 // The bell has its own spec (components/notification-bell.spec.tsx)
 vi.mock('@/components/notification-bell', () => ({
   NotificationBell: () => null,
+  NotificationPanel: () => null,
+  UnreadBadge: () => null,
 }))
 
 describe('PlannerNav', () => {

@@ -21,6 +21,8 @@ vi.mock('next/navigation', () => ({ usePathname: () => pathname }))
 // The bell has its own spec (components/notification-bell.spec.tsx)
 vi.mock('@/components/notification-bell', () => ({
   NotificationBell: () => null,
+  NotificationPanel: () => null,
+  UnreadBadge: () => null,
 }))
 
 describe('LingoNav', () => {
@@ -64,7 +66,7 @@ describe('LingoNav', () => {
     expect(screen.getByRole('link', { name: 'Khu ra đề' })).toBeVisible()
   })
 
-  it('shows the app switch, where you are and the account menu', async () => {
+  it('shows the home logo, the apps menu, where you are and the account menu', async () => {
     pathname = '/lingo/review'
     renderWithQuery(<LingoNav user={learner}>page</LingoNav>)
     const where = screen.getByRole('navigation', { name: 'Vị trí' })
@@ -74,15 +76,19 @@ describe('LingoNav', () => {
       'page',
     )
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Lingo: đổi ứng dụng' }),
-    )
+    // The sidebar head is the product mark, back to the home page
+    expect(
+      screen.getByRole('link', { name: 'Turbo Dev: trang chủ' }),
+    ).toHaveAttribute('href', '/')
+
+    // Phones: the apps drop down from the menu button
+    await userEvent.click(screen.getByRole('button', { name: 'Menu ứng dụng' }))
     expect(
       await screen.findByRole('menuitem', { name: /Studio/ }),
     ).toHaveAttribute('href', '/studio')
     // Admin-only apps stay hidden from learners
     expect(screen.queryByRole('menuitem', { name: /Lingo Teach/ })).toBeNull()
-    // Account settings live in the account menu, not the app switch
+    // Account settings live in the account menu, not the apps menu
     expect(
       screen.queryByRole('menuitem', { name: 'Cài đặt tài khoản' }),
     ).toBeNull()
@@ -98,9 +104,6 @@ describe('LingoNav', () => {
       screen.getByRole('menuitem', { name: 'Cài đặt tài khoản' }),
     ).toHaveAttribute('href', '/account')
     expect(screen.queryByRole('menuitem', { name: 'Quản trị' })).toBeNull()
-    expect(
-      screen.queryByRole('menuitem', { name: 'Tất cả ứng dụng' }),
-    ).toBeNull()
   })
 
   it('links admins to the admin area from the account menu', async () => {
