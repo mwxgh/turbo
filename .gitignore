@@ -38,5 +38,8 @@ yarn-error.log*
 *.pem
 
 .claude
-# graphify (local knowledge graph)
-graphify-out/
+# graphify: graph + report + cache are committed (shared across machines); machine paths and run temp files are not
+graphify-out/.graphify_*
+!graphify-out/.graphify_labels.json
+graphify-out/.needs_update
+graphify-out/cache/last_query_stamp
