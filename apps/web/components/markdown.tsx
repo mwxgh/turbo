@@ -4,6 +4,8 @@ import remarkGfm from 'remark-gfm'
 
 import { cn } from '@repo/ui/lib/utils'
 
+import { CodeTabs, remarkCodeTabs } from '@/components/code-tabs'
+
 /** Tailwind styles per element (no typography plugin): readable lessons and AI answers. */
 const components: Components = {
   h1: ({ node: _, ...props }) => (
@@ -75,6 +77,14 @@ const components: Components = {
       {...props}
     />
   ),
+  div: ({ node: _, ...props }) => {
+    const langs = (props as Record<string, unknown>)['data-code-tabs']
+    return typeof langs === 'string' ? (
+      <CodeTabs langs={langs.split(' ')}>{props.children}</CodeTabs>
+    ) : (
+      <div {...props} />
+    )
+  },
   hr: () => <hr className="my-2" />,
   img: ({ node: _, alt, ...props }) => (
     // eslint-disable-next-line @next/next/no-img-element -- Markdown images come from any host
@@ -82,7 +92,10 @@ const components: Components = {
   ),
 }
 
-/** GitHub-flavoured Markdown with highlighted code. Raw HTML in the source is not rendered. */
+/**
+ * GitHub-flavoured Markdown with highlighted code. Raw HTML in the source is not rendered.
+ * Adjacent fences marked `tab` (```go tab) render as one tab group.
+ */
 export function Markdown({
   children,
   className,
@@ -93,7 +106,7 @@ export function Markdown({
   return (
     <div className={cn('flex min-w-0 flex-col gap-4', className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkCodeTabs]}
         rehypePlugins={[[rehypeHighlight, { detect: false }]]}
         components={components}
       >

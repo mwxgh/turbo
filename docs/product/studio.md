@@ -81,6 +81,7 @@ Trang một lộ trình vẽ theo kiểu roadmap.sh: các bước nằm trên m�
 - Chủ đề chưa có bài được nạp ở trạng thái `DRAFT`: bước lộ trình vẫn hiện nhưng chưa có link, cho tới khi soạn bài và xuất bản.
 - Nội dung chỉ nằm trong DB (ADR 0032): file JSON ngoài repo → audit → `pnpm --filter api content:import <file>` vào DB local, rồi prod. Chạy lại cập nhật theo slug.
 - Chủ đề framework trong file nội dung ghi `"languages": ["typescript", "javascript"]` (slug, ngôn ngữ chính đầu tiên); ngôn ngữ có thể nằm trong cùng file hoặc đã có trong DB. Có trường này thì thay cả danh sách cũ, bỏ trường này thì giữ nguyên. API Quản lý dùng `languageIds` (id).
+- Một ví dụ viết bằng nhiều ngôn ngữ thì hiện thành tab để so sánh: đặt các khối code liền nhau và ghi `tab` sau tên ngôn ngữ (` ```go tab `). Khối không có `tab` giữ nguyên, kể cả khi nằm liền nhau (code + lệnh shell). Ngôn ngữ người học chọn được nhớ cho mọi nhóm tab.
 - Sửa, thêm bài: dùng trang Quản lý ([ADR 0029](../decisions/0029-noi-dung-studio-trong-db.md)).
 
 ## 6. Phạm vi
