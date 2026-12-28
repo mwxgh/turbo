@@ -24,9 +24,9 @@ catalog:
   '@swc/core': 1.16.22
   '@swc/cli': 0.8.2
   'globals': 17.14.0
-  'turbo': 2.11.13
+  'turbo': 2.11.17
   '@turbo/gen': 2.11.17
-  'eslint-plugin-turbo': 2.11.13
+  'eslint-plugin-turbo': 2.11.17
 
   # NestJS: all @nestjs/* move together
   '@nestjs/common': 12.6.3
