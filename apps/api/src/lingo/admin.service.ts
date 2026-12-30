@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   Optional,
@@ -25,7 +26,12 @@ import {
 
 import { CardSearchService } from './card-search.service'
 import { itemCreateData, itemHash } from './content'
-import type { DeckContent, LingoContent, TestContent } from './content-file'
+import type {
+  DeckContent,
+  LingoContent,
+  ModuleContent,
+  TestContent,
+} from './content-file'
 import type { CreateDeckDto } from './dto/admin.dto'
 import { itemListSpec } from './lingo.list-spec'
 import { findPart, getExam, getPart } from './specs'
@@ -320,8 +326,8 @@ export class AdminService {
 
   /**
    * Loads a content file (`scripts/content-import.ts`): its items PUBLISHED, then each test (its
-   * items first), then the decks. Safe to run twice: stored items, tests (by title) and cards (by
-   * term) are kept, a card of a deck is updated from the file.
+   * items first), then the decks and the course modules. Safe to run twice: stored items, tests (by title) and cards (by
+   * term) are kept; a card, module or lesson (by slug) is updated from the file.
    */
   async importContent(userId: string, content: LingoContent) {
     const exam = getExam(content.exam)
@@ -331,6 +337,7 @@ export class AdminService {
       failed: 0,
       errors: [] as ImportResult['errors'],
     }
+    await this.checkLessonSlugs(exam.code, content.modules)
     const importParts = async (
       parts: Record<string, unknown[]>,
       fileName: string,
@@ -362,6 +369,8 @@ export class AdminService {
       cards.duplicates += r.duplicates
       cards.decks++
     }
+    for (const [order, module] of content.modules.entries())
+      await this.importModule(exam.code, module, order)
     await this.search?.reindexAll()
     for (const test of tests)
       await this.notifications?.contentPublished(`lingo-test:${test.id}`, {
@@ -369,7 +378,48 @@ export class AdminService {
         body: 'Một đề thi mới vừa được mở trong thư viện đề Lingo.',
         href: `/lingo/tests/${test.id}`,
       })
-    return { items, cards, tests }
+    const lessons = content.modules.reduce((n, m) => n + m.lessons.length, 0)
+    return { items, cards, tests, lessons }
+  }
+
+  /** Lesson slugs are unique across exams: refuse to take over another course's lesson. */
+  private async checkLessonSlugs(examCode: string, modules: ModuleContent[]) {
+    const slugs = modules.flatMap((m) => m.lessons.map((l) => l.slug))
+    if (!slugs.length) return
+    const taken = await this.prisma.lingoLesson.findMany({
+      where: { slug: { in: slugs }, module: { exam: { not: examCode } } },
+      select: { slug: true },
+    })
+    if (taken.length)
+      throw new ConflictException(
+        `Lessons of another exam: ${taken.map((l) => l.slug).join(', ')}`,
+      )
+  }
+
+  /** A course module and its lessons, upserted by slug in file order; lessons are PUBLISHED. */
+  private async importModule(
+    examCode: string,
+    { lessons, ...module }: ModuleContent,
+    order: number,
+  ) {
+    const { id: moduleId } = await this.prisma.lingoLessonModule.upsert({
+      where: { exam_slug: { exam: examCode, slug: module.slug } },
+      create: { ...module, exam: examCode, order },
+      update: { ...module, order },
+    })
+    for (const [i, lesson] of lessons.entries()) {
+      const data = {
+        ...lesson,
+        moduleId,
+        order: i,
+        status: LingoContentStatus.PUBLISHED,
+      }
+      await this.prisma.lingoLesson.upsert({
+        where: { slug: lesson.slug },
+        create: data,
+        update: data,
+      })
+    }
   }
 
   /** A system deck found by title (made once); its cards upserted by term. */

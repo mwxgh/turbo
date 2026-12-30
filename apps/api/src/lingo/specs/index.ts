@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common'
 
+import { enBasic } from './en-basic'
 import { toeicLr } from './toeic-lr'
 import type { ExamSpec, PartSpec, SectionSpec } from './types'
 
@@ -7,19 +8,12 @@ export * from './types'
 
 /** Every exam Lingo knows. Exams without content yet show as "coming soon". */
 export const EXAMS: readonly ExamSpec[] = [
-  {
-    code: 'EN_BASIC',
-    name: 'Tiếng Anh cơ bản',
-    language: 'en',
-    available: false,
-    sections: [],
-    skillTags: {},
-    difficulties: { EASY: 'A1', MEDIUM: 'A2', HARD: 'B1' },
-  },
+  enBasic,
   toeicLr,
   {
     code: 'IELTS_AC',
     name: 'IELTS Academic',
+    kind: 'EXAM',
     language: 'en',
     available: false,
     sections: [],
@@ -29,6 +23,7 @@ export const EXAMS: readonly ExamSpec[] = [
   {
     code: 'HSK',
     name: 'HSK',
+    kind: 'EXAM',
     language: 'zh',
     available: false,
     sections: [],
@@ -38,6 +33,7 @@ export const EXAMS: readonly ExamSpec[] = [
   {
     code: 'JLPT',
     name: 'JLPT',
+    kind: 'EXAM',
     language: 'ja',
     available: false,
     sections: [],

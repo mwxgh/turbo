@@ -34,7 +34,7 @@ Sửa phần Lingo của [0037](0037-trang-tong-quan-la-dashboard.md). Các ph�
 | Đánh đổi | "Học tiếp" không theo người dùng sang thiết bị khác. Lần đầu vào TOEIC tốn thêm hai lần bấm |
 | Áp dụng  | `apps/web/app/(app)/lingo/page.tsx`, `lingo-nav.tsx`, `apps/api/src/lingo/specs/index.ts`   |
 
-Bài học, Lộ trình và menu vẫn dùng `DEFAULT_EXAM` (TOEIC). **PHẢI** đổi sang khoá đang chọn trước khi mở khoá thứ hai.
+`ExamSpec.kind` phân biệt `EXAM` (có đề, điểm quy đổi, lộ trình) và `COURSE` (chỉ có bài học, luyện tập, từ vựng). Menu và dashboard theo `kind`. Trang có khoá trong URL (`?exam=` hoặc `/lingo/<code>`) quyết định menu; trang không có (Lịch sử, Hỏi AI) dùng khoá mở gần nhất. Lộ trình vẫn chỉ có cho TOEIC (`DEFAULT_EXAM`).
 
 ## Phương án đã cân nhắc
 

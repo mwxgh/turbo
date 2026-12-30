@@ -160,6 +160,74 @@ describe('Lingo (e2e)', () => {
     expect(parts.find((p) => p.code === 'P5')?.published).toBe(30)
   })
 
+  it('imports a course: lessons, practice and progress of one skill', async () => {
+    const service = app.get(AdminService)
+    const { id: adminId } = await prisma.user.findFirstOrThrow({
+      where: { role: 'ADMIN' },
+      orderBy: { createdAt: 'desc' },
+    })
+    const lesson = {
+      slug: 'e2e-basic-be',
+      title: 'e2e to be',
+      content: '# To be',
+      keyPoints: ['I am'],
+      practicePart: 'GRAMMAR',
+      practiceSkillTag: 'a1.be',
+    }
+    const course = (title: string, exam = 'EN_BASIC') =>
+      lingoContentSchema.parse({
+        exam,
+        items: {
+          GRAMMAR: [
+            {
+              difficulty: 'EASY',
+              questions: [
+                {
+                  text: 'I ___ e2e.',
+                  options: ['am', 'is', 'are'],
+                  answer: 0,
+                  skillTags: ['a1.be'],
+                },
+              ],
+            },
+          ],
+        },
+        modules: [
+          { slug: 'e2e-basic', title: 'A1', lessons: [{ ...lesson, title }] },
+        ],
+      })
+    await service.importContent(adminId, course('e2e to be'))
+    // A second import updates the lesson in place
+    await service.importContent(adminId, course('e2e to be 2'))
+    const list = await as(learner).get('/lessons/EN_BASIC').expect(200)
+    expect(list.body).toMatchObject({
+      modules: [
+        {
+          lessons: [
+            {
+              id: lesson.slug,
+              title: 'e2e to be 2',
+              progress: { answered: 0, done: false },
+            },
+          ],
+        },
+      ],
+    })
+    const dashboard = await as(learner).get('/dashboard/EN_BASIC').expect(200)
+    expect(dashboard.body).toMatchObject({ roadmap: null })
+    await as(learner)
+      .post('/attempts')
+      .send({ exam: 'EN_BASIC', part: 'GRAMMAR', skillTag: 'a1.be', count: 10 })
+      .expect(201)
+
+    // A lesson slug of one exam cannot be taken over by another
+    const stolen = course('stolen', 'TOEIC_LR')
+    stolen.items = {}
+    await expect(service.importContent(adminId, stolen)).rejects.toThrow(
+      'Lessons of another exam',
+    )
+  })
+
   it('imports a deck with the same term twice once', async () => {
     const service = app.get(AdminService)
     const { id: adminId } = await prisma.user.findFirstOrThrow({

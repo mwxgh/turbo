@@ -79,6 +79,16 @@ describe('DashboardService', () => {
     })
   })
 
+  it('has no roadmap for a course that is not an exam', async () => {
+    lingo.dashboard.mockResolvedValue({})
+    lessons.list.mockResolvedValue({ modules: [] })
+
+    const { roadmap } = await service.dashboard(USER, 'EN_BASIC')
+
+    expect(roadmap).toBeNull()
+    expect(roadmaps.roadmap).not.toHaveBeenCalled()
+  })
+
   it('has no stage or week before the roadmap starts', async () => {
     lingo.dashboard.mockResolvedValue({})
     roadmaps.roadmap.mockResolvedValue({
@@ -89,7 +99,10 @@ describe('DashboardService', () => {
     })
     lessons.list.mockResolvedValue({ modules: [] })
 
-    const { roadmap, lessons: course } = await service.dashboard(USER, 'X')
+    const { roadmap, lessons: course } = await service.dashboard(
+      USER,
+      'TOEIC_LR',
+    )
 
     expect(roadmap).toMatchObject({ stage: null, week: null })
     expect(course).toEqual({ done: 0, total: 0, next: null })

@@ -21,12 +21,14 @@ import { withToast } from '@/lib/action-toast'
 import { updateGoal } from '@/lib/lingo-actions'
 import { type Dashboard, lingoKeys } from '@/lib/queries/lingo'
 
-/** Target score, exam date and new cards per day. */
+/** New cards per day and, for an exam (`scored`), the target score and exam date. */
 export function GoalForm({
   exam,
   goal,
+  scored = true,
 }: {
   exam: string
+  scored?: boolean
   goal: Dashboard['goal']
 }) {
   const queryClient = useQueryClient()
@@ -58,40 +60,46 @@ export function GoalForm({
           <Button size="sm" variant="outline" className="mt-auto self-start" />
         }
       >
-        {goal.targetScore ? 'Sửa mục tiêu' : 'Đặt mục tiêu'}
+        {goal.targetScore || !scored ? 'Sửa mục tiêu' : 'Đặt mục tiêu'}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Mục tiêu</DialogTitle>
           <DialogDescription>
-            Điểm muốn đạt, ngày thi và số thẻ từ vựng mới mỗi ngày
+            {scored
+              ? 'Điểm muốn đạt, ngày thi và số thẻ từ vựng mới mỗi ngày'
+              : 'Số thẻ từ vựng mới mỗi ngày'}
           </DialogDescription>
         </DialogHeader>
         <form
           action={(form) => void submit(form)}
           className="flex flex-col gap-4"
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="targetScore">Điểm mục tiêu (10–990)</Label>
-            <Input
-              id="targetScore"
-              name="targetScore"
-              type="number"
-              min={10}
-              max={990}
-              step={5}
-              defaultValue={goal.targetScore ?? ''}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="examDate">Ngày thi</Label>
-            <Input
-              id="examDate"
-              name="examDate"
-              type="date"
-              defaultValue={goal.examDate?.slice(0, 10) ?? ''}
-            />
-          </div>
+          {scored && (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="targetScore">Điểm mục tiêu (10–990)</Label>
+                <Input
+                  id="targetScore"
+                  name="targetScore"
+                  type="number"
+                  min={10}
+                  max={990}
+                  step={5}
+                  defaultValue={goal.targetScore ?? ''}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="examDate">Ngày thi</Label>
+                <Input
+                  id="examDate"
+                  name="examDate"
+                  type="date"
+                  defaultValue={goal.examDate?.slice(0, 10) ?? ''}
+                />
+              </div>
+            </>
+          )}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="newCardsPerDay">Thẻ mới mỗi ngày</Label>
             <Input

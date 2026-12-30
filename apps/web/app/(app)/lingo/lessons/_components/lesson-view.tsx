@@ -12,7 +12,7 @@ import { Button } from '@repo/ui/components/button'
 import { toast } from '@repo/ui/components/sonner'
 
 import { Markdown } from '@/components/markdown'
-import { percent, takeHref } from '@/lib/lingo'
+import { lessonsHref, partLabel, percent, takeHref } from '@/lib/lingo'
 import { startAttempt } from '@/lib/lingo-actions'
 import { type Lesson, lessonQueryOptions } from '@/lib/queries/lingo'
 
@@ -62,7 +62,7 @@ function Practice({ exam, lesson }: { exam: string; lesson: Lesson }) {
             ? `Đã vững: đúng ${percent(p.accuracy)} trên ${p.answered} câu gần nhất`
             : p && p.answered > 0
               ? `Đúng ${percent(p.accuracy)} trên ${p.answered} câu gần nhất`
-              : `${PRACTICE_COUNT} câu ${part}, chấm và giải thích ngay khi nộp`}
+              : `${PRACTICE_COUNT} câu ${partLabel(part)}, chấm và giải thích ngay khi nộp`}
         </p>
       </div>
       <Button disabled={pending} onClick={() => void start()}>
@@ -89,7 +89,7 @@ export function LessonView({ exam, id }: { exam: string; id: string }) {
     <>
       <div className="flex flex-col gap-3">
         <Link
-          href="/lingo/lessons"
+          href={lessonsHref(exam)}
           className="flex w-fit items-center gap-1.5 rounded-sm text-sm
             text-muted-foreground outline-none hover:text-foreground
             focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -131,7 +131,7 @@ export function LessonView({ exam, id }: { exam: string; id: string }) {
       >
         {lesson.previous ? (
           <Link
-            href={`/lingo/lessons/${lesson.previous.id}`}
+            href={lessonsHref(exam, lesson.previous.id)}
             className="flex items-center gap-1.5 rounded-sm
               text-muted-foreground outline-none hover:text-foreground
               focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -144,7 +144,7 @@ export function LessonView({ exam, id }: { exam: string; id: string }) {
         )}
         {lesson.next && (
           <Link
-            href={`/lingo/lessons/${lesson.next.id}`}
+            href={lessonsHref(exam, lesson.next.id)}
             className="flex items-center gap-1.5 rounded-sm text-right
               outline-none hover:text-foreground focus-visible:ring-3
               focus-visible:ring-ring/50"

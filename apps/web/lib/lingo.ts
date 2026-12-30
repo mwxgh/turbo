@@ -1,4 +1,4 @@
-/** The exam a page shows when none is chosen (only TOEIC has content for now). */
+/** The exam a page shows when none is chosen (also the only one with a roadmap). */
 export const DEFAULT_EXAM = 'TOEIC_LR'
 
 /** Languages of the first step of `/lingo`; their courses are the api's exams with that `language`. */
@@ -29,7 +29,22 @@ export function duration(ms: number) {
   return h ? `${h} giờ ${minutes % 60} phút` : `${minutes} phút`
 }
 
-export const partLabel = (code: string) => code.replace('P', 'Part ')
+/** Parts of a course that is not an exam have a name, not a number. */
+const NAMED_PARTS: Record<string, string> = {
+  GRAMMAR: 'Ngữ pháp',
+  LISTENING: 'Nghe',
+  READING: 'Đọc',
+}
+export const partLabel = (code: string) =>
+  NAMED_PARTS[code] ?? code.replace('P', 'Part ')
+
+/** The course (or one lesson) of an exam. */
+export const lessonsHref = (exam: string, lesson?: string) =>
+  `/lingo/lessons${lesson ? `/${lesson}` : ''}?exam=${exam}` as const
+
+/** `?exam=` of a page, else the default exam (old links have none). */
+export const examParam = (raw: string | string[] | undefined) =>
+  typeof raw === 'string' && raw ? raw : DEFAULT_EXAM
 
 /** Sum of the scaled section scores (TOEIC 10–990), null outside a full test. */
 export function scaledTotal(

@@ -55,14 +55,10 @@ function renderDashboard(data: Dashboard) {
 
 describe('LingoDashboard', () => {
   it('shows today, activity, roadmap, course, weak spots and recent tests', () => {
-    // The cookie is for /lingo only
-    window.history.replaceState(null, '', '/lingo')
     renderDashboard(dashboard)
     expect(
       screen.getByRole('heading', { name: 'TOEIC L&R', level: 1 }),
     ).toBeVisible()
-    // Remembered for "Học tiếp" on the language step
-    expect(document.cookie).toContain('lingo_course=TOEIC_LR')
     expect(screen.getByRole('link', { name: 'Ôn ngay' })).toHaveAttribute(
       'href',
       '/lingo/review?exam=TOEIC_LR',
@@ -75,7 +71,7 @@ describe('LingoDashboard', () => {
     expect(screen.getByText('Tuần 3: Part 2')).toBeVisible()
     expect(
       screen.getByRole('link', { name: 'Học tiếp: Nghe Part 1' }),
-    ).toHaveAttribute('href', '/lingo/lessons/nghe-p1')
+    ).toHaveAttribute('href', '/lingo/lessons/nghe-p1?exam=TOEIC_LR')
     expect(
       screen.getByRole('progressbar', { name: 'Suy luận: 40%' }),
     ).toBeVisible()
@@ -83,6 +79,13 @@ describe('LingoDashboard', () => {
       'href',
       '/lingo/attempts/a1',
     )
+  })
+
+  it('has no score or roadmap for a course that is not an exam', () => {
+    renderDashboard({ ...dashboard, roadmap: null })
+    expect(screen.getByText('Từ mới mỗi ngày')).toBeVisible()
+    expect(screen.queryByText('Điểm dự đoán')).toBeNull()
+    expect(screen.queryByText('Lộ trình')).toBeNull()
   })
 
   it('guides a new learner', () => {

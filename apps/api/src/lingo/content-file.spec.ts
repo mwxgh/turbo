@@ -31,6 +31,31 @@ describe('lingo content file', () => {
     ])
   })
 
+  it('checks the part and skill tag of every lesson', () => {
+    const lesson = {
+      slug: 'a1-be',
+      title: 'To be',
+      content: '# To be',
+      keyPoints: [],
+      practicePart: 'GRAMMAR',
+      practiceSkillTag: 'a1.be',
+    }
+    const issues = (extra: object) =>
+      contentIssues(
+        lingoContentSchema.parse({
+          exam: 'EN_BASIC',
+          modules: [
+            { slug: 'a1', title: 'A1', lessons: [{ ...lesson, ...extra }] },
+          ],
+        }),
+      )
+    expect(issues({})).toEqual([])
+    expect(issues({ practicePart: 'P5', practiceSkillTag: 'nope' })).toEqual([
+      'lesson "a1-be": unknown part P5',
+      'lesson "a1-be": unknown skill tag nope',
+    ])
+  })
+
   it('refuses a deck without cards', () => {
     expect(
       lingoContentSchema.safeParse({ decks: [{ title: 'Bài 01', cards: [] }] })

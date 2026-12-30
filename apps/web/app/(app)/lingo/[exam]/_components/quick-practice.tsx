@@ -11,7 +11,7 @@ import { Button } from '@repo/ui/components/button'
 import { toast } from '@repo/ui/components/sonner'
 import { cn } from '@repo/ui/lib/utils'
 
-import { takeHref } from '@/lib/lingo'
+import { partLabel, takeHref } from '@/lib/lingo'
 import { startAttempt } from '@/lib/lingo-actions'
 import type { ExamDetail } from '@/lib/queries/lingo'
 
@@ -160,12 +160,12 @@ export function QuickPractice({
       ) : (
         <>
           <Chips
-            label="Part"
+            label={spec.kind === 'EXAM' ? 'Part' : 'Kỹ năng'}
             value={part}
             onChange={setPart}
             options={parts.map((p) => ({
               value: p.code,
-              label: `${p.code.replace('P', 'Part ')} · ${p.nameVi}`,
+              label: [...new Set([partLabel(p.code), p.nameVi])].join(' · '),
               disabled: !p.available || p.published === 0,
               hint: p.available ? `${p.published} câu` : 'sắp có',
             }))}

@@ -3,13 +3,14 @@ import { Injectable } from '@nestjs/common'
 import { LessonsService } from './lessons.service'
 import { LingoService } from './lingo.service'
 import { RoadmapService } from './roadmap.service'
+import { getExam } from './specs'
 
 const mean = (values: number[]) =>
   values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0
 
 /**
  * The learner's Lingo dashboard for one exam: the stats of `LingoService.dashboard` plus where
- * they stand on the roadmap (estimate, current stage, plan week) and in the course.
+ * they stand on the roadmap (estimate, current stage, plan week; exams only) and in the course.
  */
 @Injectable()
 export class DashboardService {
@@ -22,11 +23,13 @@ export class DashboardService {
   async dashboard(userId: string, code: string) {
     const [stats, roadmap, course] = await Promise.all([
       this.lingo.dashboard(userId, code),
-      this.roadmaps.roadmap(userId, code),
+      getExam(code).kind === 'EXAM'
+        ? this.roadmaps.roadmap(userId, code)
+        : null,
       this.lessons.list(userId, code),
     ])
-    const stage = roadmap.stages.find((s) => s.status === 'current')
-    const week = roadmap.plan.weeks.find(
+    const stage = roadmap?.stages.find((s) => s.status === 'current')
+    const week = roadmap?.plan.weeks.find(
       (w) => w.week === roadmap.plan.currentWeek,
     )
     // Only a lesson with a practice skill has progress to follow
@@ -36,7 +39,7 @@ export class DashboardService {
     const next = lessons.find((l) => !l.progress?.done)
     return {
       ...stats,
-      roadmap: {
+      roadmap: roadmap && {
         target: roadmap.target,
         estimate: roadmap.estimate,
         stage: stage
