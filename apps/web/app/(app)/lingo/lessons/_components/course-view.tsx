@@ -7,7 +7,7 @@ import { Check, ChevronRight } from 'pulsoicon-react'
 
 import { cn } from '@repo/ui/lib/utils'
 
-import { percent } from '@/lib/lingo'
+import { lessonsHref, percent } from '@/lib/lingo'
 import { type LessonSummary, lessonsQueryOptions } from '@/lib/queries/lingo'
 
 /** Quiet status of a lesson: mastered, in progress (accuracy), or not practised yet. */
@@ -42,7 +42,7 @@ export function CourseView({ exam }: { exam: string }) {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-medium tracking-tight">Bài học TOEIC</h1>
+        <h1 className="text-3xl font-medium tracking-tight">Bài học</h1>
         <p className="text-muted-foreground">
           {lessons.length} bài theo {course.modules.length} chương. Mỗi bài có
           lý thuyết, ví dụ và phần luyện ngay đúng dạng câu đó.
@@ -75,7 +75,7 @@ export function CourseView({ exam }: { exam: string }) {
               return (
                 <li key={lesson.id}>
                   <Link
-                    href={`/lingo/lessons/${lesson.id}`}
+                    href={lessonsHref(exam, lesson.id)}
                     className="group flex items-center gap-4 px-5 py-4
                       transition-colors outline-none first:rounded-t-xl
                       last:rounded-b-xl hover:bg-muted/50 focus-visible:ring-3

@@ -529,7 +529,9 @@ export function ExamRoom({
           <div className="flex flex-col gap-0.5">
             <span className="text-sm text-muted-foreground">
               {partLabel(group.part)}
-              {part && ` · ${part.nameVi}`}
+              {part &&
+                part.nameVi !== partLabel(group.part) &&
+                ` · ${part.nameVi}`}
             </span>
             <h1 className="text-lg font-medium">
               {group.end - group.start > 1

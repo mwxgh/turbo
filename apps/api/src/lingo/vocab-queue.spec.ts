@@ -76,6 +76,16 @@ describe('VocabService.queue', () => {
     expect(tomorrow.cards.map((c) => c.id)).not.toEqual(order)
   })
 
+  it('takes the next new cards in deck order in a course', async () => {
+    const { cards } = await service.queue('u1', 'EN_BASIC')
+    expect(
+      cards
+        .filter((c) => c.isNew)
+        .map((c) => c.id)
+        .sort(),
+    ).toEqual(['card-2', 'card-3', 'card-4', 'card-5'])
+  })
+
   it('puts a card reviewed today and due again ("Khó") last, so a reload does not show it first', async () => {
     prisma.lingoCardState.findMany.mockResolvedValue([
       {

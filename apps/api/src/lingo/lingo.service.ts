@@ -23,6 +23,7 @@ const STATS_WINDOW = 500
 const examSummary = (exam: ExamSpec) => ({
   code: exam.code,
   name: exam.name,
+  kind: exam.kind,
   language: exam.language,
   available: exam.available,
 })

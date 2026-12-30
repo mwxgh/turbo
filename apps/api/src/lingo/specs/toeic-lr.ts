@@ -40,6 +40,7 @@ const SECTION_SCORE = {
 export const toeicLr: ExamSpec = {
   code: 'TOEIC_LR',
   name: 'TOEIC Listening & Reading',
+  kind: 'EXAM',
   language: 'en',
   available: true,
   sections: [

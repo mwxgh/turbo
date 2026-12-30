@@ -35,13 +35,18 @@ export interface SectionGroup {
 
 /**
  * The link to mark: the longest href the path is or lies below; the first link
- * (the overview) only on itself, whatever its query.
+ * (the overview) only on itself. Queries are ignored.
  */
 export function activeHref(pathname: string, groups: SectionGroup[]) {
   const [first, ...rest] = groups.flatMap((g) => g.links.map((l) => l.href))
-  if (pathname === first?.split('?')[0]) return first
+  const path = (href?: string) => href?.split('?')[0]
+  if (pathname === path(first)) return first
   return rest
-    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+    .filter(
+      (href) =>
+        path(href) !== path(first) &&
+        (pathname === path(href) || pathname.startsWith(`${path(href)}/`)),
+    )
     .sort((a, b) => b.length - a.length)[0]
 }
 

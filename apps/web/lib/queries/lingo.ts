@@ -27,6 +27,8 @@ import { apiFetch } from '@/lib/api'
 export interface ExamSummary {
   code: string
   name: string
+  /** `COURSE`: lessons, practice and words; no tests, score or roadmap */
+  kind: 'EXAM' | 'COURSE'
   language: string
   available: boolean
 }
@@ -77,12 +79,13 @@ export interface Dashboard {
   streak: number
   /** Questions answered per day */
   activity: DailyCount[]
+  /** Exams only */
   roadmap: {
     target: number
     estimate: number | null
     stage: { title: string; goal: string; progress: number } | null
     week: { week: number; title: string } | null
-  }
+  } | null
   /** Lessons with a practice skill (the ones with progress) */
   lessons: {
     done: number

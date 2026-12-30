@@ -7,7 +7,7 @@
  *   DATABASE_URL=… pnpm --filter api content:import <file.json> --remote   # stg / prod
  *
  * File: `{ "studio": { "tracks": [...], "roadmaps": [...] }, "lingo": { "exam", "items",
- * "decks", "tests" } }` (StudioContentDto, lingoContentSchema). A Lingo item's `image` / `audio` may
+ * "decks", "tests", "modules" } }` (StudioContentDto, lingoContentSchema). A Lingo item's `image` / `audio` may
  * be a file path relative to the JSON file: it is uploaded to the bucket of STORAGE_* (the
  * target environment's, like DATABASE_URL) under a key made from its hash. A FRAMEWORK track names its
  * LANGUAGE tracks by slug: `"languages": ["typescript", "javascript"]`. Every row is validated before
@@ -79,6 +79,9 @@ const counts = {
     : 0,
   decks: lingo?.success ? lingo.data.decks.length : 0,
   tests: lingo?.success ? lingo.data.tests.length : 0,
+  lingoLessons: lingo?.success
+    ? lingo.data.modules.reduce((n, m) => n + m.lessons.length, 0)
+    : 0,
   files: media.files.length,
 }
 console.log('Valid:', counts)
@@ -163,7 +166,7 @@ try {
       select: { id: true },
     })
     if (!admin) throw new Error('No admin user: run `pnpm db:seed` first')
-    const { items, cards, tests } = await new AdminService(
+    const { items, cards, tests, lessons } = await new AdminService(
       db,
       undefined,
       notifications,
@@ -175,6 +178,7 @@ try {
       `Lingo cards: ${cards.succeeded} new, ${cards.duplicates} updated, in ${cards.decks} decks`,
     )
     console.log(`Lingo tests: ${tests.map((t) => t.title).join(', ') || '–'}`)
+    console.log(`Lingo lessons: ${lessons}`)
   }
 } finally {
   await prisma.$disconnect()

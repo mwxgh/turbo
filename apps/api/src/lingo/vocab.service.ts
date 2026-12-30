@@ -15,6 +15,7 @@ import { dayRange, toDateKey, today } from '@repo/utils'
 
 import { seededOrder } from './assemble'
 import { CardSearchService } from './card-search.service'
+import { findExam } from './specs'
 import { cardExtensionSchema } from './specs/schemas'
 
 /** The learner's own deck that "Học từ mở rộng" adds cards to (one per exam). */
@@ -184,7 +185,13 @@ export class VocabService {
     })
     const fresh =
       allowance > 0
-        ? await this.pickNew(userId, deckWhere, allowance, seed)
+        ? await this.pickNew(
+            userId,
+            deckWhere,
+            allowance,
+            seed,
+            exam !== undefined && findExam(exam)?.kind === 'COURSE',
+          )
         : []
     return {
       newPerDay: await this.newCardsPerDay(userId, exam),
@@ -205,8 +212,10 @@ export class VocabService {
     }
   }
 
-  /** `count` unseen cards at random (the same ones all day for one seed). */
   /**
+   * `count` unseen cards at random (the same ones all day for one seed), or the next ones in deck
+   * order for a course, whose decks go from easy to hard.
+   *
    * Every unseen id is read and ranked in Node: cheap for a catalog of a few thousand cards per
    * exam (790 for TOEIC on 2026-12-07). Move the ranking into SQL if it grows far beyond that.
    */
@@ -215,12 +224,15 @@ export class VocabService {
     deckWhere: Prisma.LingoDeckWhereInput,
     count: number,
     seed: string,
+    inOrder: boolean,
   ) {
     const unseen = await this.prisma.lingoCard.findMany({
       where: { deck: deckWhere, states: { none: { userId } } },
       select: { id: true },
+      // uuid7: creation order
+      orderBy: [{ deckId: 'asc' }, { id: 'asc' }],
     })
-    const ids = seededOrder(unseen, seed)
+    const ids = (inOrder ? unseen : seededOrder(unseen, seed))
       .slice(0, count)
       .map((card) => card.id)
     return this.prisma.lingoCard.findMany({ where: { id: { in: ids } } })

@@ -56,7 +56,7 @@ describe('LessonView', () => {
     expect(screen.getByText('Đúng 75% trên 12 câu gần nhất')).toBeVisible()
     expect(
       screen.getByRole('link', { name: 'Thì của động từ' }),
-    ).toHaveAttribute('href', '/lingo/lessons/verb-tense')
+    ).toHaveAttribute('href', '/lingo/lessons/verb-tense?exam=TOEIC_LR')
   })
 
   it('practises the lesson’s skill', async () => {

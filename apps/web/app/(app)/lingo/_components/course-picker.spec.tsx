@@ -8,13 +8,26 @@ import { CoursePicker, LanguagePicker } from './course-picker'
 const TOEIC = {
   code: 'TOEIC_LR',
   name: 'TOEIC L&R',
+  kind: 'EXAM' as const,
   language: 'en',
   available: true,
 }
 const EXAMS = [
   TOEIC,
-  { code: 'IELTS_AC', name: 'IELTS', language: 'en', available: false },
-  { code: 'JLPT', name: 'JLPT', language: 'ja', available: false },
+  {
+    code: 'IELTS_AC',
+    name: 'IELTS',
+    kind: 'EXAM' as const,
+    language: 'en',
+    available: false,
+  },
+  {
+    code: 'JLPT',
+    name: 'JLPT',
+    kind: 'EXAM' as const,
+    language: 'ja',
+    available: false,
+  },
 ]
 
 describe('LanguagePicker', () => {

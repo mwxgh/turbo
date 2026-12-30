@@ -49,6 +49,8 @@ export interface SectionSpec {
 export interface ExamSpec {
   code: string
   name: string
+  /** `EXAM`: tests, scaled score, roadmap. `COURSE`: lessons, practice and words only */
+  kind: 'EXAM' | 'COURSE'
   /** BCP 47 language learnt */
   language: string
   available: boolean
