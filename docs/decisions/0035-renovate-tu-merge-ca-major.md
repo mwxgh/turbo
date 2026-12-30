@@ -7,7 +7,7 @@ date: 2026-12-02
 
 # 0035: Renovate tự merge cả bản major khi CI xanh, trừ Node, Docker image và Expo
 
-Thay [0034](0034-renovate-tu-merge-ban-khong-phai-major.md).
+Thay [0034](0034-renovate-tu-merge-ban-khong-phai-major.md). Bổ sung ngoại lệ Prisma major: [0043](0043-prisma-major-duyet-tay.md).
 
 ## Bối cảnh
 

@@ -589,7 +589,7 @@ GitHub Actions (`.github/workflows/ci.yml`, CI đang dùng) và GitLab CI (`.git
 - Gom nhóm: `tooling`, `nestjs` (theo catalog), `prisma`, `react / next`, `eslint plugins`, `git hooks & formatting`, `pnpm / turbo` (cả `packageManager`, Dockerfile, `PNPM_VERSION` GitLab), `ci`, `docker images`.
 - Lịch: sáng thứ Hai (giờ VN); lock file maintenance đầu tháng. Bản mới phải ra ≥ 3 ngày.
 - Lỗ hổng bảo mật (OSV + cảnh báo của platform): PR ngay, label `security`, bỏ qua lịch.
-- Major: cần duyệt trong issue _Dependency Dashboard_. Chặn: `typescript` ≥ 7, Postgres major.
+- CI xanh thì Renovate tự merge, kể cả major. Major của Node, Docker image, pnpm / turbo, Prisma và mọi bản Expo: duyệt trong issue _Dependency Dashboard_ rồi merge tay (ADR 0035, 0043). Chặn: `typescript` ≥ 7, Postgres major.
 - Chạy: GitHub – cài Mend Renovate app; GitLab – job `renovate` trong pipeline schedule (cần `RENOVATE_TOKEN`, xem comment trong `.gitlab-ci.yml`).
 - Kiểm tra config: `pnpm renovate:check`.
 
