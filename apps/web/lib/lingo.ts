@@ -42,6 +42,9 @@ export const partLabel = (code: string) =>
 export const lessonsHref = (exam: string, lesson?: string) =>
   `/lingo/lessons${lesson ? `/${lesson}` : ''}?exam=${exam}` as const
 
+/** The 15-minute session of a course. */
+export const dailyHref = (exam: string) => `/lingo/today?exam=${exam}` as const
+
 /** `?exam=` of a page, else the default exam (old links have none). */
 export const examParam = (raw: string | string[] | undefined) =>
   typeof raw === 'string' && raw ? raw : DEFAULT_EXAM

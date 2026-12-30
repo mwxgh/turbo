@@ -18,6 +18,8 @@ Tập thể dục (gym) là **app riêng** về sau (vd. `Fit`, `/fit`), không 
 
 **Tiếng Anh cơ bản** (`EN_BASIC`, A1–A2, ADR 0044): khoá không phải kỳ thi. Có giáo trình, luyện tập theo ba kỹ năng (Ngữ pháp, Nghe, Đọc) và từ vựng; không có đề thi, điểm dự đoán hay lộ trình. Nội dung nạp bằng `content:import` (`exam: "EN_BASIC"`, bài học nằm trong `modules`), chưa sửa được ở `/teach`.
 
+**Buổi học hôm nay** (`/lingo/today`, ADR 0045): khoảng 15 phút, chỉ cho khoá này. Bốn phần: ôn từ bằng cách gõ, nghe hoặc đọc một đoạn, nói/viết 2–3 câu có AI sửa, sửa câu từng sai. Thoát giữa chừng thì lần sau học tiếp từ phần đang dở. Vào từ menu hoặc nút ở trang tổng quan.
+
 ## 1. Tham khảo study4.com
 
 Ghi chú từ các trang công khai của study4.com, đọc ngày 2026-11-18. Không xem được phần cần đăng nhập.

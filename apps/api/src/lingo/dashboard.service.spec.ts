@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DailyService } from './daily.service'
 import { DashboardService } from './dashboard.service'
 import { LessonsService } from './lessons.service'
 import { LingoService } from './lingo.service'
@@ -14,6 +15,7 @@ describe('DashboardService', () => {
   const lingo = { dashboard: vi.fn() }
   const roadmaps = { roadmap: vi.fn() }
   const lessons = { list: vi.fn() }
+  const daily = { plan: vi.fn() }
 
   beforeEach(async () => {
     vi.clearAllMocks()
@@ -23,6 +25,7 @@ describe('DashboardService', () => {
         { provide: LingoService, useValue: lingo },
         { provide: RoadmapService, useValue: roadmaps },
         { provide: LessonsService, useValue: lessons },
+        { provide: DailyService, useValue: daily },
       ],
     }).compile()
     service = moduleRef.get(DashboardService)
@@ -68,6 +71,7 @@ describe('DashboardService', () => {
     expect(lingo.dashboard).toHaveBeenCalledWith(USER, 'TOEIC_LR')
     expect(dashboard).toEqual({
       streak: 2,
+      daily: null,
       roadmap: {
         target: 650,
         estimate: 480,
@@ -83,9 +87,17 @@ describe('DashboardService', () => {
     lingo.dashboard.mockResolvedValue({})
     lessons.list.mockResolvedValue({ modules: [] })
 
-    const { roadmap } = await service.dashboard(USER, 'EN_BASIC')
+    daily.plan.mockResolvedValue({
+      steps: [
+        { id: 'WORDS', done: true },
+        { id: 'FIX', done: false },
+      ],
+    })
 
-    expect(roadmap).toBeNull()
+    const dashboard = await service.dashboard(USER, 'EN_BASIC')
+
+    expect(dashboard.roadmap).toBeNull()
+    expect(dashboard.daily).toEqual({ done: 1, total: 2 })
     expect(roadmaps.roadmap).not.toHaveBeenCalled()
   })
 

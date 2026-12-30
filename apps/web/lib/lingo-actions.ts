@@ -11,7 +11,12 @@ import type {
 
 import { run } from '@/lib/action-result'
 import { apiFetch } from '@/lib/api'
-import type { Attempt, ImportResult } from '@/lib/queries/lingo'
+import type {
+  Attempt,
+  DailyStepId,
+  ImportResult,
+  WritingFeedback,
+} from '@/lib/queries/lingo'
 
 const post = <T>(path: string, body?: unknown, method = 'POST') =>
   apiFetch<T>(path, {
@@ -56,6 +61,26 @@ export async function saveAnswer(
 export async function submitAttempt(attemptId: string) {
   return run(() =>
     post<Attempt>(`/lingo/attempts/${encodeURIComponent(attemptId)}/submit`),
+  )
+}
+
+// ─── Daily session ──────────────────────────────────────────────────────────
+
+const dailyPath = (exam: string) => `/lingo/daily/${encodeURIComponent(exam)}`
+
+export async function finishDailyStep(exam: string, step: DailyStepId) {
+  return run(() => post<null>(`${dailyPath(exam)}/steps`, { step }))
+}
+
+export async function startDailyPractice(exam: string, step: 'INPUT' | 'FIX') {
+  return run(() => post<Attempt>(`${dailyPath(exam)}/practice`, { step }))
+}
+
+export async function sendDailyWriting(exam: string, text: string) {
+  return run(() =>
+    post<{ feedback: WritingFeedback | null }>(`${dailyPath(exam)}/writing`, {
+      text,
+    }),
   )
 }
 

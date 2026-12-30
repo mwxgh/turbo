@@ -42,6 +42,10 @@ test('Lingo: pick a language, then a course, and resume it later', async ({
   await expect(nav.getByRole('link', { name: 'Đề thi' })).toHaveCount(0)
   await nav.getByRole('link', { name: 'Bài học' }).click()
   await expect(page).toHaveURL(/\/lingo\/lessons\?exam=EN_BASIC$/)
+  await nav.getByRole('link', { name: 'Học hôm nay' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Buổi học hôm nay', level: 1 }),
+  ).toBeVisible()
   await nav.getByRole('link', { name: 'Hỏi AI' }).click()
   await expect(page).toHaveURL(/\/lingo\/chat$/)
   await page.reload()

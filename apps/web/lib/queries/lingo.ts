@@ -92,6 +92,8 @@ export interface Dashboard {
     total: number
     next: { id: string; title: string } | null
   }
+  /** Today's 15-minute session (courses only) */
+  daily: { done: number; total: number } | null
   recentAttempts: {
     id: string
     mode: string
@@ -320,8 +322,30 @@ export interface ImportResult {
   errors: { line: number; issues: string[] }[]
 }
 
+export type DailyStepId = 'WORDS' | 'INPUT' | 'WRITE' | 'FIX'
+
+export interface WritingFeedback {
+  corrected: string
+  notes: string[]
+}
+
+/** GET /lingo/daily/:exam (apps/api/src/lingo/daily.service.ts) */
+export interface DailyPlan {
+  steps: { id: DailyStepId; done: boolean }[]
+  /** Due cards, then new ones; empty once the step is done */
+  cards: ReviewCard[]
+  input: string | null
+  fix: { mistakes: number; lesson: { id: string; title: string } | null } | null
+  writing: {
+    words: Pick<LingoCard, 'id' | 'term' | 'meaningVi' | 'example'>[]
+    text: string | null
+    feedback: WritingFeedback | null
+  }
+}
+
 export const lingoKeys = {
   all: ['lingo'] as const,
+  daily: (code: string) => [...lingoKeys.all, 'daily', code] as const,
   exam: (code: string) => [...lingoKeys.all, 'exam', code] as const,
   dashboard: (code: string) => [...lingoKeys.all, 'dashboard', code] as const,
   review: (exam?: string) =>
@@ -374,6 +398,14 @@ export const dashboardQueryOptions = (code: string) =>
     queryKey: lingoKeys.dashboard(code),
     queryFn: () =>
       get<Dashboard>(`/lingo/dashboard/${encodeURIComponent(code)}`),
+  })
+
+export const dailyQueryOptions = (code: string) =>
+  queryOptions({
+    queryKey: lingoKeys.daily(code),
+    queryFn: () => get<DailyPlan>(`/lingo/daily/${encodeURIComponent(code)}`),
+    // Refetched after each step; in between it would reshuffle the cards
+    staleTime: Infinity,
   })
 
 /** GET /lingo/admin/dashboard/:exam (apps/api/src/lingo/admin.service.ts) */

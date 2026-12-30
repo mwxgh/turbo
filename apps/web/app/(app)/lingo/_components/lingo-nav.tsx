@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import {
   BookOpen,
   BookX,
+  CalendarCheck,
   Dumbbell,
   FilePenLine,
   FileStack,
@@ -21,7 +22,12 @@ import {
 import type { Me } from '@repo/types'
 
 import { type SectionGroup, SectionNav } from '@/components/section-nav'
-import { DEFAULT_EXAM, LAST_COURSE_COOKIE, lessonsHref } from '@/lib/lingo'
+import {
+  DEFAULT_EXAM,
+  LAST_COURSE_COOKIE,
+  dailyHref,
+  lessonsHref,
+} from '@/lib/lingo'
 import type { ExamSummary } from '@/lib/queries/lingo'
 
 /** The menu of a course; tests and the roadmap are for exams. */
@@ -38,7 +44,13 @@ function courseGroups({ code, kind, language }: ExamSummary): SectionGroup[] {
         },
         ...(isExam
           ? [{ href: '/lingo/roadmap', label: 'Lộ trình', icon: Route }]
-          : []),
+          : [
+              {
+                href: dailyHref(code),
+                label: 'Học hôm nay',
+                icon: CalendarCheck,
+              },
+            ]),
         { href: lessonsHref(code), label: 'Bài học', icon: BookOpen },
         {
           href: `/lingo?lang=${language}`,

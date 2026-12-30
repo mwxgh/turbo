@@ -27,6 +27,7 @@ export interface User {
   lingoDecks?: LimitDepth<LingoDeck, 2>[]
   lingoCardStates?: LimitDepth<LingoCardState, 2>[]
   lingoReviewDays?: LimitDepth<LingoReviewDay, 2>[]
+  lingoDailySessions?: LimitDepth<LingoDailySession, 2>[]
   lingoChats?: LimitDepth<LingoChat, 2>[]
   lingoTests?: LimitDepth<LingoTest, 2>[]
   plannerTasks?: LimitDepth<PlannerTask, 2>[]
@@ -214,6 +215,19 @@ export interface LingoReviewDay {
   /** Deck exam ('' for a deck without one) */
   exam: string
   day: string
+}
+
+/** A learner's 15-minute session of one day and course: which steps are done, and what they wrote */
+export interface LingoDailySession {
+  userId: string
+  user?: LimitDepth<User, 2>
+  exam: string
+  day: string
+  /** WORDS, INPUT, WRITE, FIX (apps/api/src/lingo/daily.service.ts) */
+  steps: string[]
+  writing: string | null
+  /** `{ corrected, notes: string[] }` from the AI model; null = no answer from it */
+  feedback: JsonValue | null
 }
 
 /** A learner's conversation with the AI tutor */

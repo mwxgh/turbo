@@ -20,7 +20,7 @@ import {
   StatGrid,
 } from '@/components/dashboard'
 import { GoalForm } from '@/components/goal-form'
-import { lessonsHref, partLabel, percent } from '@/lib/lingo'
+import { dailyHref, lessonsHref, partLabel, percent } from '@/lib/lingo'
 import { dashboardQueryOptions } from '@/lib/queries/lingo'
 
 /** Lingo dashboard of one exam: today's work, progress, roadmap, course, weak spots, recent tests. */
@@ -34,7 +34,7 @@ export function LingoDashboard({ exam, name }: { exam: string; name: string }) {
     )
 
   const toReview = dash.review.due + dash.review.new
-  const { roadmap, lessons, goal } = dash
+  const { roadmap, lessons, goal, daily } = dash
 
   return (
     <>
@@ -50,6 +50,37 @@ export function LingoDashboard({ exam, name }: { exam: string; name: string }) {
               : 'Đặt mục tiêu để theo dõi tiến độ'
         }
       />
+
+      {daily && daily.total > 0 && (
+        <section
+          aria-labelledby="daily-heading"
+          className="flex flex-wrap items-center justify-between gap-4
+            rounded-xl border bg-card p-5 shadow-xs"
+        >
+          <div className="flex flex-col gap-1">
+            <h2 id="daily-heading" className="text-lg font-medium">
+              Buổi học hôm nay
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {daily.done === daily.total
+                ? 'Đã xong. Hẹn bạn ngày mai.'
+                : `Khoảng 15 phút · xong ${daily.done}/${daily.total} phần`}
+            </p>
+          </div>
+          <Link
+            href={dailyHref(exam)}
+            className={buttonVariants({
+              variant: daily.done === daily.total ? 'outline' : 'default',
+            })}
+          >
+            {daily.done === daily.total
+              ? 'Xem lại'
+              : daily.done
+                ? 'Học tiếp'
+                : 'Bắt đầu'}
+          </Link>
+        </section>
+      )}
 
       <StatGrid label="Hôm nay">
         <StatCard

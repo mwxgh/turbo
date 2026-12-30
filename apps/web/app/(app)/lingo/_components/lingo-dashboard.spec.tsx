@@ -32,6 +32,7 @@ const dashboard: Dashboard = {
     week: { week: 3, title: 'Part 2' },
   },
   lessons: { done: 2, total: 8, next: { id: 'nghe-p1', title: 'Nghe Part 1' } },
+  daily: null,
   recentAttempts: [
     {
       id: 'a1',
@@ -54,6 +55,20 @@ function renderDashboard(data: Dashboard) {
 }
 
 describe('LingoDashboard', () => {
+  it('leads to the daily session of a course', () => {
+    renderDashboard({
+      ...dashboard,
+      roadmap: null,
+      daily: { done: 1, total: 4 },
+    })
+    const section = screen.getByRole('region', { name: 'Buổi học hôm nay' })
+    expect(section).toHaveTextContent('xong 1/4 phần')
+    expect(screen.getByRole('link', { name: 'Học tiếp' })).toHaveAttribute(
+      'href',
+      '/lingo/today?exam=TOEIC_LR',
+    )
+  })
+
   it('shows today, activity, roadmap, course, weak spots and recent tests', () => {
     renderDashboard(dashboard)
     expect(

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 
+import { DailyService } from './daily.service'
 import { LessonsService } from './lessons.service'
 import { LingoService } from './lingo.service'
 import { RoadmapService } from './roadmap.service'
@@ -18,15 +19,16 @@ export class DashboardService {
     private readonly lingo: LingoService,
     private readonly roadmaps: RoadmapService,
     private readonly lessons: LessonsService,
+    private readonly daily: DailyService,
   ) {}
 
   async dashboard(userId: string, code: string) {
-    const [stats, roadmap, course] = await Promise.all([
+    const isCourse = getExam(code).kind === 'COURSE'
+    const [stats, roadmap, course, plan] = await Promise.all([
       this.lingo.dashboard(userId, code),
-      getExam(code).kind === 'EXAM'
-        ? this.roadmaps.roadmap(userId, code)
-        : null,
+      isCourse ? null : this.roadmaps.roadmap(userId, code),
       this.lessons.list(userId, code),
+      isCourse ? this.daily.plan(userId, code) : null,
     ])
     const stage = roadmap?.stages.find((s) => s.status === 'current')
     const week = roadmap?.plan.weeks.find(
@@ -39,6 +41,11 @@ export class DashboardService {
     const next = lessons.find((l) => !l.progress?.done)
     return {
       ...stats,
+      /** Today's 15-minute session (courses only) */
+      daily: plan && {
+        done: plan.steps.filter((s) => s.done).length,
+        total: plan.steps.length,
+      },
       roadmap: roadmap && {
         target: roadmap.target,
         estimate: roadmap.estimate,
