@@ -24,7 +24,7 @@
   // Automerge (ADR 0035): updates merge once every check is green, majors too.
   // Renovate merges itself (not GitHub auto-merge): it waits for every check
   // on the PR, not only the ones the develop ruleset requires.
-  // Node, Docker image, pnpm / turbo majors and Expo are excluded in packageRules below.
+  // Node, Docker image, pnpm / turbo, Prisma majors and Expo are excluded in packageRules below.
   automerge: true,
   automergeType: 'pr',
   automergeStrategy: 'merge-commit',
@@ -229,6 +229,13 @@
     {
       description: 'pnpm / turbo majors also change the deploy Dockerfiles (npm install -g) that `check` does not build: approval + manual merge',
       matchPackageNames: ['pnpm', 'turbo'],
+      matchUpdateTypes: ['major'],
+      dependencyDashboardApproval: true,
+      automerge: false,
+    },
+    {
+      description: 'Prisma majors touch the DB layer and browser e2e is not run in CI (ADR 0043): approval + manual merge',
+      matchPackageNames: ['prisma', '@prisma/*'],
       matchUpdateTypes: ['major'],
       dependencyDashboardApproval: true,
       automerge: false,
