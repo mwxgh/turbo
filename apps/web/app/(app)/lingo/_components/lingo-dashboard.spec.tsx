@@ -6,11 +6,6 @@ import { createTestQueryClient, renderWithQuery } from '@/lib/test-utils'
 
 import { LingoDashboard } from './lingo-dashboard'
 
-const EXAMS = [
-  { code: 'TOEIC_LR', name: 'TOEIC L&R', language: 'en', available: true },
-  { code: 'IELTS_AC', name: 'IELTS', language: 'en', available: false },
-]
-
 const dashboard: Dashboard = {
   goal: { targetScore: 650, examDate: null, newCardsPerDay: 20 },
   review: { due: 3, new: 5 },
@@ -53,19 +48,21 @@ function renderDashboard(data: Dashboard) {
   const queryClient = createTestQueryClient()
   queryClient.setQueryData(dashboardQueryOptions('TOEIC_LR').queryKey, data)
   return renderWithQuery(
-    <LingoDashboard exam="TOEIC_LR" exams={EXAMS} />,
+    <LingoDashboard exam="TOEIC_LR" name="TOEIC L&R" />,
     queryClient,
   )
 }
 
 describe('LingoDashboard', () => {
   it('shows today, activity, roadmap, course, weak spots and recent tests', () => {
+    // The cookie is for /lingo only
+    window.history.replaceState(null, '', '/lingo')
     renderDashboard(dashboard)
     expect(
       screen.getByRole('heading', { name: 'TOEIC L&R', level: 1 }),
     ).toBeVisible()
-    // One open exam: no switch
-    expect(screen.queryByRole('navigation', { name: 'Kỳ thi' })).toBeNull()
+    // Remembered for "Học tiếp" on the language step
+    expect(document.cookie).toContain('lingo_course=TOEIC_LR')
     expect(screen.getByRole('link', { name: 'Ôn ngay' })).toHaveAttribute(
       'href',
       '/lingo/review?exam=TOEIC_LR',

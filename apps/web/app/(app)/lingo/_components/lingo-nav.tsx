@@ -1,5 +1,7 @@
 'use client'
 
+import { usePathname, useSearchParams } from 'next/navigation'
+
 import {
   BookOpen,
   BookX,
@@ -7,6 +9,7 @@ import {
   FilePenLine,
   FileStack,
   History,
+  Languages,
   LayoutDashboard,
   MessagesSquare,
   Repeat,
@@ -22,9 +25,14 @@ const LINGO_GROUPS: SectionGroup[] = [
   {
     label: 'Học',
     links: [
-      { href: '/lingo', label: 'Tổng quan', icon: LayoutDashboard },
+      {
+        href: `/lingo?exam=${DEFAULT_EXAM}`,
+        label: 'Tổng quan',
+        icon: LayoutDashboard,
+      },
       { href: '/lingo/roadmap', label: 'Lộ trình', icon: Route },
       { href: '/lingo/lessons', label: 'Bài học', icon: BookOpen },
+      { href: '/lingo?lang=en', label: 'Đổi khoá học', icon: Languages },
     ],
   },
   {
@@ -53,6 +61,14 @@ const LINGO_GROUPS: SectionGroup[] = [
   },
 ]
 
+/** Before a course is chosen: nothing of a course to open yet. */
+const PICKER_GROUPS: SectionGroup[] = [
+  {
+    label: 'Học',
+    links: [{ href: '/lingo', label: 'Chọn ngôn ngữ', icon: Languages }],
+  },
+]
+
 const TEACH_GROUP: SectionGroup = {
   label: 'Quản trị',
   links: [{ href: '/teach', label: 'Khu ra đề', icon: FilePenLine }],
@@ -66,12 +82,14 @@ export function LingoNav({
   user: Me | null
   children: React.ReactNode
 }) {
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const picking = pathname === '/lingo' && !searchParams.has('exam')
+  const groups = picking ? PICKER_GROUPS : LINGO_GROUPS
   return (
     <SectionNav
       label="Lingo"
-      groups={
-        user?.role === 'ADMIN' ? [...LINGO_GROUPS, TEACH_GROUP] : LINGO_GROUPS
-      }
+      groups={user?.role === 'ADMIN' ? [...groups, TEACH_GROUP] : groups}
       user={user}
     >
       {children}

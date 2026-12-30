@@ -17,7 +17,11 @@ const learner = {
 } as Me
 
 let pathname = '/lingo/TOEIC_LR/tests'
-vi.mock('next/navigation', () => ({ usePathname: () => pathname }))
+let search = ''
+vi.mock('next/navigation', () => ({
+  usePathname: () => pathname,
+  useSearchParams: () => new URLSearchParams(search),
+}))
 // The bell has its own spec (components/notification-bell.spec.tsx)
 vi.mock('@/components/notification-bell', () => ({
   NotificationBell: () => null,
@@ -49,6 +53,31 @@ describe('LingoNav', () => {
     )
     expect(screen.queryByRole('link', { name: 'Khu ra đề' })).toBeNull()
     expect(screen.getByText('page')).toBeVisible()
+  })
+
+  it('shows the course menu only once a course is chosen', () => {
+    pathname = '/lingo'
+    const { unmount } = renderWithQuery(
+      <LingoNav user={learner}>page</LingoNav>,
+    )
+    expect(screen.getByRole('link', { name: 'Chọn ngôn ngữ' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.queryByRole('link', { name: 'Đề thi' })).toBeNull()
+    unmount()
+
+    search = 'exam=TOEIC_LR'
+    renderWithQuery(<LingoNav user={learner}>page</LingoNav>)
+    expect(screen.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.getByRole('link', { name: 'Đổi khoá học' })).toHaveAttribute(
+      'href',
+      '/lingo?lang=en',
+    )
+    search = ''
   })
 
   it('marks lessons on a lesson page and shows the teacher site to admins', () => {

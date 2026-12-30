@@ -1,6 +1,20 @@
 /** The exam a page shows when none is chosen (only TOEIC has content for now). */
 export const DEFAULT_EXAM = 'TOEIC_LR'
 
+/** Languages of the first step of `/lingo`; their courses are the api's exams with that `language`. */
+export const LANGUAGES = [
+  { code: 'en', name: 'Tiếng Anh', glyph: 'En' },
+  { code: 'zh', name: 'Tiếng Trung', glyph: '中' },
+  { code: 'ja', name: 'Tiếng Nhật', glyph: '日' },
+] as const
+export type Language = (typeof LANGUAGES)[number]
+
+export const findLanguage = (code: unknown): Language | undefined =>
+  LANGUAGES.find((language) => language.code === code)
+
+/** The course opened last in this browser, for "Học tiếp". */
+export const LAST_COURSE_COOKIE = 'lingo_course'
+
 /** The exam room (open attempt) and the result page (submitted). */
 export const takeHref = (attemptId: string) =>
   `/lingo/attempts/${encodeURIComponent(attemptId)}/take` as const
