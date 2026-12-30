@@ -253,13 +253,22 @@ export class PracticeService {
       if (questionIds.length >= count) break
       questionIds.push(...item.questions.map((q) => q.id))
     }
+    return this.startQuestions(userId, exam.code, [part.code], questionIds)
+  }
 
+  /** A quick practice of exactly these questions. */
+  async startQuestions(
+    userId: string,
+    exam: string,
+    parts: string[],
+    questionIds: string[],
+  ) {
     const attempt = await this.prisma.lingoAttempt.create({
       data: {
         userId,
-        exam: exam.code,
+        exam,
         mode: LingoAttemptMode.QUICK,
-        parts: [part.code],
+        parts,
         total: questionIds.length,
         answers: {
           create: questionIds.map((questionId, order) => ({

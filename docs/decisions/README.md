@@ -49,5 +49,6 @@ Mỗi file ghi một quyết định: bối cảnh → quyết định → hệ 
 | 0042 | [Mọi trang dùng chung phần phải của thanh trên (HeaderEnd)](0042-thanh-tren-chung-header-end.md) | accepted | 2026-12-12 |
 | 0043 | [Major của Prisma không tự merge, chờ duyệt tay](0043-prisma-major-duyet-tay.md) | accepted | 2026-12-30 |
 | 0044 | [Lingo mở bằng bước chọn ngôn ngữ, rồi khoá học](0044-lingo-chon-ngon-ngu-roi-khoa-hoc.md) | accepted | 2026-12-30 |
+| 0045 | [Buổi học 15 phút mỗi ngày của Lingo](0045-lingo-buoi-hoc-15-phut.md) | accepted | 2026-12-30 |
 
 `Ngày` của 0002–0007 = ngày commit đưa quyết định vào code (ADR viết lại sau, ngày 2026-11-11). `UNKNOWN` trong ADR = không có tài liệu về lý do; ai biết thì bổ sung.

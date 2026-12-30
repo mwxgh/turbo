@@ -10,6 +10,8 @@ import { ArkModel } from './ark-model'
 import { CardSearchService } from './card-search.service'
 import { ChatController } from './chat.controller'
 import { ChatService } from './chat.service'
+import { DailyController } from './daily.controller'
+import { DailyService } from './daily.service'
 import { DashboardService } from './dashboard.service'
 import { GeneratorService } from './generator.service'
 import { LessonsService } from './lessons.service'
@@ -30,6 +32,7 @@ import { VocabService } from './vocab.service'
     PracticeController,
     AdminController,
     ChatController,
+    DailyController,
     TestsController,
     AdminTestsController,
     AdminLessonsController,
@@ -48,6 +51,7 @@ import { VocabService } from './vocab.service'
     LessonsService,
     AdminLessonsService,
     DashboardService,
+    DailyService,
   ],
 })
 export class LingoModule {}

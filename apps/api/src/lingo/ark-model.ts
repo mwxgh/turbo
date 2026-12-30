@@ -85,12 +85,15 @@ export class ArkModel {
     yield* sseDeltas(res.body!)
   }
 
-  /** The whole answer at once (background generation). */
-  async complete(messages: ArkMessage[]): Promise<string> {
+  /** The whole answer at once (background generation by default: a long timeout). */
+  async complete(
+    messages: ArkMessage[],
+    timeoutMs = COMPLETE_TIMEOUT_MS,
+  ): Promise<string> {
     const res = await this.request(
       messages,
       false,
-      AbortSignal.timeout(COMPLETE_TIMEOUT_MS),
+      AbortSignal.timeout(timeoutMs),
     )
     const json = (await res.json()) as {
       choices?: { message?: { content?: string | null } }[]
