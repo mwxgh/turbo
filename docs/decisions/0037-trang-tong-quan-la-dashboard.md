@@ -24,7 +24,7 @@ Trang Tổng quan (link đầu tiên của `SectionNav`, ADR 0036) của mỗi k
 - Dựng từ `apps/web/components/dashboard.tsx` theo thứ tự: `DashboardHeader` → `StatGrid` có 4 `StatCard` (số chính) → `DashboardGrid` gồm các `Panel` (`ActivityChart`, `ProgressRow`, `EmptyState`). **KHÔNG ĐƯỢC** tự viết thẻ số hay card riêng cho trang tổng quan. Cần khối mới thì thêm vào `dashboard.tsx`.
 - Mỗi khu có **một** endpoint tổng hợp `GET …/dashboard` trả mọi số liệu của trang, được prefetch trong `page.tsx`: `GET /studio/dashboard` (thay `/studio/overview`), `GET /lingo/dashboard/:exam`, `GET /lingo/admin/dashboard/:exam`.
 - Biểu đồ hoạt động dùng `dailyCounts` / `ACTIVITY_DAYS` (14 ngày, giờ Việt Nam) của `@repo/utils`.
-- Lingo: dashboard chuyển về `/lingo` (kỳ thi theo `?exam=`, mặc định TOEIC). `/lingo/[exam]` chỉ còn luyện nhanh và lối vào thư viện đề.
+- Lingo: dashboard chuyển về `/lingo` (kỳ thi theo `?exam=`, mặc định TOEIC). `/lingo/[exam]` chỉ còn luyện nhanh và lối vào thư viện đề. (Trang đầu `/lingo` đổi ở [0044](0044-lingo-chon-ngon-ngu-roi-khoa-hoc.md).)
 
 ## Hệ quả
 

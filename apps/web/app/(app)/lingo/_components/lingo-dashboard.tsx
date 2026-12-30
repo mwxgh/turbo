@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect } from 'react'
+
 import Link from 'next/link'
 
 import { useQuery } from '@tanstack/react-query'
@@ -20,46 +22,14 @@ import {
   StatGrid,
 } from '@/components/dashboard'
 import { GoalForm } from '@/components/goal-form'
-import { partLabel, percent } from '@/lib/lingo'
-import { type ExamSummary, dashboardQueryOptions } from '@/lib/queries/lingo'
-
-/** The exams one can study, as a switch in the header (shown from two exams up). */
-function ExamSwitch({
-  exams,
-  current,
-}: {
-  exams: ExamSummary[]
-  current: string
-}) {
-  const open = exams.filter((e) => e.available)
-  if (open.length < 2) return null
-  return (
-    <nav aria-label="Kỳ thi" className="flex flex-wrap gap-2">
-      {open.map((exam) => (
-        <Link
-          key={exam.code}
-          href={`/lingo?exam=${exam.code}`}
-          aria-current={exam.code === current ? 'page' : undefined}
-          className={buttonVariants({
-            size: 'sm',
-            variant: exam.code === current ? 'default' : 'outline',
-          })}
-        >
-          {exam.name}
-        </Link>
-      ))}
-    </nav>
-  )
-}
+import { LAST_COURSE_COOKIE, partLabel, percent } from '@/lib/lingo'
+import { dashboardQueryOptions } from '@/lib/queries/lingo'
 
 /** Lingo dashboard of one exam: today's work, progress, roadmap, course, weak spots, recent tests. */
-export function LingoDashboard({
-  exam,
-  exams,
-}: {
-  exam: string
-  exams: ExamSummary[]
-}) {
+export function LingoDashboard({ exam, name }: { exam: string; name: string }) {
+  useEffect(() => {
+    document.cookie = `${LAST_COURSE_COOKIE}=${exam}; path=/lingo; max-age=31536000; samesite=lax`
+  }, [exam])
   const { data: dash } = useQuery(dashboardQueryOptions(exam))
   if (!dash)
     return (
@@ -68,7 +38,6 @@ export function LingoDashboard({
       </p>
     )
 
-  const name = exams.find((e) => e.code === exam)?.name ?? exam
   const toReview = dash.review.due + dash.review.new
   const { roadmap, lessons, goal } = dash
 
@@ -83,9 +52,7 @@ export function LingoDashboard({
               }`
             : 'Đặt mục tiêu để theo dõi tiến độ'
         }
-      >
-        <ExamSwitch exams={exams} current={exam} />
-      </DashboardHeader>
+      />
 
       <StatGrid label="Hôm nay">
         <StatCard

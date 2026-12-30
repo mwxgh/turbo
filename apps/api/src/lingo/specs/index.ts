@@ -7,6 +7,15 @@ export * from './types'
 
 /** Every exam Lingo knows. Exams without content yet show as "coming soon". */
 export const EXAMS: readonly ExamSpec[] = [
+  {
+    code: 'EN_BASIC',
+    name: 'Tiếng Anh cơ bản',
+    language: 'en',
+    available: false,
+    sections: [],
+    skillTags: {},
+    difficulties: { EASY: 'A1', MEDIUM: 'A2', HARD: 'B1' },
+  },
   toeicLr,
   {
     code: 'IELTS_AC',
@@ -25,6 +34,15 @@ export const EXAMS: readonly ExamSpec[] = [
     sections: [],
     skillTags: {},
     difficulties: { EASY: 'HSK 1–2', MEDIUM: 'HSK 3–4', HARD: 'HSK 5–6' },
+  },
+  {
+    code: 'JLPT',
+    name: 'JLPT',
+    language: 'ja',
+    available: false,
+    sections: [],
+    skillTags: {},
+    difficulties: { EASY: 'N5–N4', MEDIUM: 'N3', HARD: 'N2–N1' },
   },
 ]
 
