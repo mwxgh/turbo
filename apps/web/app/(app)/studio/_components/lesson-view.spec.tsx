@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -149,7 +149,10 @@ describe('LessonView', () => {
       screen.getByRole('button', { name: 'Xong, sang bài tiếp' }),
     )
     expect(setLessonDone).toHaveBeenCalledWith('l1', true)
-    expect(push).toHaveBeenCalledWith('/studio/tracks/typescript/utility')
+    // Moves on only once the save and the refetch are done
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith('/studio/tracks/typescript/utility'),
+    )
   })
 
   it('leads a finished lesson to the next one', () => {
