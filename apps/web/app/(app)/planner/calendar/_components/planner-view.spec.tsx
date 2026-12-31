@@ -37,6 +37,7 @@ const task = (id: string, patch: Partial<PlannerTask>): PlannerTask => ({
   durationMinutes: 60,
   color: 'sky',
   position: 1,
+  repeat: null,
   completedAt: null,
   createdAt: '2026-11-01T00:00:00.000Z',
   updatedAt: '2026-11-01T00:00:00.000Z',
@@ -81,26 +82,6 @@ describe('PlannerView', () => {
     actions.updateTask.mockResolvedValue({})
   })
 
-  it('moves a card to another kanban column', async () => {
-    renderPlanner('board', [
-      task('Write report', { position: 1 }),
-      task('Review', { status: 'DOING', position: 1 }),
-    ])
-    const card = screen.getByText('Write report').closest('[draggable]')!
-    drag(
-      card as HTMLElement,
-      screen.getByRole('region', { name: 'Hoàn thành' }),
-    )
-
-    await waitFor(() =>
-      expect(actions.updateTask).toHaveBeenCalledWith('Write report', {
-        status: 'DONE',
-        position: 1,
-      }),
-    )
-    expect(toast.success).toHaveBeenCalledWith('Chuyển sang Hoàn thành')
-  })
-
   it('schedules a backlog task by dropping it on a day', async () => {
     renderPlanner('month', [task('Someday', {})])
     const chip = screen.getByText('Someday').closest('[draggable]')!
@@ -121,14 +102,19 @@ describe('PlannerView', () => {
     await waitFor(() => expect(cell).toHaveTextContent('Someday'))
   })
 
-  it('ticks a task off from the board', async () => {
-    renderPlanner('board', [task('Call', {})])
+  it('ticks a task off from the backlog', async () => {
+    renderPlanner('month', [task('Call', {})])
     fireEvent.click(screen.getByRole('button', { name: 'Đánh dấu hoàn thành' }))
     await waitFor(() =>
       expect(actions.updateTask).toHaveBeenCalledWith('Call', {
         status: 'DONE',
       }),
     )
+  })
+
+  it('has no kanban any more', () => {
+    renderPlanner('month', [])
+    expect(screen.queryByRole('tab', { name: /Kanban/ })).toBeNull()
   })
 
   it('shows the timed tasks of the day on the timeline', () => {

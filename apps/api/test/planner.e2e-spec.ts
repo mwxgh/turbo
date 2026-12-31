@@ -315,7 +315,53 @@ describe('Planner (e2e)', () => {
       .expect(200)
     expect(dash.body).toMatchObject({
       checkin: { mood: 'GREAT', body: 'Finished the draft' },
-      pinnedNotes: [{ title: 'Pinned plan' }],
+    })
+  })
+
+  it('brings a repeating task back once it is done, and rolls past days over to today', async () => {
+    const mine = await userToken()
+    const created = await http()
+      .post(tasks)
+      .set('authorization', mine)
+      .send({ title: 'Weekly review', date: '2026-11-27', repeat: 'WEEKLY' })
+      .expect(201)
+    const id = (created.body as Task).id
+    // Done twice (reopened in between): one next occurrence only
+    for (const status of ['DONE', 'TODO', 'DONE'])
+      await http()
+        .patch(`${tasks}/${id}`)
+        .set('authorization', mine)
+        .send({ status })
+        .expect(200)
+    const range = await http()
+      .get(`${tasks}?from=2026-11-01&to=2026-12-31`)
+      .set('authorization', mine)
+      .expect(200)
+    expect(
+      (range.body as (Task & { repeat: string | null })[]).map((t) => [
+        t.date?.slice(0, 10),
+        t.status,
+        t.repeat,
+      ]),
+    ).toEqual([
+      ['2026-11-27', 'DONE', null],
+      ['2026-12-04', 'TODO', 'WEEKLY'],
+    ])
+
+    const today = toDateKey(new Date())
+    const rolled = await http()
+      .post(`${tasks}/roll-over`)
+      .set('authorization', mine)
+      .expect(200)
+    expect(rolled.body).toEqual({ moved: 1 })
+    const dash = await http()
+      .get('/api/planner/dashboard')
+      .set('authorization', mine)
+      .expect(200)
+    expect(dash.body).toMatchObject({
+      stats: { overdue: 0, tasksToday: { done: 0, total: 1 } },
+      overdue: [],
+      tasks: [{ title: 'Weekly review', date: `${today}T00:00:00.000Z` }],
     })
   })
 

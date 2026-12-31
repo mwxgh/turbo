@@ -21,11 +21,11 @@ import { ACTIVITY_PAGE_SIZE } from '@/lib/planner-activity'
 /** Query keys: invalidate `plannerKeys.all` after any planner write (the dashboard reads them all). */
 export const plannerKeys = {
   all: ['planner'] as const,
-  /** Every task range (the calendar / board caches, patched optimistically) */
+  /** Every task range (Today, the calendar; patched optimistically) */
   ranges: () => [...plannerKeys.all, 'range'] as const,
   range: (range: { from: string; to: string }) =>
     [...plannerKeys.ranges(), range.from, range.to] as const,
-  /** Every page of the task table (`/planner/list`, the palette's search) */
+  /** Every page of the task table (`/planner/all`, the palette's search) */
   lists: () => [...plannerKeys.all, 'list'] as const,
   activity: () => [...plannerKeys.all, 'activity'] as const,
   agenda: () => [...plannerKeys.all, 'agenda'] as const,
@@ -44,6 +44,13 @@ export const plannerTasksQueryOptions = (range: { from: string; to: string }) =>
     queryKey: plannerKeys.range(range),
     queryFn: () =>
       get<PlannerTask[]>(`/planner/tasks?${new URLSearchParams(range)}`),
+  })
+
+/** GET /planner/tasks/board: every open task plus the ones done lately (a range key, so moves patch it). */
+export const plannerBoardQueryOptions = () =>
+  queryOptions({
+    queryKey: [...plannerKeys.ranges(), 'board'] as const,
+    queryFn: () => get<PlannerTask[]>('/planner/tasks/board'),
   })
 
 /** One thing to do today in one app (`AgendaItem` of @repo/agenda, ADR 0039). */
@@ -84,13 +91,14 @@ export interface PlannerDashboard {
     mood: PlannerMood | null
   }[]
   tasks: PlannerTask[]
+  /** Unfinished tasks dated before today, oldest first */
+  overdue: PlannerTask[]
   upcoming: PlannerTask[]
   habits: (Pick<PlannerHabit, 'id' | 'name' | 'color'> & {
     doneToday: boolean
     streak: number
   })[]
   checkin: PlannerJournalEntry | null
-  pinnedNotes: PlannerNote[]
   agenda: AgendaItem[]
 }
 

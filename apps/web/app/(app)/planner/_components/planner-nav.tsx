@@ -3,12 +3,11 @@
 import {
   CalendarDays,
   FileText,
-  History,
-  LayoutDashboard,
   ListChecks,
   NotebookPen,
   Repeat,
   StickyNote,
+  Sun,
 } from 'pulsoicon-react'
 
 import type { Me } from '@repo/types'
@@ -21,16 +20,10 @@ const PLANNER_GROUPS: SectionGroup[] = [
   {
     label: 'Kế hoạch',
     links: [
-      { href: '/planner', label: 'Tổng quan', icon: LayoutDashboard },
-      { href: '/planner/tasks', label: 'Lịch & Kanban', icon: CalendarDays },
-    ],
-  },
-  {
-    label: 'Theo dõi',
-    links: [
-      { href: '/planner/list', label: 'Danh sách', icon: ListChecks },
-      { href: '/planner/activity', label: 'Hoạt động', icon: History },
-      { href: '/planner/report', label: 'Báo cáo tuần', icon: FileText },
+      { href: '/planner', label: 'Hôm nay', icon: Sun },
+      { href: '/planner/calendar', label: 'Lịch', icon: CalendarDays },
+      { href: '/planner/all', label: 'Tất cả việc', icon: ListChecks },
+      { href: '/planner/review', label: 'Nhìn lại tuần', icon: FileText },
     ],
   },
   {

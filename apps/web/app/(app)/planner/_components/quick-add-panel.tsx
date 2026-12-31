@@ -29,6 +29,7 @@ export function QuickAddPanel() {
         startMinute: parsed.startMinute,
         durationMinutes: parsed.durationMinutes,
         priority: parsed.priority,
+        repeat: parsed.repeat,
       }),
       { success: 'Đã thêm việc', error: 'Không thêm được việc' },
     )

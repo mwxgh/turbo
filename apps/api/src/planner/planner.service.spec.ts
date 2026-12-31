@@ -46,6 +46,7 @@ describe('PlannerService', () => {
     durationMinutes: 60,
     color: 'sky',
     position: 1,
+    repeat: null,
     completedAt: null,
   }
 
@@ -79,6 +80,21 @@ describe('PlannerService', () => {
     expect(where).toMatchObject({ userId })
     expect(JSON.stringify(where)).toContain('DONE')
     expect(prisma.plannerTask.count).toHaveBeenCalledWith({ where })
+  })
+
+  it('puts every open task on the board, and the ones done in the last 14 days', async () => {
+    prisma.plannerTask.findMany.mockResolvedValueOnce([])
+    await service.board(userId, new Date('2026-12-15T00:00:00Z'))
+    expect(prisma.plannerTask.findMany).toHaveBeenCalledWith({
+      where: {
+        userId,
+        OR: [
+          { status: { not: 'DONE' } },
+          { completedAt: { gte: new Date('2026-12-01T00:00:00Z') } },
+        ],
+      },
+      orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    })
   })
 
   it('loads the dated tasks of the range plus the backlog', async () => {
@@ -196,6 +212,79 @@ describe('PlannerService', () => {
       prisma.plannerTask.findUniqueOrThrow,
     )
     expect(String(prisma.$queryRaw.mock.calls[0]![0])).toContain('FOR UPDATE')
+  })
+
+  it('done the first time, a repeating task hands its rule to a new one on its next day', async () => {
+    const weekly = { ...stored, repeat: 'WEEKLY' }
+    prisma.plannerTask.findUniqueOrThrow.mockResolvedValueOnce(weekly)
+    prisma.plannerTask.update.mockResolvedValueOnce({
+      ...weekly,
+      status: 'DONE',
+      repeat: null,
+    })
+    prisma.plannerTask.findFirst.mockResolvedValueOnce({ position: 4 })
+    await service.update(userId, id, { status: 'DONE' })
+    expect(prisma.plannerTask.update.mock.lastCall?.[0].data).toMatchObject({
+      status: 'DONE',
+      repeat: null,
+    })
+    expect(prisma.plannerTask.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        userId,
+        title: 'Plan',
+        repeat: 'WEEKLY',
+        position: 5,
+        date: new Date('2026-12-01T00:00:00Z'),
+      }) as unknown,
+    })
+    // The new task is in the log, so it can be undone too
+    expect(prisma.plannerActivity.create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({ action: 'CREATED' }) as unknown,
+    })
+
+    // Done before (reopened, done again): no second copy
+    prisma.plannerTask.create.mockClear()
+    prisma.plannerTask.findUniqueOrThrow.mockResolvedValueOnce({
+      ...weekly,
+      completedAt: new Date(),
+    })
+    await service.update(userId, id, { status: 'DONE' })
+    expect(prisma.plannerTask.create).not.toHaveBeenCalled()
+  })
+
+  it('a repeating task without a day comes back after today', async () => {
+    const daily = { ...stored, date: null, repeat: 'DAILY' }
+    prisma.plannerTask.findUniqueOrThrow.mockResolvedValueOnce(daily)
+    prisma.plannerTask.update.mockResolvedValueOnce({ ...daily, repeat: null })
+    // 23:30 on 31/12 in Vietnam
+    await service.update(
+      userId,
+      id,
+      { status: 'DONE' },
+      new Date('2026-12-31T16:30:00Z'),
+    )
+    expect(prisma.plannerTask.create.mock.lastCall?.[0].data.date).toEqual(
+      new Date('2027-01-01T00:00:00Z'),
+    )
+  })
+
+  it('rolls the unfinished tasks of past days over to today', async () => {
+    prisma.plannerTask.findMany.mockResolvedValueOnce([{ id }, { id: 'b' }])
+    const now = new Date('2026-12-05T03:00:00Z')
+    await expect(service.rollOver(userId, now)).resolves.toEqual({ moved: 2 })
+    expect(prisma.plannerTask.findMany).toHaveBeenCalledWith({
+      where: {
+        userId,
+        status: { not: 'DONE' },
+        date: { lt: new Date('2026-12-05T00:00:00Z') },
+      },
+      select: { id: true },
+    })
+    expect(prisma.plannerTask.update).toHaveBeenCalledTimes(2)
+    expect(prisma.plannerTask.update.mock.lastCall?.[0]).toEqual({
+      where: { id: 'b', userId },
+      data: { date: new Date('2026-12-05T00:00:00Z'), completedAt: undefined },
+    })
   })
 
   it('updates and deletes only the owner’s task', async () => {

@@ -43,7 +43,7 @@ export class PlannerAgendaSource {
             ? 'Xong hết việc hôm nay'
             : `${tasks - done} việc hôm nay`,
         short: `${tasks - done} việc`,
-        href: '/planner/tasks',
+        href: '/planner',
         done: done === tasks,
         progress: { done, total: tasks },
       })

@@ -42,18 +42,44 @@ export interface DayViewProps {
   onResize: (task: PlannerTask, durationMinutes: number) => void
 }
 
-/** One day as a timeline: drop a task at a time, drag the bottom edge to change its length. */
+/** One day: the week strip to switch days, then its timeline. */
 export function DayView({
   day,
   today,
   tasks,
   onSelectDay,
+  onMoveToDay,
+  ...timeline
+}: DayViewProps) {
+  return (
+    <div className="flex flex-col gap-4">
+      <WeekStrip
+        day={day}
+        today={today}
+        tasks={tasks}
+        onSelectDay={onSelectDay}
+        onMoveToDay={onMoveToDay}
+      />
+      <DayTimeline day={day} today={today} tasks={tasks} {...timeline} />
+    </div>
+  )
+}
+
+export type DayTimelineProps = Omit<DayViewProps, 'onSelectDay' | 'onMoveToDay'>
+
+/**
+ * One day as a timeline: drop a task at a time (or on "Cả ngày"), double-click to add one,
+ * drag a block's bottom edge to change its length.
+ */
+export function DayTimeline({
+  day,
+  today,
+  tasks,
   onCreate,
   onOpen,
-  onMoveToDay,
   onSchedule,
   onResize,
-}: DayViewProps) {
+}: DayTimelineProps) {
   const ofDay = tasks.filter((task) => taskDay(task) === day)
   const allDay = ofDay.filter((task) => task.startMinute === null).sort(byTime)
   const scroller = useRef<HTMLDivElement>(null)
@@ -77,104 +103,93 @@ export function DayView({
   const allDayDrop = useTaskDrop((id) => onSchedule(id, day, null))
 
   return (
-    <div className="flex flex-col gap-4">
-      <WeekStrip
-        day={day}
-        today={today}
-        tasks={tasks}
-        onSelectDay={onSelectDay}
-        onMoveToDay={onMoveToDay}
-      />
-
-      <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
-        <div
-          {...allDayDrop.dropProps}
-          className={cn(
-            `flex min-h-12 items-start gap-3 border-b px-3 py-2
-            transition-colors`,
-            allDayDrop.over && 'bg-primary/5',
+    <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
+      <div
+        {...allDayDrop.dropProps}
+        className={cn(
+          'flex min-h-12 items-start gap-3 border-b px-3 py-2 transition-colors',
+          allDayDrop.over && 'bg-primary/5',
+        )}
+      >
+        <span className="w-12 shrink-0 pt-1 text-[11px] text-muted-foreground">
+          Cả ngày
+        </span>
+        <div className="flex flex-1 flex-wrap gap-1.5">
+          {allDay.length === 0 && (
+            <span className="pt-1 text-xs text-muted-foreground/70">
+              Kéo việc vào đây để làm trong ngày, không giờ cố định
+            </span>
           )}
-        >
-          <span className="w-12 shrink-0 pt-1 text-[11px] text-muted-foreground">
-            Cả ngày
-          </span>
-          <div className="flex flex-1 flex-wrap gap-1.5">
-            {allDay.length === 0 && (
-              <span className="pt-1 text-xs text-muted-foreground/70">
-                Kéo việc vào đây để làm trong ngày, không giờ cố định
-              </span>
-            )}
-            {allDay.map((task) => (
-              <button
-                key={task.id}
-                type="button"
-                {...draggableTask(task.id)}
-                onClick={() => onOpen(task)}
-                className={cn(
-                  `cursor-grab rounded-lg px-2.5 py-1 text-xs font-medium
-                  active:cursor-grabbing data-[dragging=true]:opacity-40`,
-                  colorOf(task).soft,
-                  task.status === 'DONE' && 'line-through opacity-60',
-                )}
+          {allDay.map((task) => (
+            <button
+              key={task.id}
+              type="button"
+              {...draggableTask(task.id)}
+              onClick={() => onOpen(task)}
+              className={cn(
+                `cursor-grab rounded-lg px-2.5 py-1 text-xs font-medium
+                active:cursor-grabbing data-[dragging=true]:opacity-40`,
+                colorOf(task).soft,
+                task.status === 'DONE' && 'line-through opacity-60',
+              )}
+            >
+              {task.title}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div
+        ref={scroller}
+        className="max-h-[calc(100dvh-20rem)] min-h-96 overflow-y-auto"
+      >
+        <div className="flex">
+          <div className="w-15 shrink-0">
+            {HOURS.map((hour) => (
+              <div
+                key={hour}
+                style={{ height: HOUR_PX }}
+                className="relative pr-2 text-right text-[11px]
+                  text-muted-foreground tabular-nums"
               >
-                {task.title}
-              </button>
+                {hour > 0 && (
+                  <span className="absolute -top-2 right-2">
+                    {formatMinute(hour * 60)}
+                  </span>
+                )}
+              </div>
             ))}
           </div>
-        </div>
-
-        <div
-          ref={scroller}
-          className="max-h-[calc(100dvh-20rem)] min-h-96 overflow-y-auto"
-        >
-          <div className="flex">
-            <div className="w-15 shrink-0">
-              {HOURS.map((hour) => (
-                <div
-                  key={hour}
-                  style={{ height: HOUR_PX }}
-                  className="relative pr-2 text-right text-[11px]
-                    text-muted-foreground tabular-nums"
-                >
-                  {hour > 0 && (
-                    <span className="absolute -top-2 right-2">
-                      {formatMinute(hour * 60)}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-            <div
-              {...timeline.dropProps}
-              onDoubleClick={(event) => {
-                if (event.target !== event.currentTarget) return
-                const rect = event.currentTarget.getBoundingClientRect()
-                onCreate(
-                  day,
-                  snap(((event.clientY - rect.top) / HOUR_PX) * 60 - SNAP),
-                )
-              }}
-              className={cn(
-                'relative flex-1 border-l transition-colors',
-                timeline.over && 'bg-primary/3',
-              )}
-              style={{
-                height: HOUR_PX * 24,
-                backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${HOUR_PX - 1}px, var(--border) ${HOUR_PX - 1}px ${HOUR_PX}px)`,
-              }}
-            >
-              {day === today && <NowLine />}
-              {layoutDay(ofDay).map(({ task, lane, lanes }) => (
-                <TimeBlock
-                  key={task.id}
-                  task={task}
-                  lane={lane}
-                  lanes={lanes}
-                  onOpen={onOpen}
-                  onResize={onResize}
-                />
-              ))}
-            </div>
+          <div
+            {...timeline.dropProps}
+            onDoubleClick={(event) => {
+              if (event.target !== event.currentTarget) return
+              const rect = event.currentTarget.getBoundingClientRect()
+              onCreate(
+                day,
+                snap(((event.clientY - rect.top) / HOUR_PX) * 60 - SNAP),
+              )
+            }}
+            className={cn(
+              'relative flex-1 border-l transition-colors',
+              timeline.over && 'bg-primary/3',
+            )}
+            style={{
+              height: HOUR_PX * 24,
+              backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${HOUR_PX - 1}px, var(--border) ${HOUR_PX - 1}px ${HOUR_PX}px)`,
+            }}
+          >
+            {day === today && <NowLine />}
+            {layoutDay(ofDay).map(({ task, lane, lanes }) => (
+              <TimeBlock
+                key={task.id}
+                task={task}
+                lane={lane}
+                lanes={lanes}
+                onOpen={onOpen}
+                onResize={onResize}
+              />
+            ))}
           </div>
         </div>
       </div>

@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Copy, Download } from 'pulsoicon-react'
 import { Button } from '@repo/ui/components/button'
 import { toast } from '@repo/ui/components/sonner'
 
-import { DashboardHeader, Panel } from '@/components/dashboard'
+import { ActivityChart, DashboardHeader, Panel } from '@/components/dashboard'
 import {
   normalizeDay,
   plannerParsers,
@@ -16,15 +16,19 @@ import {
   todayKey,
 } from '@/lib/planner'
 import { weekReport } from '@/lib/planner-report'
-import { plannerTasksQueryOptions } from '@/lib/queries/planner'
+import {
+  plannerDashboardQueryOptions,
+  plannerTasksQueryOptions,
+} from '@/lib/queries/planner'
 
-/** /planner/report: the Markdown report of one week; copy it or save it as a .md file. */
+/** The week in review: its Markdown report (copy it or save it as .md) and tasks done per day. */
 export function ReportView() {
   const [{ date }, setState] = useQueryStates({ date: plannerParsers.date })
   const day = normalizeDay(date)
   const { data: tasks = [] } = useQuery(
     plannerTasksQueryOptions(plannerRange(day)),
   )
+  const { data: dash } = useQuery(plannerDashboardQueryOptions())
   const markdown = weekReport(tasks, day, todayKey())
 
   async function copy() {
@@ -46,8 +50,8 @@ export function ReportView() {
   return (
     <>
       <DashboardHeader
-        title="Báo cáo tuần"
-        description="Tổng kết việc đã xong, đang làm và còn lại trong tuần."
+        title="Nhìn lại tuần"
+        description="Đã xong, đang làm, còn dở: đọc lại trước khi lên kế hoạch tuần sau."
       >
         <div className="flex items-center gap-2">
           <Button
@@ -68,7 +72,12 @@ export function ReportView() {
           </Button>
         </div>
       </DashboardHeader>
-      <Panel title="Markdown" wide>
+      {dash && (
+        <Panel title="Việc xong mỗi ngày" wide>
+          <ActivityChart data={dash.activity} unit="việc" />
+        </Panel>
+      )}
+      <Panel title="Báo cáo tuần" wide>
         <pre
           className="max-h-[60vh] overflow-auto text-sm whitespace-pre-wrap"
           data-testid="planner-report"

@@ -59,7 +59,7 @@ describe('Worker schedule (e2e)', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({
       title: 'Còn dở hôm nay: 1 việc',
-      href: '/planner/tasks',
+      href: '/planner',
     })
   })
 

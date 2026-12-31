@@ -14,8 +14,6 @@ import {
 } from '@repo/ui/components/dialog'
 import { Input } from '@repo/ui/components/input'
 
-import { todayKey } from '@/lib/planner'
-
 interface Command {
   id: string
   label: string
@@ -30,33 +28,27 @@ const COMMANDS: Command[] = [
     href: '/planner#them-viec',
     keys: 'N',
   },
+  { id: 'today', label: 'Hôm nay', href: '/planner', keys: 'T' },
   {
-    id: 'today',
-    label: 'Lịch hôm nay',
-    href: `/planner/tasks?view=day`,
-    keys: 'T',
+    id: 'day',
+    label: 'Lịch ngày',
+    href: '/planner/calendar?view=day',
+    keys: '1',
   },
   {
     id: 'week',
     label: 'Lịch tuần',
-    href: '/planner/tasks?view=week',
+    href: '/planner/calendar?view=week',
     keys: '2',
   },
   {
     id: 'month',
     label: 'Lịch tháng',
-    href: '/planner/tasks?view=month',
+    href: '/planner/calendar?view=month',
     keys: '3',
   },
-  {
-    id: 'board',
-    label: 'Kanban',
-    href: '/planner/tasks?view=board',
-    keys: '4',
-  },
-  { id: 'list', label: 'Danh sách việc', href: '/planner/list' },
-  { id: 'activity', label: 'Hoạt động', href: '/planner/activity' },
-  { id: 'report', label: 'Báo cáo tuần', href: '/planner/report' },
+  { id: 'all', label: 'Tất cả việc', href: '/planner/all' },
+  { id: 'review', label: 'Nhìn lại tuần', href: '/planner/review' },
   { id: 'habits', label: 'Thói quen', href: '/planner/habits' },
   { id: 'journal', label: 'Nhật ký', href: '/planner/journal' },
   { id: 'notes', label: 'Ghi chú', href: '/planner/notes' },
@@ -83,7 +75,7 @@ function typing(target: EventTarget | null) {
 
 /**
  * Ctrl/⌘+K: jump to a page or search the tasks. Single keys when not typing: N add, T today,
- * 2/3/4 week / month / board.
+ * 1/2/3 day / week / month calendar.
  */
 export function CommandPalette() {
   const router = useRouter()
@@ -100,7 +92,7 @@ export function CommandPalette() {
           {
             id: 'search',
             label: `Tìm “${query.trim()}” trong danh sách việc`,
-            href: `/planner/list?keyword=${encodeURIComponent(query.trim())}`,
+            href: `/planner/all?view=list&keyword=${encodeURIComponent(query.trim())}`,
           },
         ]
       : found
@@ -109,11 +101,7 @@ export function CommandPalette() {
   function go(command: Command) {
     setOpen(false)
     setQuery('')
-    router.push(
-      command.id === 'today'
-        ? `/planner/tasks?view=day&date=${todayKey()}`
-        : command.href,
-    )
+    router.push(command.href)
   }
 
   useEffect(() => {
