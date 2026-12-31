@@ -8,6 +8,22 @@ import { renderWithQuery } from '@/lib/test-utils'
 
 import { LingoNav } from './lingo-nav'
 
+const EXAMS = [
+  {
+    code: 'TOEIC_LR',
+    name: 'TOEIC',
+    kind: 'EXAM' as const,
+    language: 'en',
+    available: true,
+  },
+  {
+    code: 'EN_BASIC',
+    name: 'Tiếng Anh cơ bản',
+    kind: 'COURSE' as const,
+    language: 'en',
+    available: true,
+  },
+]
 const learner = {
   id: 'u1',
   email: 'mai@example.com',
@@ -17,7 +33,11 @@ const learner = {
 } as Me
 
 let pathname = '/lingo/TOEIC_LR/tests'
-vi.mock('next/navigation', () => ({ usePathname: () => pathname }))
+let search = ''
+vi.mock('next/navigation', () => ({
+  usePathname: () => pathname,
+  useSearchParams: () => new URLSearchParams(search),
+}))
 // The bell has its own spec (components/notification-bell.spec.tsx)
 vi.mock('@/components/notification-bell', () => ({
   NotificationBell: () => null,
@@ -27,7 +47,11 @@ vi.mock('@/components/notification-bell', () => ({
 
 describe('LingoNav', () => {
   it('lists the learner sections and marks the exam page itself, not its parent', () => {
-    renderWithQuery(<LingoNav user={learner}>page</LingoNav>)
+    renderWithQuery(
+      <LingoNav exams={EXAMS} user={learner}>
+        page
+      </LingoNav>,
+    )
     for (const name of [
       'Tổng quan',
       'Lộ trình',
@@ -51,10 +75,72 @@ describe('LingoNav', () => {
     expect(screen.getByText('page')).toBeVisible()
   })
 
+  it('shows the course menu only once a course is chosen', () => {
+    pathname = '/lingo'
+    const { unmount } = renderWithQuery(
+      <LingoNav exams={EXAMS} user={learner}>
+        page
+      </LingoNav>,
+    )
+    expect(screen.getByRole('link', { name: 'Chọn ngôn ngữ' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.queryByRole('link', { name: 'Đề thi' })).toBeNull()
+    unmount()
+
+    search = 'exam=TOEIC_LR'
+    renderWithQuery(
+      <LingoNav exams={EXAMS} user={learner}>
+        page
+      </LingoNav>,
+    )
+    expect(screen.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.getByRole('link', { name: 'Đổi khoá học' })).toHaveAttribute(
+      'href',
+      '/lingo?lang=en',
+    )
+    search = ''
+  })
+
+  it('has no tests or roadmap in a course, and keeps it on pages without one', () => {
+    pathname = '/lingo/lessons'
+    search = 'exam=EN_BASIC'
+    const { unmount } = renderWithQuery(
+      <LingoNav exams={EXAMS} user={learner}>
+        page
+      </LingoNav>,
+    )
+    expect(screen.getByRole('link', { name: 'Bài học' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.queryByRole('link', { name: 'Đề thi' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Lộ trình' })).toBeNull()
+
+    pathname = '/lingo/chat'
+    search = ''
+    unmount()
+    renderWithQuery(
+      <LingoNav exams={EXAMS} user={learner} last="EN_BASIC">
+        page
+      </LingoNav>,
+    )
+    expect(screen.getByRole('link', { name: 'Luyện tập' })).toHaveAttribute(
+      'href',
+      '/lingo/EN_BASIC',
+    )
+  })
+
   it('marks lessons on a lesson page and shows the teacher site to admins', () => {
     pathname = '/lingo/lessons/abc'
     renderWithQuery(
-      <LingoNav user={{ ...learner, role: 'ADMIN' }}>page</LingoNav>,
+      <LingoNav exams={EXAMS} user={{ ...learner, role: 'ADMIN' }}>
+        page
+      </LingoNav>,
     )
     expect(screen.getByRole('link', { name: 'Bài học' })).toHaveAttribute(
       'aria-current',
@@ -68,7 +154,11 @@ describe('LingoNav', () => {
 
   it('shows the home logo, the apps menu, where you are and the account menu', async () => {
     pathname = '/lingo/review'
-    renderWithQuery(<LingoNav user={learner}>page</LingoNav>)
+    renderWithQuery(
+      <LingoNav exams={EXAMS} user={learner}>
+        page
+      </LingoNav>,
+    )
     const where = screen.getByRole('navigation', { name: 'Vị trí' })
     expect(where).toHaveTextContent('Lingo')
     expect(within(where).getByText('Ôn từ vựng')).toHaveAttribute(
@@ -108,7 +198,9 @@ describe('LingoNav', () => {
 
   it('links admins to the admin area from the account menu', async () => {
     renderWithQuery(
-      <LingoNav user={{ ...learner, role: 'ADMIN' }}>page</LingoNav>,
+      <LingoNav exams={EXAMS} user={{ ...learner, role: 'ADMIN' }}>
+        page
+      </LingoNav>,
     )
     await userEvent.click(
       screen.getByRole('button', { name: 'Tài khoản: Mai Anh' }),

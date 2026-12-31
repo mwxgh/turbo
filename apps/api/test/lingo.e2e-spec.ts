@@ -160,6 +160,165 @@ describe('Lingo (e2e)', () => {
     expect(parts.find((p) => p.code === 'P5')?.published).toBe(30)
   })
 
+  it('imports a course: lessons, practice and progress of one skill', async () => {
+    const service = app.get(AdminService)
+    const { id: adminId } = await prisma.user.findFirstOrThrow({
+      where: { role: 'ADMIN' },
+      orderBy: { createdAt: 'desc' },
+    })
+    const lesson = {
+      slug: 'e2e-basic-be',
+      title: 'e2e to be',
+      content: '# To be',
+      keyPoints: ['I am'],
+      practicePart: 'GRAMMAR',
+      practiceSkillTag: 'a1.be',
+    }
+    const course = (title: string, exam = 'EN_BASIC') =>
+      lingoContentSchema.parse({
+        exam,
+        items: {
+          GRAMMAR: [
+            {
+              difficulty: 'EASY',
+              questions: [
+                {
+                  text: 'I ___ e2e.',
+                  options: ['am', 'is', 'are'],
+                  answer: 0,
+                  skillTags: ['a1.be'],
+                },
+              ],
+            },
+          ],
+        },
+        modules: [
+          { slug: 'e2e-basic', title: 'A1', lessons: [{ ...lesson, title }] },
+        ],
+      })
+    await service.importContent(adminId, course('e2e to be'))
+    // A second import updates the lesson in place
+    await service.importContent(adminId, course('e2e to be 2'))
+    const list = await as(learner).get('/lessons/EN_BASIC').expect(200)
+    expect(list.body).toMatchObject({
+      modules: [
+        {
+          lessons: [
+            {
+              id: lesson.slug,
+              title: 'e2e to be 2',
+              progress: { answered: 0, done: false },
+            },
+          ],
+        },
+      ],
+    })
+    const dashboard = await as(learner).get('/dashboard/EN_BASIC').expect(200)
+    expect(dashboard.body).toMatchObject({ roadmap: null })
+    await as(learner)
+      .post('/attempts')
+      .send({ exam: 'EN_BASIC', part: 'GRAMMAR', skillTag: 'a1.be', count: 10 })
+      .expect(201)
+
+    // A lesson slug of one exam cannot be taken over by another
+    const stolen = course('stolen', 'TOEIC_LR')
+    stolen.items = {}
+    await expect(service.importContent(adminId, stolen)).rejects.toThrow(
+      'Lessons of another exam',
+    )
+  })
+
+  it('runs the daily session of a course, step by step', async () => {
+    const service = app.get(AdminService)
+    const { id: adminId } = await prisma.user.findFirstOrThrow({
+      where: { role: 'ADMIN' },
+      orderBy: { createdAt: 'desc' },
+    })
+    await service.importContent(
+      adminId,
+      lingoContentSchema.parse({
+        exam: 'EN_BASIC',
+        items: {
+          READING: [
+            {
+              difficulty: 'EASY',
+              passage: 'Lan is a nurse. She works in Hue.',
+              questions: ['What is her job?', 'Where does she work?'].map(
+                (text) => ({
+                  text,
+                  options: ['one', 'two', 'three'],
+                  answer: 0,
+                  skillTags: ['comprehension.reading'],
+                }),
+              ),
+            },
+          ],
+        },
+        decks: [
+          {
+            title: 'e2e daily',
+            cards: [{ term: 'nurse', meaningVi: 'y tá', example: 'A nurse.' }],
+          },
+        ],
+      }),
+    )
+    const someone = await userToken('USER')
+    const plan = async () =>
+      (await as(someone).get('/daily/EN_BASIC').expect(200)).body as {
+        steps: { id: string; done: boolean }[]
+        cards: { id: string; term: string }[]
+        input: string
+        writing: { words: { term: string }[]; text: string | null }
+      }
+    const start = await plan()
+    expect(start.steps.slice(0, 3)).toEqual([
+      { id: 'WORDS', done: false },
+      { id: 'INPUT', done: false },
+      { id: 'WRITE', done: false },
+    ])
+    expect(start.input).toBe('READING')
+    const nurse = start.cards.find((c) => c.term === 'nurse')!
+    await as(someone)
+      .post(`/cards/${nurse.id}/review`, { rating: 3 })
+      .expect(200)
+    // Twice: a step is stored once
+    await as(someone)
+      .post('/daily/EN_BASIC/steps', { step: 'WORDS' })
+      .expect(204)
+    await as(someone)
+      .post('/daily/EN_BASIC/steps', { step: 'WORDS' })
+      .expect(204)
+    await as(someone)
+      .post('/daily/EN_BASIC/steps', { step: 'NOPE' })
+      .expect(400)
+
+    const attempt = (
+      await as(someone)
+        .post('/daily/EN_BASIC/practice', { step: 'INPUT' })
+        .expect(201)
+    ).body as { parts: string[]; questions: { id: string }[] }
+    expect(attempt).toMatchObject({ parts: ['READING'], total: 2 })
+
+    await as(someone)
+      .post('/daily/EN_BASIC/writing', { text: 'I am a nurse.' })
+      .expect(200)
+    const later = await plan()
+    expect(later.cards).toEqual([])
+    expect(later.steps.filter((s) => s.done).map((s) => s.id)).toEqual([
+      'WORDS',
+      'WRITE',
+    ])
+    expect(later.writing).toMatchObject({
+      words: [{ term: 'nurse' }],
+      text: 'I am a nurse.',
+    })
+    const rows = await prisma.lingoDailySession.findMany({
+      where: { writing: 'I am a nurse.' },
+    })
+    expect(rows.map((r) => r.steps)).toEqual([['WORDS', 'WRITE']])
+    await as(someone).get('/daily/TOEIC_LR').expect(404)
+  })
+
   it('imports a deck with the same term twice once', async () => {
     const service = app.get(AdminService)
     const { id: adminId } = await prisma.user.findFirstOrThrow({

@@ -1,4 +1,4 @@
-import { ChevronsRight } from '@/components/icons'
+import Image from 'next/image'
 
 /** Product name with its mark: two chevrons, the "turbo" push forward. */
 export function Wordmark() {
@@ -7,12 +7,7 @@ export function Wordmark() {
       className="flex shrink-0 items-center gap-2 text-base font-medium
         whitespace-nowrap"
     >
-      <span
-        className="flex size-7 items-center justify-center rounded-md
-          bg-foreground text-background"
-      >
-        <ChevronsRight aria-hidden="true" className="size-4.5" />
-      </span>
+      <Image src="/logo.png" alt="" width={28} height={28} loading="eager" />
       Turbo Dev
     </span>
   )

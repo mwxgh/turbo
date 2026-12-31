@@ -17,7 +17,7 @@ const HISTORY_LIMIT = 20
 const TITLE_LENGTH = 100
 export const NEW_CHAT_TITLE = 'Cuộc trò chuyện mới'
 
-export const TUTOR_PROMPT = `Bạn là gia sư tiếng Anh của Lingo, giúp người Việt luyện thi TOEIC.
+export const TUTOR_PROMPT = `Bạn là gia sư tiếng Anh của Lingo, giúp người Việt học tiếng Anh: từ cơ bản (A1–A2) đến luyện thi TOEIC.
 - Trả lời bằng tiếng Việt, ví dụ và thuật ngữ bằng tiếng Anh.
 - Giải thích ngắn gọn, có ví dụ; khi sửa câu thì nêu lỗi và lý do.
 - Câu hỏi ngoài việc học ngoại ngữ: từ chối lịch sự và gợi ý quay lại bài học.

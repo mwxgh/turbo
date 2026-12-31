@@ -20,46 +20,11 @@ import {
   StatGrid,
 } from '@/components/dashboard'
 import { GoalForm } from '@/components/goal-form'
-import { partLabel, percent } from '@/lib/lingo'
-import { type ExamSummary, dashboardQueryOptions } from '@/lib/queries/lingo'
-
-/** The exams one can study, as a switch in the header (shown from two exams up). */
-function ExamSwitch({
-  exams,
-  current,
-}: {
-  exams: ExamSummary[]
-  current: string
-}) {
-  const open = exams.filter((e) => e.available)
-  if (open.length < 2) return null
-  return (
-    <nav aria-label="Kỳ thi" className="flex flex-wrap gap-2">
-      {open.map((exam) => (
-        <Link
-          key={exam.code}
-          href={`/lingo?exam=${exam.code}`}
-          aria-current={exam.code === current ? 'page' : undefined}
-          className={buttonVariants({
-            size: 'sm',
-            variant: exam.code === current ? 'default' : 'outline',
-          })}
-        >
-          {exam.name}
-        </Link>
-      ))}
-    </nav>
-  )
-}
+import { dailyHref, lessonsHref, partLabel, percent } from '@/lib/lingo'
+import { dashboardQueryOptions } from '@/lib/queries/lingo'
 
 /** Lingo dashboard of one exam: today's work, progress, roadmap, course, weak spots, recent tests. */
-export function LingoDashboard({
-  exam,
-  exams,
-}: {
-  exam: string
-  exams: ExamSummary[]
-}) {
+export function LingoDashboard({ exam, name }: { exam: string; name: string }) {
   const { data: dash } = useQuery(dashboardQueryOptions(exam))
   if (!dash)
     return (
@@ -68,24 +33,54 @@ export function LingoDashboard({
       </p>
     )
 
-  const name = exams.find((e) => e.code === exam)?.name ?? exam
   const toReview = dash.review.due + dash.review.new
-  const { roadmap, lessons, goal } = dash
+  const { roadmap, lessons, goal, daily } = dash
 
   return (
     <>
       <DashboardHeader
         title={name}
         description={
-          goal.targetScore
-            ? `Mục tiêu ${goal.targetScore} điểm${
-                goal.examDate ? `, thi ngày ${formatDate(goal.examDate)}` : ''
-              }`
-            : 'Đặt mục tiêu để theo dõi tiến độ'
+          !roadmap
+            ? 'Mỗi ngày một bài ngắn: từ vựng, ngữ pháp, nghe và đọc'
+            : goal.targetScore
+              ? `Mục tiêu ${goal.targetScore} điểm${
+                  goal.examDate ? `, thi ngày ${formatDate(goal.examDate)}` : ''
+                }`
+              : 'Đặt mục tiêu để theo dõi tiến độ'
         }
-      >
-        <ExamSwitch exams={exams} current={exam} />
-      </DashboardHeader>
+      />
+
+      {daily && daily.total > 0 && (
+        <section
+          aria-labelledby="daily-heading"
+          className="flex flex-wrap items-center justify-between gap-4
+            rounded-xl border bg-card p-5 shadow-xs"
+        >
+          <div className="flex flex-col gap-1">
+            <h2 id="daily-heading" className="text-lg font-medium">
+              Buổi học hôm nay
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {daily.done === daily.total
+                ? 'Đã xong. Hẹn bạn ngày mai.'
+                : `Khoảng 15 phút · xong ${daily.done}/${daily.total} phần`}
+            </p>
+          </div>
+          <Link
+            href={dailyHref(exam)}
+            className={buttonVariants({
+              variant: daily.done === daily.total ? 'outline' : 'default',
+            })}
+          >
+            {daily.done === daily.total
+              ? 'Xem lại'
+              : daily.done
+                ? 'Học tiếp'
+                : 'Bắt đầu'}
+          </Link>
+        </section>
+      )}
 
       <StatGrid label="Hôm nay">
         <StatCard
@@ -118,18 +113,29 @@ export function LingoDashboard({
           hint={`${dash.totals.answered} câu gần nhất`}
           href="/lingo/history"
         />
-        <StatCard
-          icon={Target}
-          label="Điểm dự đoán"
-          value={roadmap.estimate ?? '–'}
-          hint={
-            goal.targetScore
-              ? `/ mục tiêu ${goal.targetScore}`
-              : 'chưa đặt mục tiêu'
-          }
-        >
-          <GoalForm exam={exam} goal={goal} />
-        </StatCard>
+        {roadmap ? (
+          <StatCard
+            icon={Target}
+            label="Điểm dự đoán"
+            value={roadmap.estimate ?? '–'}
+            hint={
+              goal.targetScore
+                ? `/ mục tiêu ${goal.targetScore}`
+                : 'chưa đặt mục tiêu'
+            }
+          >
+            <GoalForm exam={exam} goal={goal} />
+          </StatCard>
+        ) : (
+          <StatCard
+            icon={Target}
+            label="Từ mới mỗi ngày"
+            value={goal.newCardsPerDay}
+            hint="từ"
+          >
+            <GoalForm exam={exam} goal={goal} scored={false} />
+          </StatCard>
+        )}
       </StatGrid>
 
       <DashboardGrid>
@@ -137,37 +143,39 @@ export function LingoDashboard({
           <ActivityChart data={dash.activity} unit="câu" />
         </Panel>
 
-        <Panel
-          title="Lộ trình"
-          action={{ href: '/lingo/roadmap', label: 'Xem lộ trình' }}
-        >
-          {roadmap.stage ? (
-            <div className="flex flex-col gap-3">
-              <ProgressRow
-                label={roadmap.stage.title}
-                value={roadmap.stage.progress}
-                detail={percent(roadmap.stage.progress)}
-                href="/lingo/roadmap"
-              />
-              <p className="text-sm text-pretty text-muted-foreground">
-                {roadmap.stage.goal}
-              </p>
-              {roadmap.week && (
-                <p className="text-sm">
-                  Tuần {roadmap.week.week}: {roadmap.week.title}
+        {roadmap && (
+          <Panel
+            title="Lộ trình"
+            action={{ href: '/lingo/roadmap', label: 'Xem lộ trình' }}
+          >
+            {roadmap.stage ? (
+              <div className="flex flex-col gap-3">
+                <ProgressRow
+                  label={roadmap.stage.title}
+                  value={roadmap.stage.progress}
+                  detail={percent(roadmap.stage.progress)}
+                  href="/lingo/roadmap"
+                />
+                <p className="text-sm text-pretty text-muted-foreground">
+                  {roadmap.stage.goal}
                 </p>
-              )}
-            </div>
-          ) : (
-            <EmptyState>
-              Làm bài kiểm tra đầu vào ở trang Lộ trình để có kế hoạch học.
-            </EmptyState>
-          )}
-        </Panel>
+                {roadmap.week && (
+                  <p className="text-sm">
+                    Tuần {roadmap.week.week}: {roadmap.week.title}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <EmptyState>
+                Làm bài kiểm tra đầu vào ở trang Lộ trình để có kế hoạch học.
+              </EmptyState>
+            )}
+          </Panel>
+        )}
 
         <Panel
           title="Bài học"
-          action={{ href: '/lingo/lessons', label: 'Xem tất cả' }}
+          action={{ href: lessonsHref(exam), label: 'Xem tất cả' }}
         >
           {lessons.total ? (
             <div className="flex flex-col gap-3">
@@ -178,7 +186,7 @@ export function LingoDashboard({
               />
               {lessons.next && (
                 <Link
-                  href={`/lingo/lessons/${lessons.next.id}`}
+                  href={lessonsHref(exam, lessons.next.id)}
                   className={cn(
                     buttonVariants({ variant: 'outline', size: 'sm' }),
                     'self-start',
@@ -189,7 +197,7 @@ export function LingoDashboard({
               )}
             </div>
           ) : (
-            <EmptyState>Chưa có bài học cho kỳ thi này.</EmptyState>
+            <EmptyState>Chưa có bài học cho khoá này.</EmptyState>
           )}
         </Panel>
 
@@ -246,7 +254,7 @@ export function LingoDashboard({
             </ul>
           ) : (
             <EmptyState>
-              Chưa có bài nào. Vào Luyện tập hoặc Đề thi để làm bài đầu tiên.
+              Chưa có bài nào. Vào Luyện tập để làm bài đầu tiên.
             </EmptyState>
           )}
         </Panel>

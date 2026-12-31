@@ -45,14 +45,15 @@ model User {
   sessions   Session[]
   identities UserIdentity[]
 
-  lingoBatches    LingoBatch[]
-  lingoAttempts   LingoAttempt[]
-  lingoGoals      LingoGoal[]
-  lingoDecks      LingoDeck[]
-  lingoCardStates LingoCardState[]
-  lingoReviewDays LingoReviewDay[]
-  lingoChats      LingoChat[]
-  lingoTests      LingoTest[]
+  lingoBatches       LingoBatch[]
+  lingoAttempts      LingoAttempt[]
+  lingoGoals         LingoGoal[]
+  lingoDecks         LingoDeck[]
+  lingoCardStates    LingoCardState[]
+  lingoReviewDays    LingoReviewDay[]
+  lingoDailySessions LingoDailySession[]
+  lingoChats         LingoChat[]
+  lingoTests         LingoTest[]
 
   plannerTasks          PlannerTask[]
   plannerActivities     PlannerActivity[]
@@ -377,6 +378,22 @@ model LingoReviewDay {
 
   @@id([userId, exam, day])
   @@map("lingo_review_days")
+}
+
+/// A learner's 15-minute session of one day and course: which steps are done, and what they wrote
+model LingoDailySession {
+  userId   String   @map("user_id") @db.Uuid
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam     String   @db.VarChar(32)
+  day      DateTime @db.Date
+  /// WORDS, INPUT, WRITE, FIX (apps/api/src/lingo/daily.service.ts)
+  steps    String[]
+  writing  String?  @db.VarChar(500)
+  /// `{ corrected, notes: string[] }` from the AI model; null = no answer from it
+  feedback Json?
+
+  @@id([userId, exam, day])
+  @@map("lingo_daily_sessions")
 }
 
 /// Who wrote a message of an AI tutor chat

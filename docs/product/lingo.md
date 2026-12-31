@@ -16,6 +16,10 @@ Tập thể dục (gym) là **app riêng** về sau (vd. `Fit`, `/fit`), không 
 > **Trạng thái:** đã làm giai đoạn 1, đủ 7 Part TOEIC, bộ đề trong DB, AI sinh câu / đề / thẻ (BytePlus, ADR 0017).
 > Phần Nghe tạm đọc bằng giọng của trình duyệt; TTS thật (mục 5.3) chưa làm.
 
+**Tiếng Anh cơ bản** (`EN_BASIC`, A1–A2, ADR 0044): khoá không phải kỳ thi. Có giáo trình, luyện tập theo ba kỹ năng (Ngữ pháp, Nghe, Đọc) và từ vựng; không có đề thi, điểm dự đoán hay lộ trình. Nội dung nạp bằng `content:import` (`exam: "EN_BASIC"`, bài học nằm trong `modules`), chưa sửa được ở `/teach`.
+
+**Buổi học hôm nay** (`/lingo/today`, ADR 0045): khoảng 15 phút, chỉ cho khoá này. Bốn phần: ôn từ bằng cách gõ, nghe hoặc đọc một đoạn, nói/viết 2–3 câu có AI sửa, sửa câu từng sai. Thoát giữa chừng thì lần sau học tiếp từ phần đang dở. Vào từ menu hoặc nút ở trang tổng quan.
+
 ## 1. Tham khảo study4.com
 
 Ghi chú từ các trang công khai của study4.com, đọc ngày 2026-11-18. Không xem được phần cần đăng nhập.
@@ -150,7 +154,8 @@ Giống study4: chỉ chế độ **Full test** mới có điểm quy đổi. Ch
 ### 4.1 Hồ sơ theo kỳ thi
 
 - Người học chọn kỳ thi đang ôn (có thể nhiều): mỗi kỳ có **mục tiêu** (TOEIC 650, IELTS 6.5, HSK 4 đạt) và **ngày thi** (tuỳ chọn).
-- Dashboard (`/lingo`, kỳ thi theo `?exam=`, mặc định TOEIC): thẻ cần ôn hôm nay, streak, độ chính xác, điểm dự đoán và mục tiêu; số câu đã làm mỗi ngày (14 ngày), giai đoạn lộ trình và tuần đang học, tiến độ giáo trình và bài học tiếp, 3 dạng câu yếu nhất, bài gần đây. Bố cục chung của trang tổng quan: ADR 0037.
+- Vào `/lingo`: chọn ngôn ngữ (Anh, Trung, Nhật), rồi khoá học (`?lang=en`: tiếng Anh cơ bản, TOEIC, IELTS). Khoá chưa mở ghi "Đang chuẩn bị"; có nút "Học tiếp" khoá mở gần nhất (ADR 0044).
+- Dashboard (`/lingo?exam=`): thẻ cần ôn hôm nay, streak, độ chính xác, điểm dự đoán và mục tiêu; số câu đã làm mỗi ngày (14 ngày), giai đoạn lộ trình và tuần đang học, tiến độ giáo trình và bài học tiếp, 3 dạng câu yếu nhất, bài gần đây. Bố cục chung của trang tổng quan: ADR 0037.
 
 ### 4.2 Thư viện đề (`/lingo/[exam]/tests`)
 
@@ -179,7 +184,7 @@ Giống study4: chỉ chế độ **Full test** mới có điểm quy đổi. Ch
 - **Bộ thẻ hệ thống** theo kỳ thi và chủ đề (TOEIC: Office, Finance…; IELTS: Environment, Education…; HSK: theo cấp).
 - **Bộ thẻ của tôi:** tạo bộ, thêm thẻ tay, thêm từ **highlight** ở trang kết quả (người học tự gõ nghĩa; AI điền tự động ở giai đoạn AI).
 - Mặt thẻ tuỳ ngôn ngữ: tiếng Anh có IPA; tiếng Trung có chữ Hán, **pinyin**, Hán Việt. Có audio phát âm.
-- Ôn: thẻ hiện từ, loại từ, IPA, nút nghe, nhãn "Từ mới"; lật thẻ (Space) xem nghĩa, ví dụ, từ mở rộng. Chọn **Dễ** (FSRS Easy) / **Trung bình** (Good) / **Khó** (Again, gặp lại sau 3–5 thẻ) – phím 1–3 – hoặc **Đã biết, loại khỏi danh sách ôn tập** (phím 4, `POST /lingo/cards/:id/known`: không ôn lại, tính là đã thuộc). Lịch ôn theo FSRS (`ts-fsrs`). Giới hạn thẻ mới mỗi ngày (mục tiêu, mặc định 20), nhắc ở đầu phiên. Thứ tự: thẻ đến hạn (quá 100 thẻ thì lấy thẻ quá hạn lâu nhất) và thẻ mới chọn ngẫu nhiên trong các thẻ chưa học, trộn chung theo một thứ tự ngẫu nhiên cố định cho mỗi người mỗi ngày: tải lại trang vẫn tiếp tục đúng thẻ kế tiếp, sang ngày mới thì thứ tự khác. Thẻ đã ôn hôm nay mà đến hạn lại (chấm "Khó") xếp cuối khi tải lại trang. Đánh đổi: thẻ đến hạn không còn đứng trước thẻ mới, nên dừng giữa phiên có thể để lại vài thẻ đến hạn sang hôm sau. Giới hạn thẻ mới mỗi ngày tính riêng cho từng kỳ thi.
+- Ôn: thẻ hiện từ, loại từ, IPA, nút nghe, nhãn "Từ mới"; lật thẻ (Space) xem nghĩa, ví dụ, từ mở rộng. Chọn **Dễ** (FSRS Easy) / **Trung bình** (Good) / **Khó** (Again, gặp lại sau 3–5 thẻ) – phím 1–3 – hoặc **Đã biết, loại khỏi danh sách ôn tập** (phím 4, `POST /lingo/cards/:id/known`: không ôn lại, tính là đã thuộc). Lịch ôn theo FSRS (`ts-fsrs`). Giới hạn thẻ mới mỗi ngày (mục tiêu, mặc định 20), nhắc ở đầu phiên. Thứ tự: thẻ đến hạn (quá 100 thẻ thì lấy thẻ quá hạn lâu nhất) và thẻ mới chọn ngẫu nhiên trong các thẻ chưa học, trộn chung theo một thứ tự ngẫu nhiên cố định cho mỗi người mỗi ngày: tải lại trang vẫn tiếp tục đúng thẻ kế tiếp, sang ngày mới thì thứ tự khác. Thẻ đã ôn hôm nay mà đến hạn lại (chấm "Khó") xếp cuối khi tải lại trang. Đánh đổi: thẻ đến hạn không còn đứng trước thẻ mới, nên dừng giữa phiên có thể để lại vài thẻ đến hạn sang hôm sau. Giới hạn thẻ mới mỗi ngày tính riêng cho từng kỳ thi. Khoá `COURSE` (Tiếng Anh cơ bản) lấy từ mới theo thứ tự bộ thẻ, từ dễ đến khó, không bốc ngẫu nhiên.
 
 ### 4.6 Admin (role `ADMIN`)
 
@@ -364,7 +369,8 @@ Hai site trong `apps/web` (ADR 0019): site học viên `/lingo`, khu ra đề `/
 
 | Route                                    | Nội dung                                                                                                      |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `/lingo`                                 | Tổng quan: dashboard của kỳ thi đang ôn (đổi kỳ thi khi mở từ 2 kỳ)                                           |
+| `/lingo`, `/lingo?lang=en`               | Chọn ngôn ngữ, rồi khoá học (ADR 0044)                                                                        |
+| `/lingo?exam=TOEIC_LR`                   | Tổng quan: dashboard của khoá đang học                                                                        |
 | `/lingo/roadmap`                         | Lộ trình 4 giai đoạn, lịch 12 tuần, bài kiểm tra đầu vào, việc hôm nay (ADR 0020, 0021)                       |
 | `/lingo/lessons`, `/lingo/lessons/[id]`  | Giáo trình (khởi đầu 26 bài, 5 chương), luyện ngay theo dạng câu (ADR 0022, 0031)                             |
 | `/lingo/[exam]/tests`                    | Thư viện đề: lọc Full / Mini, số câu, thời gian, lượt làm                                                     |
