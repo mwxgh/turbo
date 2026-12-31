@@ -1,12 +1,12 @@
 'use client'
 
-import { CalendarDays, Check, Clock, Flag } from 'pulsoicon-react'
+import { CalendarDays, Check, Clock, Flag, Repeat } from 'pulsoicon-react'
 
 import type { PlannerTask } from '@repo/types'
 import { cn } from '@repo/ui/lib/utils'
 import { formatDate } from '@repo/utils'
 
-import { colorOf, taskDay, timeLabel } from '@/lib/planner'
+import { colorOf, repeatLabel, taskDay, timeLabel } from '@/lib/planner'
 
 import { draggableTask } from './drag'
 
@@ -20,7 +20,7 @@ export interface TaskCardProps {
   task: PlannerTask
   onOpen: (task: PlannerTask) => void
   onToggleDone: (task: PlannerTask) => void
-  /** Show the scheduled day (board, backlog); calendar views already place it */
+  /** Show the scheduled day (backlog); calendar views already place it */
   showDate?: boolean
 }
 
@@ -82,7 +82,10 @@ export function TaskCard({
             {task.note}
           </span>
         )}
-        {(time || (showDate && day) || task.priority !== 'MEDIUM') && (
+        {(time ||
+          (showDate && day) ||
+          task.priority !== 'MEDIUM' ||
+          task.repeat) && (
           <span
             className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs
               text-muted-foreground"
@@ -105,6 +108,12 @@ export function TaskCard({
                   className={cn('size-3.5', PRIORITY_FLAG[task.priority])}
                 />
                 {task.priority === 'HIGH' ? 'Ưu tiên cao' : 'Ưu tiên thấp'}
+              </span>
+            )}
+            {task.repeat && (
+              <span className="flex items-center gap-1">
+                <Repeat className="size-3.5" />
+                {repeatLabel(task.repeat)}
               </span>
             )}
           </span>

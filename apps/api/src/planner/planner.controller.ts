@@ -52,11 +52,26 @@ export class PlannerController {
     return this.planner.findRange(user.id, query)
   }
 
+  /** Every unfinished task plus the ones done lately, for the board. */
+  @Get('board')
+  @ApiOkResponse({ type: [PlannerTaskDto] })
+  board(@CurrentUser() user: AuthUser) {
+    return this.planner.board(user.id)
+  }
+
   @Get('list')
   @ApiListQuery(plannerListSpec)
   @ApiPaginatedResponse(PlannerTaskDto)
   list(@CurrentUser() user: AuthUser, @Query() query: ListQueryDto) {
     return this.planner.list(user.id, query)
+  }
+
+  /** Moves every unfinished task dated before today to today. */
+  @Post('roll-over')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ schema: { properties: { moved: { type: 'number' } } } })
+  rollOver(@CurrentUser() user: AuthUser) {
+    return this.planner.rollOver(user.id)
   }
 
   @Post(':id/duplicate')

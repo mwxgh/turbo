@@ -11,11 +11,10 @@ import {
   CalendarRange,
   ChevronLeft,
   ChevronRight,
-  KanbanSquare,
   Plus,
 } from 'pulsoicon-react'
 
-import type { PlannerStatus, PlannerTask } from '@repo/types'
+import type { PlannerTask } from '@repo/types'
 import { Button } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
 
@@ -33,7 +32,6 @@ import {
   plannerParsers,
   plannerRange,
   shiftDay,
-  statusLabel,
   taskDay,
   todayKey,
   weekDays,
@@ -41,7 +39,6 @@ import {
 import { plannerTasksQueryOptions } from '@/lib/queries/planner'
 
 import { BacklogRail } from './backlog-rail'
-import { BoardView } from './board-view'
 import { DayView } from './day-view'
 import { MonthView } from './month-view'
 import { TaskDialog, type TaskDraft } from './task-dialog'
@@ -51,7 +48,6 @@ const VIEW_TABS: { value: View; label: string; icon: typeof CalendarDays }[] = [
   { value: 'day', label: 'Ngày', icon: CalendarDays },
   { value: 'week', label: 'Tuần', icon: CalendarRange },
   { value: 'month', label: 'Tháng', icon: CalendarRange },
-  { value: 'board', label: 'Kanban', icon: KanbanSquare },
 ]
 
 const shortDay = (key: string) => format(parseDay(key), 'dd/MM')
@@ -60,7 +56,6 @@ const STEP_LABEL = {
   day: ['Ngày trước', 'Ngày sau'],
   week: ['Tuần trước', 'Tuần sau'],
   month: ['Tháng trước', 'Tháng sau'],
-  board: ['Tháng trước', 'Tháng sau'],
 } as const
 
 function heading(view: View, day: string) {
@@ -73,7 +68,7 @@ function heading(view: View, day: string) {
   return format(date, "'Tháng' M, yyyy", { locale: vi })
 }
 
-/** /planner: toolbar, the chosen view, the backlog rail and the task dialog. */
+/** /planner/calendar: toolbar, the chosen view, the backlog rail and the task dialog. */
 export function PlannerView() {
   const [{ view, date }, setQuery] = useQueryStates(plannerParsers)
   const today = todayKey()
@@ -122,15 +117,6 @@ export function PlannerView() {
       message: 'Đã gỡ khỏi lịch',
     })
   }
-  const moveOnBoard = (id: string, status: PlannerStatus, position: number) =>
-    move.mutate({
-      id,
-      patch: { status, position },
-      message:
-        byId(id)?.status === status
-          ? 'Đã sắp xếp lại'
-          : `Chuyển sang ${statusLabel(status)}`,
-    })
   const toggleDone = (task: PlannerTask) => {
     const status = task.status === 'DONE' ? 'TODO' : 'DONE'
     move.mutate({
@@ -236,13 +222,7 @@ export function PlannerView() {
               ))}
             </div>
             <Button
-              onClick={() =>
-                create(
-                  view === 'board'
-                    ? {}
-                    : { date: view === 'day' ? day : today },
-                )
-              }
+              onClick={() => create({ date: view === 'day' ? day : today })}
             >
               <Plus />
               Thêm việc
@@ -278,7 +258,7 @@ export function PlannerView() {
         className={cn(
           'transition-opacity',
           isFetching && tasks.length > 0 && 'opacity-70',
-          view !== 'board' && 'grid items-start gap-4 lg:grid-cols-[1fr_18rem]',
+          'grid items-start gap-4 lg:grid-cols-[1fr_18rem]',
         )}
       >
         {view === 'month' && (
@@ -316,22 +296,12 @@ export function PlannerView() {
             onResize={resize}
           />
         )}
-        {view === 'board' && (
-          <BoardView
-            tasks={tasks}
-            onCreate={(status) => create({ status })}
-            onMove={moveOnBoard}
-            {...cardProps}
-          />
-        )}
-        {view !== 'board' && (
-          <BacklogRail
-            tasks={tasks}
-            onCreate={() => create()}
-            onUnschedule={unschedule}
-            {...cardProps}
-          />
-        )}
+        <BacklogRail
+          tasks={tasks}
+          onCreate={() => create()}
+          onUnschedule={unschedule}
+          {...cardProps}
+        />
       </div>
 
       <TaskDialog

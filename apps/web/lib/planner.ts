@@ -16,6 +16,7 @@ import {
 import type {
   PlannerMood,
   PlannerPriority,
+  PlannerRepeat,
   PlannerStatus,
   PlannerTask,
 } from '@repo/types'
@@ -26,10 +27,10 @@ import {
   toDateKey,
 } from '@repo/utils'
 
-export const PLANNER_VIEWS = ['day', 'week', 'month', 'board'] as const
+export const PLANNER_VIEWS = ['day', 'week', 'month'] as const
 export type PlannerView = (typeof PLANNER_VIEWS)[number]
 
-/** URL state of /planner/tasks (`?view=day&date=2026-11-24`), shared by the page prefetch and the client. */
+/** URL state of /planner/calendar (`?view=day&date=2026-11-24`), shared by the page prefetch and the client. */
 export const plannerParsers = {
   view: parseAsStringLiteral(PLANNER_VIEWS).withDefault('month'),
   date: parseAsString,
@@ -181,6 +182,21 @@ export const PRIORITIES: { value: PlannerPriority; label: string }[] = [
   { value: 'MEDIUM', label: 'Vừa' },
   { value: 'HIGH', label: 'Cao' },
 ]
+
+export const REPEATS: { value: PlannerRepeat | null; label: string }[] = [
+  { value: null, label: 'Không lặp' },
+  { value: 'DAILY', label: 'Hằng ngày' },
+  { value: 'WEEKDAYS', label: 'Thứ 2 – 6' },
+  { value: 'WEEKLY', label: 'Hằng tuần' },
+  { value: 'MONTHLY', label: 'Hằng tháng' },
+]
+
+export const repeatLabel = (repeat: PlannerRepeat) =>
+  REPEATS.find((r) => r.value === repeat)!.label
+
+/** The calendar on one day, for links from Today and the week review. */
+export const calendarDayHref = (day: string) =>
+  `/planner/calendar?view=day&date=${day}`
 
 export const statusLabel = (status: PlannerStatus) =>
   STATUSES.find((s) => s.value === status)!.label

@@ -51,7 +51,7 @@ describe('planner calendar helpers', () => {
   it('pages by day or by month', () => {
     expect(shiftDay('2026-11-30', 'day', 1)).toBe('2026-12-01')
     expect(shiftDay('2026-01-31', 'month', 1)).toBe('2026-02-28')
-    expect(shiftDay('2026-11-24', 'board', -1)).toBe('2026-10-24')
+    expect(shiftDay('2026-11-24', 'week', -1)).toBe('2026-11-17')
   })
 
   it('falls back to today for a missing or bad date', () => {

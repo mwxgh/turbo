@@ -7,10 +7,9 @@ import { CircleCheck, CircleDashed, CircleDot, Plus } from 'pulsoicon-react'
 import type { PlannerStatus, PlannerTask } from '@repo/types'
 import { cn } from '@repo/ui/lib/utils'
 
+import { useTaskDrop } from '@/app/(app)/planner/calendar/_components/drag'
+import { TaskCard } from '@/app/(app)/planner/calendar/_components/task-card'
 import { STATUSES, byPosition, positionBetween } from '@/lib/planner'
-
-import { useTaskDrop } from './drag'
-import { TaskCard } from './task-card'
 
 const COLUMN_STYLE = {
   TODO: { icon: CircleDashed, accent: 'text-slate-500' },
