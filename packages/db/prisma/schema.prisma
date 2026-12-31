@@ -826,10 +826,15 @@ model StudioProgress {
   /// Best quiz result so far
   quizScore   Int?         @map("quiz_score")
   quizTotal   Int?         @map("quiz_total")
+  /// Reviews passed in a row since the lesson was finished or last failed (spaced review)
+  reviewStage Int          @default(0) @map("review_stage")
+  /// When the lesson's quiz is next due for review; null: not finished
+  reviewAt    DateTime?    @map("review_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@id([userId, lessonId])
   @@index([userId, updatedAt])
+  @@index([userId, reviewAt])
   @@map("studio_progress")
 }
 

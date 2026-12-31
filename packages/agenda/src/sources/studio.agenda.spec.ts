@@ -8,7 +8,7 @@ import { StudioAgendaSource } from './studio.agenda.js'
 
 describe('StudioAgendaSource', () => {
   let source: StudioAgendaSource
-  const prisma = { studioProgress: { findMany: vi.fn() } }
+  const prisma = { studioProgress: { findMany: vi.fn(), count: vi.fn() } }
   // 10:00 on 2026-12-04 in Vietnam
   const now = new Date('2026-12-04T03:00:00Z')
   const row = (at: string, done: boolean, slug = 'closures') => ({
@@ -19,6 +19,7 @@ describe('StudioAgendaSource', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks()
+    prisma.studioProgress.count.mockResolvedValue(0)
     const moduleRef = await Test.createTestingModule({
       providers: [
         StudioAgendaSource,
@@ -54,5 +55,20 @@ describe('StudioAgendaSource', () => {
     ])
     prisma.studioProgress.findMany.mockResolvedValueOnce([])
     expect(await source.today('u1', now)).toEqual([])
+  })
+
+  it('adds the lessons due for review', async () => {
+    prisma.studioProgress.findMany.mockResolvedValue([
+      row('2026-12-04T02:00:00Z', true),
+    ])
+    prisma.studioProgress.count.mockResolvedValue(3)
+    expect(await source.today('u1', now)).toContainEqual({
+      app: 'studio',
+      key: 'studio:review',
+      title: 'Ôn tập Studio: 3 bài',
+      short: '3 bài ôn',
+      href: '/studio/review',
+      done: false,
+    })
   })
 })

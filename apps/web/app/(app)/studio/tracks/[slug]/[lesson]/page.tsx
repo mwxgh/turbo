@@ -30,7 +30,7 @@ export default async function LessonPage({
     .catch(() => null)
   if (!data) notFound()
   return (
-    <LearnPage className="max-w-3xl">
+    <LearnPage>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <LessonView track={slug} lesson={lesson} />
       </HydrationBoundary>
