@@ -5,12 +5,17 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
   Circle,
   CircleCheck,
   CircleDot,
+  MapPin,
   type PulsoIcon,
 } from 'pulsoicon-react'
 
+import { buttonVariants } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
 
 import {
@@ -23,39 +28,67 @@ import { categoryOf, lessonHref, trackHref } from '@/lib/studio'
 
 import { DoneBar, Empty, PageHeading } from './learn-ui'
 
+/** "1 giờ 20 phút" / "45 phút". */
+export function duration(minutes: number) {
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return h ? `${h} giờ${m ? ` ${m} phút` : ''}` : `${m} phút`
+}
+
 export function RoadmapList() {
   const { data: roadmaps } = useQuery(roadmapsQueryOptions())
   return (
     <>
       <PageHeading title="Lộ trình">
         <p>
-          Các bước theo thứ tự, mỗi bước là một chủ đề. Đi hết một lộ trình là
-          có đủ nền để làm dự án thật.
+          Mỗi lộ trình là các chủ đề xếp theo thứ tự nên học. Chọn một cái và đi
+          từng bước, Studio nhớ bạn đang ở đâu.
         </p>
       </PageHeading>
       {!roadmaps ? (
         <p className="text-muted-foreground">Đang tải…</p>
       ) : roadmaps.length ? (
         <ul className="grid gap-4 sm:grid-cols-2">
-          {roadmaps.map((roadmap) => (
-            <li key={roadmap.slug} className="flex [&>a]:flex-1">
-              <Link
-                href={`/studio/roadmaps/${roadmap.slug}`}
-                className="flex flex-col gap-3 rounded-xl border bg-card p-5
-                  shadow-xs transition-colors outline-none hover:bg-muted/40
-                  focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <span className="text-lg font-medium">{roadmap.title}</span>
-                <span className="text-sm text-pretty text-muted-foreground">
-                  {roadmap.summary}
-                </span>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {roadmap.steps} bước · {roadmap.lessons} bài
-                </span>
-                <DoneBar done={roadmap.done} total={roadmap.lessons} />
-              </Link>
-            </li>
-          ))}
+          {roadmaps.map((roadmap) => {
+            const finished =
+              roadmap.lessons > 0 && roadmap.done === roadmap.lessons
+            return (
+              <li key={roadmap.slug} className="flex [&>a]:flex-1">
+                <Link
+                  href={`/studio/roadmaps/${roadmap.slug}`}
+                  className="group flex flex-col gap-3 rounded-xl border bg-card
+                    p-5 shadow-xs transition-colors outline-none
+                    hover:bg-muted/40 focus-visible:ring-3
+                    focus-visible:ring-ring/50"
+                >
+                  <span className="text-lg font-medium">{roadmap.title}</span>
+                  <span className="text-sm text-pretty text-muted-foreground">
+                    {roadmap.summary}
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {roadmap.steps} bước · {roadmap.lessons} bài
+                  </span>
+                  <DoneBar done={roadmap.done} total={roadmap.lessons} />
+                  <span
+                    className="mt-auto flex items-center gap-1 text-sm
+                      font-medium"
+                  >
+                    {finished
+                      ? 'Đã xong'
+                      : roadmap.done
+                        ? 'Tiếp tục'
+                        : 'Bắt đầu'}
+                    <ArrowRight
+                      aria-hidden
+                      className="size-4 transition-transform
+                        group-hover:translate-x-0.5
+                        motion-reduce:transition-none"
+                    />
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       ) : (
         <Empty>Chưa có lộ trình nào.</Empty>
@@ -64,30 +97,21 @@ export function RoadmapList() {
   )
 }
 
-/** Look of each state, shared by step and lesson nodes (roadmap.sh-style colour key). */
 const STATES: Record<
   LessonState,
-  { label: string; icon: PulsoIcon; node: string; tint: string }
+  { label: string; icon: PulsoIcon; tint: string }
 > = {
   done: {
     label: 'Đã xong',
     icon: CircleCheck,
-    node: `border-emerald-600 bg-emerald-50 dark:border-emerald-500
-      dark:bg-emerald-950/60`,
     tint: 'text-emerald-600 dark:text-emerald-400',
   },
   started: {
     label: 'Đang học',
     icon: CircleDot,
-    node: 'border-amber-500 bg-amber-50 dark:border-amber-400 dark:bg-amber-950/50',
     tint: 'text-amber-600 dark:text-amber-400',
   },
-  todo: {
-    label: 'Chưa học',
-    icon: Circle,
-    node: 'bg-card',
-    tint: 'text-muted-foreground',
-  },
+  todo: { label: 'Chưa học', icon: Circle, tint: 'text-muted-foreground' },
 }
 
 /** A step is done when every lesson is, started once any lesson is touched. */
@@ -98,82 +122,22 @@ export function stepState(step: RoadmapStep): LessonState {
   return items.some((item) => item.state !== 'todo') ? 'started' : 'todo'
 }
 
-function StateIcon({ state }: { state: LessonState }) {
-  const { icon: Icon, tint, label } = STATES[state]
-  return <Icon aria-label={label} className={cn('size-4 shrink-0', tint)} />
-}
-
-function Legend() {
-  return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-      {(Object.keys(STATES) as LessonState[]).map((state) => (
-        <li key={state} className="flex items-center gap-1.5">
-          <StateIcon state={state} />
-          {STATES[state].label}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/** Lessons of a step on one side of the spine, each joined to it by a dashed line. */
-function Branch({
-  track,
-  items,
-  side,
-}: {
-  track: string
-  items: NonNullable<RoadmapStep['track']>['items']
-  side: 'left' | 'right'
-}) {
-  return (
-    <ul
-      className={cn(
-        'flex flex-col justify-center gap-2',
-        side === 'left' ? 'md:items-end' : 'md:items-start',
-      )}
-    >
-      {items.map((item) => (
-        <li
-          key={item.slug}
-          className={cn(
-            'flex items-center',
-            side === 'left' && 'md:flex-row-reverse',
-          )}
-        >
-          <span
-            aria-hidden
-            className="hidden w-6 border-t border-dashed
-              border-muted-foreground/50 md:block lg:w-10"
-          />
-          <Link
-            href={lessonHref(track, item.slug)}
-            className={cn(
-              `flex max-w-64 items-center gap-2 rounded-md border px-3 py-1.5
-              text-sm shadow-xs transition-colors outline-none hover:bg-muted/60
-              focus-visible:ring-3 focus-visible:ring-ring/50`,
-              STATES[item.state].node,
-            )}
-          >
-            <StateIcon state={item.state} />
-            <span className="min-w-0 truncate">{item.title}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 /**
- * A roadmap the way roadmap.sh draws one: steps down a central spine, each step's lessons
- * branching out to both sides, every node coloured by the learner's state. On a phone the
- * lessons stack under their step.
+ * A roadmap as a numbered path: finished steps fold away, the step the learner is on opens with
+ * its lessons and a "you are here" mark, and one button leads to the next lesson.
  */
 export function RoadmapView({ slug }: { slug: string }) {
   const { data: roadmap } = useQuery(roadmapQueryOptions(slug))
   if (!roadmap) return <p className="text-muted-foreground">Đang tải…</p>
-  const lessons = roadmap.steps.reduce((n, s) => n + (s.track?.lessons ?? 0), 0)
-  const done = roadmap.steps.reduce((n, s) => n + (s.track?.done ?? 0), 0)
+  const items = roadmap.steps.flatMap((s) =>
+    (s.track?.items ?? []).map((item) => ({ step: s, item })),
+  )
+  const done = items.filter(({ item }) => item.state === 'done').length
+  const left = items
+    .filter(({ item }) => item.state !== 'done')
+    .reduce((n, { item }) => n + item.minutes, 0)
+  const next = items.find(({ item }) => item.state !== 'done')
+  const current = next?.step.id
 
   return (
     <>
@@ -190,104 +154,182 @@ export function RoadmapView({ slug }: { slug: string }) {
         <PageHeading title={`Lộ trình ${roadmap.title}`}>
           <p>{roadmap.summary}</p>
         </PageHeading>
-        <DoneBar done={done} total={lessons} className="max-w-sm" />
-        <Legend />
+        <DoneBar done={done} total={items.length} className="max-w-sm" />
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {roadmap.steps.length} bước ·{' '}
+          {next ? `còn khoảng ${duration(left)}` : 'đã đi hết lộ trình'}
+        </p>
+        {next?.step.track && (
+          <Link
+            href={lessonHref(next.step.track.slug, next.item.slug)}
+            className={cn(buttonVariants(), 'w-fit')}
+          >
+            {done ? 'Học tiếp' : 'Bắt đầu'}: {next.item.title}
+            <ArrowRight aria-hidden />
+          </Link>
+        )}
       </div>
 
-      <ol className="flex flex-col">
-        {roadmap.steps.map((step, i) => {
-          const state = stepState(step)
-          const items = step.track?.items ?? []
-          const half = Math.ceil(items.length / 2)
-          const last = i === roadmap.steps.length - 1
-          return (
-            <li
-              key={step.id}
-              className="grid gap-x-0 gap-y-3 pb-10 last:pb-0
-                md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_minmax(0,1fr)]
-                md:pb-12"
-            >
-              {/* Spine down to the next step */}
-              <div
-                className="relative flex flex-col items-center gap-2
-                  md:col-start-2 md:row-start-1"
-              >
-                {!last && (
-                  <span
-                    aria-hidden
-                    className="absolute top-6 -bottom-10 left-1/2 hidden w-0.5
-                      -translate-x-1/2 bg-sky-500/60 md:-bottom-12 md:block"
-                  />
-                )}
-                {step.track ? (
-                  <Link
-                    href={trackHref(step.track.slug)}
-                    className={cn(
-                      `relative z-10 flex w-full flex-col gap-1 rounded-lg
-                        border-2 px-4 py-3 text-center shadow-sm
-                        transition-colors outline-none hover:brightness-95
-                        focus-visible:ring-3 focus-visible:ring-ring/50`,
-                      state === 'todo'
-                        ? `border-yellow-500 bg-yellow-100
-                          dark:border-yellow-400 dark:bg-yellow-950/60`
-                        : STATES[state].node,
-                    )}
-                  >
-                    <div className="flex items-center justify-center gap-2">
-                      <StateIcon state={state} />
-                      <h2 className="font-medium">{step.title}</h2>
-                    </div>
-                    <span className="text-xs text-muted-foreground">
-                      {categoryOf(step.track.category).label} ·{' '}
-                      <span className="tabular-nums">
-                        {step.track.done}/{step.track.lessons} bài
-                      </span>
-                    </span>
-                  </Link>
-                ) : (
-                  <div
-                    className="relative z-10 flex w-full flex-col gap-1
-                      rounded-lg border-2 border-dashed bg-muted px-4 py-3
-                      text-center"
-                  >
-                    <h2 className="font-medium">{step.title}</h2>
-                    <span className="text-xs text-muted-foreground">
-                      Chưa có bài cho bước này
-                    </span>
-                  </div>
-                )}
-                {step.description && (
-                  <p
-                    className="relative z-10 bg-background px-1 text-center
-                      text-xs text-pretty text-muted-foreground"
-                  >
-                    {step.description}
-                  </p>
-                )}
-              </div>
-
-              {step.track && items.length > 0 && (
-                <>
-                  <div className="md:col-start-1 md:row-start-1">
-                    <Branch
-                      track={step.track.slug}
-                      items={items.slice(0, half)}
-                      side="left"
-                    />
-                  </div>
-                  <div className="md:col-start-3 md:row-start-1">
-                    <Branch
-                      track={step.track.slug}
-                      items={items.slice(half)}
-                      side="right"
-                    />
-                  </div>
-                </>
-              )}
-            </li>
-          )
-        })}
+      <ol aria-label="Các bước" className="flex flex-col">
+        {roadmap.steps.map((step, i) => (
+          <Step
+            key={step.id}
+            step={step}
+            number={i + 1}
+            here={step.id === current}
+            last={i === roadmap.steps.length - 1}
+          />
+        ))}
       </ol>
     </>
+  )
+}
+
+function Step({
+  step,
+  number,
+  here,
+  last,
+}: {
+  step: RoadmapStep
+  number: number
+  here: boolean
+  last: boolean
+}) {
+  const state = stepState(step)
+  const track = step.track
+  const left = (track?.items ?? [])
+    .filter((item) => item.state !== 'done')
+    .reduce((n, item) => n + item.minutes, 0)
+
+  return (
+    <li
+      aria-current={here ? 'step' : undefined}
+      className="relative flex gap-4 pb-6 last:pb-0"
+    >
+      {!last && (
+        <span
+          aria-hidden
+          className={cn(
+            'absolute top-9 bottom-0 left-4 w-0.5 -translate-x-1/2',
+            state === 'done' ? 'bg-emerald-500/60' : 'bg-border',
+          )}
+        />
+      )}
+      <span
+        aria-hidden
+        className={cn(
+          `relative z-10 flex size-8 shrink-0 items-center justify-center
+          rounded-full border-2 text-sm font-medium tabular-nums`,
+          state === 'done'
+            ? `border-emerald-600 bg-emerald-600 text-white
+              dark:border-emerald-500 dark:bg-emerald-500`
+            : here
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'bg-background text-muted-foreground',
+        )}
+      >
+        {state === 'done' ? <Check className="size-4" /> : number}
+      </span>
+
+      <details
+        open={here}
+        className={cn(
+          'group min-w-0 flex-1 rounded-xl border bg-card shadow-xs',
+          here && 'border-primary/40 ring-3 ring-primary/10',
+          !track && 'border-dashed bg-muted/40',
+        )}
+      >
+        <summary
+          className="flex cursor-pointer list-none items-start gap-3 rounded-xl
+            p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50
+            [&::-webkit-details-marker]:hidden"
+        >
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="flex flex-wrap items-center gap-2">
+              <span role="heading" aria-level={2} className="font-medium">
+                {step.title}
+              </span>
+              {here && (
+                <span
+                  className="flex items-center gap-1 rounded-full bg-primary
+                    px-2 py-0.5 text-xs font-medium text-primary-foreground"
+                >
+                  <MapPin aria-hidden className="size-3" />
+                  Bạn đang ở đây
+                </span>
+              )}
+            </span>
+            {step.description && (
+              <span className="text-sm text-pretty text-muted-foreground">
+                {step.description}
+              </span>
+            )}
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {track
+                ? `${categoryOf(track.category).label} · ${track.done}/${track.lessons} bài${
+                    left ? ` · còn ${duration(left)}` : ''
+                  }`
+                : 'Chưa có bài cho bước này'}
+            </span>
+          </span>
+          {track && (
+            <ChevronDown
+              aria-hidden
+              className="mt-0.5 size-4 shrink-0 text-muted-foreground
+                transition-transform group-open:rotate-180
+                motion-reduce:transition-none"
+            />
+          )}
+        </summary>
+
+        {track && (
+          <div className="flex flex-col gap-1 border-t px-2 py-2">
+            <ol className="flex flex-col">
+              {track.items.map((item) => {
+                const { icon: Icon, tint, label } = STATES[item.state]
+                return (
+                  <li key={item.slug}>
+                    <Link
+                      href={lessonHref(track.slug, item.slug)}
+                      className="flex items-center gap-3 rounded-lg px-2 py-2
+                        text-sm transition-colors outline-none hover:bg-muted/50
+                        focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <Icon
+                        aria-label={label}
+                        className={cn('size-4 shrink-0', tint)}
+                      />
+                      <span
+                        className={cn(
+                          'min-w-0 flex-1',
+                          item.state === 'done' && 'text-muted-foreground',
+                        )}
+                      >
+                        {item.title}
+                      </span>
+                      <span
+                        className="text-xs text-muted-foreground tabular-nums"
+                      >
+                        {item.minutes} phút
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ol>
+            <Link
+              href={trackHref(track.slug)}
+              className="w-fit rounded-sm px-2 py-1 text-xs
+                text-muted-foreground underline-offset-4 outline-none
+                hover:text-foreground hover:underline focus-visible:ring-3
+                focus-visible:ring-ring/50"
+            >
+              Xem chủ đề {track.title}
+            </Link>
+          </div>
+        )}
+      </details>
+    </li>
   )
 }

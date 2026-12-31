@@ -7,6 +7,9 @@ import { createTestQueryClient, renderWithQuery } from '@/lib/test-utils'
 
 import { LessonView } from './lesson-view'
 
+const push = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+
 const submitQuiz = vi.fn()
 const setLessonDone = vi.fn()
 vi.mock('@/lib/studio-actions', () => ({
@@ -39,13 +42,16 @@ const lesson: LessonDetail = {
   quizTotal: null,
   previous: { slug: 'kieu-co-ban', title: 'Kiểu cơ bản' },
   next: null,
+  position: 3,
+  count: 8,
+  minutesLeft: 75,
 }
 
-function renderLesson() {
+function renderLesson(data: LessonDetail = lesson) {
   const queryClient = createTestQueryClient()
   queryClient.setQueryData(
     lessonQueryOptions('typescript', 'generics').queryKey,
-    lesson,
+    data,
   )
   return renderWithQuery(
     <LessonView track="typescript" lesson="generics" />,
@@ -71,6 +77,11 @@ describe('LessonView', () => {
       'href',
       '/studio/tracks/typescript/kieu-co-ban',
     )
+    // Where the lesson sits in its track
+    expect(screen.getByText('Bài 3/8 · còn 1 giờ 15 phút')).toBeVisible()
+    expect(
+      screen.getByRole('progressbar', { name: 'Bài 3 trên 8' }),
+    ).toBeVisible()
   })
 
   it('submits the quiz once every question is answered and shows the grading', async () => {
@@ -126,5 +137,29 @@ describe('LessonView', () => {
       screen.getByRole('button', { name: 'Đánh dấu đã học xong' }),
     )
     expect(setLessonDone).toHaveBeenCalledWith('l1', true)
+  })
+
+  it('finishes the lesson and goes on to the next one', async () => {
+    setLessonDone.mockResolvedValue({ data: {} })
+    renderLesson({
+      ...lesson,
+      next: { slug: 'utility', title: 'Utility types' },
+    })
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Xong, sang bài tiếp' }),
+    )
+    expect(setLessonDone).toHaveBeenCalledWith('l1', true)
+    expect(push).toHaveBeenCalledWith('/studio/tracks/typescript/utility')
+  })
+
+  it('leads a finished lesson to the next one', () => {
+    renderLesson({
+      ...lesson,
+      done: true,
+      next: { slug: 'utility', title: 'Utility types' },
+    })
+    expect(
+      screen.getByRole('link', { name: 'Bài tiếp: Utility types' }),
+    ).toHaveAttribute('href', '/studio/tracks/typescript/utility')
   })
 })

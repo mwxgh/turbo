@@ -520,6 +520,10 @@ export interface StudioProgress {
   /** Best quiz result so far */
   quizScore: number | null
   quizTotal: number | null
+  /** Reviews passed in a row since the lesson was finished or last failed (spaced review) */
+  reviewStage: number
+  /** When the lesson's quiz is next due for review; null: not finished */
+  reviewAt: string | null
   updatedAt: string
 }
 

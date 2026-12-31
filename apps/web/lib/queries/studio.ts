@@ -6,53 +6,6 @@ import type { DailyCount } from '@repo/utils'
 import { apiFetch } from '@/lib/api'
 
 /** Shapes of the Studio API (apps/api/src/studio). */
-export type Repo = 'turbo' | 'nx' | 'single'
-export type Backend =
-  'nest' | 'express' | 'fastify' | 'spring' | 'go' | 'fastapi'
-export type Database = 'postgres' | 'mysql' | 'oracle' | 'mongodb'
-export type Frontend = 'next' | 'react' | 'nuxt'
-export type Orm = string
-export type Language = 'typescript' | 'java' | 'go' | 'python'
-
-export interface ScaffoldOptions {
-  name: string
-  repo: Repo
-  backend: Backend
-  database: Database
-  orm: Orm
-  frontend: Frontend
-}
-
-export interface Choice<T extends string> {
-  value: T
-  label: string
-  description: string
-  /** Listed for the roadmap, never selectable */
-  planned?: boolean
-}
-
-/** GET /api/studio/options: the choices and the rules between them. */
-export interface StudioCatalog {
-  namePattern: string
-  defaults: ScaffoldOptions
-  repos: Choice<Repo>[]
-  databases: Choice<Database>[]
-  backends: (Choice<Backend> & {
-    language: Language
-    /** Why it cannot sit in a monorepo; null: it can */
-    monorepoUnavailable: string | null
-  })[]
-  orms: Choice<Orm>[]
-  frontends: Choice<Frontend>[]
-  /** ORMs of a language × database, first = default */
-  ormsByStack: Record<Language, Record<Database, Orm[]>>
-}
-
-/** path → content of a generated project. */
-export type FileTree = Record<string, string>
-
-// ─── Learning (apps/api/src/studio/learn.*) ───────────────────────────────────────────────────
-
 /** A track named by another one (a framework's language). */
 export interface TrackLink {
   slug: string
@@ -119,6 +72,11 @@ export interface LessonDetail {
   quizTotal: number | null
   previous: LessonLink | null
   next: LessonLink | null
+  /** 1-based place in the track, and the track's lesson count */
+  position: number
+  count: number
+  /** Minutes of the track's lessons not finished yet, this one included */
+  minutesLeft: number
 }
 
 export interface QuizResult {
@@ -158,7 +116,12 @@ export interface RoadmapStep {
     lessons: number
     done: number
     /** Published lessons in order, with the learner's state */
-    items: { slug: string; title: string; state: LessonState }[]
+    items: {
+      slug: string
+      title: string
+      minutes: number
+      state: LessonState
+    }[]
   } | null
 }
 
@@ -169,57 +132,59 @@ export interface RoadmapDetail {
   steps: RoadmapStep[]
 }
 
-/** GET /api/studio/garden: what the learner's tree is made of. */
-export interface StudioGarden {
-  /** One per finished lesson, oldest first */
-  leaves: {
+/** GET /api/studio/dashboard */
+export interface StudioDashboard {
+  /** The lesson to study next; null before the first lesson or once its roadmap is finished */
+  next: {
+    roadmap: { slug: string; title: string } | null
+    step: string | null
     track: { slug: string; title: string }
-    slug: string
-    title: string
-    completedAt: string
-  }[]
-  /** Tracks with every lesson finished */
-  flowers: { slug: string; title: string }[]
-  /** Roadmaps with every lesson finished */
-  fruits: { slug: string; title: string }[]
+    lesson: { slug: string; title: string; minutes: number }
+  } | null
+  review: { due: number }
   streak: {
     current: number
     best: number
-    activeDays: number
     studiedToday: boolean
     /** Days since the last study day; null: never studied */
     idleDays: number | null
     /** The last 7 days, today last; `date` is yyyy-MM-dd */
     week: { date: string; studied: boolean }[]
   }
-}
-
-/** GET /api/studio/dashboard */
-export interface StudioDashboard {
-  totals: Record<
-    'lessons' | 'tracks' | 'roadmaps',
-    { done: number; total: number }
-  >
+  lessons: { done: number; total: number }
   /** Lessons finished per day */
   activity: DailyCount[]
-  recent: {
-    track: { slug: string; title: string }
-    slug: string
-    title: string
-    done: boolean
-    updatedAt: string
-  }[]
   /** Started ones first */
   roadmaps: RoadmapSummary[]
 }
 
+/** GET /api/studio/review: today's review round. */
+export interface StudioReview {
+  /** Lessons due in all; `lessons` holds the first few */
+  due: number
+  lessons: {
+    id: string
+    slug: string
+    title: string
+    /** Reviews passed in a row */
+    stage: number
+    track: { slug: string; title: string }
+    questions: { id: string; prompt: string; choices: string[] }[]
+  }[]
+  /** When the next review is due when none is today */
+  upcoming: string | null
+}
+
+export interface ReviewResult extends Omit<QuizResult, 'done'> {
+  nextReviewAt: string
+}
+
 export const studioKeys = {
   all: ['studio'] as const,
-  options: ['studio', 'options'] as const,
   /** Everything that shows the learner's progress */
   learn: ['studio', 'learn'] as const,
   dashboard: () => [...studioKeys.learn, 'dashboard'] as const,
-  garden: () => [...studioKeys.learn, 'garden'] as const,
+  review: () => [...studioKeys.learn, 'review'] as const,
   tracks: () => [...studioKeys.learn, 'tracks'] as const,
   track: (slug: string) => [...studioKeys.learn, 'tracks', slug] as const,
   lesson: (track: string, lesson: string) =>
@@ -237,10 +202,10 @@ export const dashboardQueryOptions = () =>
     queryFn: () => get<StudioDashboard>('/studio/dashboard'),
   })
 
-export const gardenQueryOptions = () =>
+export const reviewQueryOptions = () =>
   queryOptions({
-    queryKey: studioKeys.garden(),
-    queryFn: () => get<StudioGarden>('/studio/garden'),
+    queryKey: studioKeys.review(),
+    queryFn: () => get<StudioReview>('/studio/review'),
   })
 
 export const tracksQueryOptions = () =>
@@ -273,43 +238,3 @@ export const roadmapQueryOptions = (slug: string) =>
     queryKey: studioKeys.roadmap(slug),
     queryFn: () => get<RoadmapDetail>(`/studio/roadmaps/${enc(slug)}`),
   })
-
-// ─── Project generator (apps/api/src/studio/scaffold) ────────────────────────────────────────
-
-export const studioOptionsQueryOptions = () =>
-  queryOptions({
-    queryKey: studioKeys.options,
-    queryFn: () => apiFetch<StudioCatalog>('/studio/options'),
-    // Changes only with a deploy
-    staleTime: Infinity,
-  })
-
-export const languageOf = (catalog: StudioCatalog, backend: Backend) =>
-  catalog.backends.find((b) => b.value === backend)?.language ?? 'typescript'
-
-/** ORM ids for a backend and a database, in display order (planned ones included). */
-export const ormIdsFor = (
-  catalog: StudioCatalog,
-  backend: Backend,
-  database: Database,
-): Orm[] => catalog.ormsByStack[languageOf(catalog, backend)]?.[database] ?? []
-
-export const ormsFor = (
-  catalog: StudioCatalog,
-  backend: Backend,
-  database: Database,
-): Choice<Orm>[] =>
-  ormIdsFor(catalog, backend, database).flatMap(
-    (id) => catalog.orms.find((o) => o.value === id) ?? [],
-  )
-
-/** The first ORM that can be generated today for a backend + database. */
-export const defaultOrm = (
-  catalog: StudioCatalog,
-  backend: Backend,
-  database: Database,
-) => ormsFor(catalog, backend, database).find((o) => !o.planned)?.value
-
-export const monorepoUnavailable = (catalog: StudioCatalog, backend: Backend) =>
-  catalog.backends.find((b) => b.value === backend)?.monorepoUnavailable ??
-  undefined

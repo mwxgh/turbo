@@ -1,7 +1,7 @@
 ---
 title: '0018: Bộ sinh project của Studio nằm trong api, web chỉ đọc danh mục lựa chọn'
 status: draft
-decision: accepted
+decision: superseded by 0046
 date: 2026-11-21
 ---
 

@@ -113,17 +113,35 @@ describe('Studio learn (e2e)', () => {
         .set('authorization', learner)
         .expect(200)
     ).body as {
-      totals: { lessons: { done: number }; tracks: { done: number } }
+      lessons: { done: number }
       activity: { count: number }[]
-      recent: { slug: string; done: boolean }[]
+      streak: { studiedToday: boolean }
+      review: { due: number }
+      next: unknown
     }
-    expect(dashboard.totals.lessons.done).toBeGreaterThanOrEqual(1)
-    expect(dashboard.totals.tracks.done).toBeGreaterThanOrEqual(1)
+    expect(dashboard.lessons.done).toBeGreaterThanOrEqual(1)
     expect(dashboard.activity).toHaveLength(14)
     expect(dashboard.activity.at(-1)!.count).toBeGreaterThanOrEqual(1)
-    expect(dashboard.recent).toContainEqual(
-      expect.objectContaining({ slug: 'intro', done: true }),
+    expect(dashboard.streak.studiedToday).toBe(true)
+    // The only lesson is finished: nothing left to continue, first review tomorrow
+    expect(dashboard.next).toBeNull()
+    expect(dashboard.review.due).toBe(0)
+
+    const review = await http()
+      .get('/api/studio/review')
+      .set('authorization', learner)
+      .expect(200)
+    expect(review.body).toMatchObject({ due: 0, lessons: [] })
+    expect((review.body as { upcoming: string }).upcoming).toEqual(
+      expect.any(String),
     )
+    // Reviewing a finished lesson early still grades it and moves its schedule
+    const graded = await http()
+      .post(`/api/studio/review/${lessonId}`)
+      .set('authorization', learner)
+      .send({ answers: [0, 0] })
+      .expect(200)
+    expect(graded.body).toMatchObject({ score: 1, total: 2, passed: false })
   })
 
   it('keeps the admin area and drafts away from learners', async () => {

@@ -22,7 +22,7 @@ Mỗi file ghi một quyết định: bối cảnh → quyết định → hệ 
 | 0013 | [Nội dung Lingo qua một đường nhập chung, admin duyệt](0013-noi-dung-lingo-qua-mot-duong-nhap-co-duyet.md) | accepted | 2026-11-18 |
 | 0016 | [AI tutor chat của Lingo qua BytePlus ModelArk, trả lời stream](0016-ai-tutor-chat-qua-byteplus-modelark.md) | accepted | 2026-11-21 |
 | 0017 | [Sinh nội dung Lingo bằng BytePlus chạy nền, phần Nghe tạm đọc bằng trình duyệt](0017-sinh-noi-dung-lingo-bang-byteplus-nghe-tam-bang-trinh-duyet.md) | accepted | 2026-11-21 |
-| 0018 | [Bộ sinh project của Studio nằm trong api, web chỉ đọc danh mục lựa chọn](0018-studio-scaffold-nam-trong-api.md) | accepted | 2026-11-21 |
+| 0018 | [Bộ sinh project của Studio nằm trong api, web chỉ đọc danh mục lựa chọn](0018-studio-scaffold-nam-trong-api.md) | superseded by 0046 | 2026-11-21 |
 | 0019 | [Lingo tách khu ra đề và phòng thi trong cùng app web](0019-lingo-tach-khu-ra-de-va-phong-thi.md) | accepted | 2026-11-21 |
 | 0020 | [Lộ trình Lingo định nghĩa trong code, tiến độ tính từ hoạt động](0020-lo-trinh-lingo-tinh-tu-hoat-dong.md) | accepted | 2026-11-21 |
 | 0021 | [Lịch học Lingo 12 tuần định nghĩa trong code, đo theo từng tuần](0021-lich-hoc-12-tuan-tinh-theo-tuan.md) | accepted | 2026-11-22 |
@@ -50,5 +50,6 @@ Mỗi file ghi một quyết định: bối cảnh → quyết định → hệ 
 | 0043 | [Major của Prisma không tự merge, chờ duyệt tay](0043-prisma-major-duyet-tay.md) | accepted | 2026-12-30 |
 | 0044 | [Lingo mở bằng bước chọn ngôn ngữ, rồi khoá học](0044-lingo-chon-ngon-ngu-roi-khoa-hoc.md) | accepted | 2026-12-30 |
 | 0045 | [Buổi học 15 phút mỗi ngày của Lingo](0045-lingo-buoi-hoc-15-phut.md) | accepted | 2026-12-30 |
+| 0046 | [Bỏ bộ sinh project của Studio, Studio chỉ còn là nơi học](0046-bo-bo-sinh-project-studio.md) | accepted | 2027-01-01 |
 
 `Ngày` của 0002–0007 = ngày commit đưa quyết định vào code (ADR viết lại sau, ngày 2026-11-11). `UNKNOWN` trong ADR = không có tài liệu về lý do; ai biết thì bổ sung.

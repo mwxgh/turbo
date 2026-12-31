@@ -4,12 +4,10 @@ import { AdminLearnController } from './admin-learn.controller'
 import { AdminLearnService } from './admin-learn.service'
 import { LearnController } from './learn.controller'
 import { LearnService } from './learn.service'
-import { StudioController } from './studio.controller'
-import { StudioService } from './studio.service'
 
-/** Studio: learn programming (docs/product/studio.md) and generate a project (ADR 0018). */
+/** Studio: learn programming (docs/product/studio.md). */
 @Module({
-  controllers: [StudioController, LearnController, AdminLearnController],
-  providers: [StudioService, LearnService, AdminLearnService],
+  controllers: [LearnController, AdminLearnController],
+  providers: [LearnService, AdminLearnService],
 })
 export class StudioModule {}

@@ -25,15 +25,26 @@ import { LearnService } from './learn.service'
 export class LearnController {
   constructor(private readonly learn: LearnService) {}
 
-  /** Totals, lessons finished per day, lessons to continue, roadmaps */
+  /** The lesson to study next, reviews due, streak, lessons finished per day, roadmaps */
   @Get('dashboard')
   dashboard(@CurrentUser() user: AuthUser) {
     return this.learn.dashboard(user.id)
   }
 
-  @Get('garden')
-  garden(@CurrentUser() user: AuthUser) {
-    return this.learn.garden(user.id)
+  /** Today's review round: due lessons with their quiz questions */
+  @Get('review')
+  review(@CurrentUser() user: AuthUser) {
+    return this.learn.review(user.id)
+  }
+
+  @Post('review/:id')
+  @HttpCode(HttpStatus.OK)
+  submitReview(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SubmitQuizDto,
+  ) {
+    return this.learn.submitReview(user.id, id, body.answers)
   }
 
   @Get('tracks')

@@ -18,41 +18,67 @@ const roadmap = (slug: string, done: number) => ({
   done,
 })
 
-describe('OverviewView', () => {
-  it('shows the totals, lessons per day, lessons to continue and roadmaps', () => {
-    const queryClient = createTestQueryClient()
-    const dashboard: StudioDashboard = {
-      totals: {
-        lessons: { done: 5, total: 40 },
-        tracks: { done: 1, total: 9 },
-        roadmaps: { done: 0, total: 2 },
-      },
-      activity: [
-        { date: '2026-12-03', count: 1 },
-        { date: '2026-12-04', count: 2 },
-      ],
-      recent: [
-        {
-          track: { slug: 'ts', title: 'TypeScript' },
-          slug: 'types',
-          title: 'Kiểu dữ liệu',
-          done: false,
-          updatedAt: '2026-12-04T03:00:00Z',
-        },
-      ],
-      roadmaps: [roadmap('Frontend', 1), roadmap('Backend', 0)],
-    }
-    queryClient.setQueryData(dashboardQueryOptions().queryKey, dashboard)
-    renderWithQuery(<OverviewView />, queryClient)
+const base: StudioDashboard = {
+  next: {
+    roadmap: { slug: 'frontend', title: 'Frontend' },
+    step: 'JavaScript',
+    track: { slug: 'js', title: 'JavaScript' },
+    lesson: { slug: 'closures', title: 'Closure', minutes: 15 },
+  },
+  review: { due: 3 },
+  streak: {
+    current: 4,
+    best: 9,
+    studiedToday: false,
+    idleDays: 1,
+    week: Array.from({ length: 7 }, (_, i) => ({
+      date: `2026-12-0${i + 1}`,
+      studied: i > 2,
+    })),
+  },
+  lessons: { done: 5, total: 40 },
+  activity: [
+    { date: '2026-12-06', count: 1 },
+    { date: '2026-12-07', count: 2 },
+  ],
+  roadmaps: [roadmap('Frontend', 1), roadmap('Backend', 0)],
+}
 
-    expect(screen.getByText('/ 40 bài')).toBeVisible()
+function renderOverview(dashboard: StudioDashboard) {
+  const queryClient = createTestQueryClient()
+  queryClient.setQueryData(dashboardQueryOptions().queryKey, dashboard)
+  renderWithQuery(<OverviewView />, queryClient)
+}
+
+describe('OverviewView', () => {
+  it('puts the next lesson first, then reviews, streak and roadmaps', () => {
+    renderOverview(base)
+
+    expect(screen.getByRole('heading', { name: 'Closure' })).toBeVisible()
+    expect(screen.getByText('Học tiếp · Frontend · JavaScript')).toBeVisible()
+    expect(screen.getByRole('link', { name: /Học bài này/ })).toHaveAttribute(
+      'href',
+      '/studio/tracks/js/closures',
+    )
     expect(
-      screen.getByRole('link', { name: /Lộ trình hoàn thành\s*0/ }),
-    ).toHaveAttribute('href', '/studio/roadmaps')
-    expect(screen.getByText(/bài trong 2 ngày · hôm nay 2/)).toBeVisible()
-    expect(screen.getByRole('link', { name: /Kiểu dữ liệu/ })).toBeVisible()
+      screen.getByRole('link', { name: /Cần ôn hôm nay\s*3/ }),
+    ).toHaveAttribute('href', '/studio/review')
+    expect(screen.getByText('ngày · dài nhất 9')).toBeVisible()
+    expect(screen.getByText('nghỉ 1 ngày')).toBeVisible()
     expect(
       screen.getByRole('progressbar', { name: 'Frontend: 25%' }),
     ).toBeVisible()
+  })
+
+  it('asks to pick a roadmap when there is nothing to continue', () => {
+    renderOverview({ ...base, next: null, lessons: { done: 0, total: 40 } })
+
+    expect(
+      screen.getByRole('heading', { name: 'Bắt đầu từ đâu?' }),
+    ).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Backend' })).toHaveAttribute(
+      'href',
+      '/studio/roadmaps/Backend',
+    )
   })
 })

@@ -9,21 +9,11 @@ let pathname = '/studio'
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }))
 
 describe('StudioNav', () => {
-  it('lists the learning groups, every category and the generator', () => {
+  it('lists overview, roadmaps, library and review, no generator', () => {
     renderWithQuery(<StudioNav user={null}>page</StudioNav>)
-    for (const name of [
-      'Tổng quan',
-      'Lộ trình',
-      'Ngôn ngữ',
-      'Framework',
-      'Design pattern',
-      'Cơ sở dữ liệu',
-      'DevOps & Cloud',
-      'Khoa học máy tính',
-      'Bảo mật',
-      'Tạo project',
-    ])
+    for (const name of ['Tổng quan', 'Lộ trình', 'Thư viện', 'Ôn tập'])
       expect(screen.getByRole('link', { name })).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Tạo project' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute(
       'aria-current',
       'page',
