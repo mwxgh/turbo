@@ -15,12 +15,13 @@ import {
   createTask,
   deleteTask,
   duplicateTask,
+  rollOverTasks,
   setHabitDay,
   undoActivity,
   updateTask,
 } from './actions'
 
-/** Every cached task range (calendar, board); patched optimistically. */
+/** Every cached task range (Today, the calendar); patched optimistically. */
 const ranges = { queryKey: plannerKeys.ranges() }
 /** Everything of the planner, the dashboard included: refetched after a write. */
 const everything = { queryKey: plannerKeys.all }
@@ -187,20 +188,15 @@ export function useUndoActivity() {
   })
 }
 
-/** Add the tasks of a template one after the other (each goes to the end of its column). */
-export function useCreateMany() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async (inputs: PlannerTaskInput[]) => {
-      for (const input of inputs) {
-        const res = await createTask(input)
-        if (res.errors) throw new Error(res.errors.join(' · '))
-      }
-      return inputs.length
-    },
-    onSuccess: (count) => toast.success(`Đã thêm ${count} việc vào lịch`),
-    onError: (error) =>
-      toast.error('Không thêm được các việc', { description: error.message }),
-    onSettled: () => queryClient.invalidateQueries(everything),
-  })
+/** "Dời hết sang hôm nay": every unfinished task of past days moves to today. */
+export function useRollOver() {
+  const write = usePlannerWrite()
+  return useCallback(
+    () =>
+      write(rollOverTasks(), {
+        success: 'Đã dời việc quá hạn sang hôm nay',
+        error: 'Không dời được việc',
+      }),
+    [write],
+  )
 }

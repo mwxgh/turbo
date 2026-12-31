@@ -28,34 +28,33 @@ vi.mock('@/components/notification-bell', () => ({
 }))
 
 describe('PlannerNav', () => {
-  it('lists the planner sections and marks the overview on /planner', () => {
+  it('lists the planner sections and marks Today on /planner', () => {
     renderWithQuery(<PlannerNav user={user}>page</PlannerNav>)
     for (const name of [
-      'Tổng quan',
-      'Lịch & Kanban',
+      'Hôm nay',
+      'Lịch',
+      'Tất cả việc',
+      'Nhìn lại tuần',
       'Thói quen',
       'Nhật ký',
       'Ghi chú',
-      'Danh sách',
-      'Hoạt động',
-      'Báo cáo tuần',
     ])
       expect(screen.getByRole('link', { name })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Hôm nay' })).toHaveAttribute(
       'aria-current',
       'page',
     )
     expect(screen.getByText('page')).toBeVisible()
   })
 
-  it('marks the section of a nested page, not the overview', () => {
+  it('marks the section of a nested page, not Today', () => {
     pathname = '/planner/habits'
     renderWithQuery(<PlannerNav user={user}>page</PlannerNav>)
     expect(screen.getByRole('link', { name: 'Thói quen' })).toHaveAttribute(
       'aria-current',
       'page',
     )
-    expect(screen.getByRole('link', { name: 'Tổng quan' })).not.toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Hôm nay' })).not.toHaveAttribute(
       'aria-current',
     )
   })

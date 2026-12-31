@@ -18,7 +18,6 @@ import {
   useDuplicateTask,
 } from '@/app/(app)/planner/use-planner-mutations'
 import { useConfirm } from '@/components/confirm-dialog'
-import { DashboardHeader } from '@/components/dashboard'
 import {
   PRIORITIES,
   isOverdue,
@@ -30,7 +29,7 @@ import { plannerTaskListQueryOptions } from '@/lib/queries/planner'
 
 const col = dataTableColumns<PlannerTask>()
 
-/** /planner/list: all tasks in a server-side table (state in the URL). */
+/** /planner/all: all tasks in a server-side table (state in the URL). */
 export function TaskListView() {
   const { mutate: duplicate } = useDuplicateTask()
   const { mutate: remove } = useDeleteTask()
@@ -130,10 +129,6 @@ export function TaskListView() {
 
   return (
     <>
-      <DashboardHeader
-        title="Danh sách việc"
-        description="Tất cả việc của bạn: tìm, sắp xếp và lọc theo trạng thái, ưu tiên, ngày."
-      />
       <DataTable
         list={list}
         searchPlaceholder="Tìm theo tên hoặc ghi chú…"

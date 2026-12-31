@@ -25,6 +25,7 @@ export type PlannerTaskInput = Partial<
     | 'durationMinutes'
     | 'color'
     | 'position'
+    | 'repeat'
   >
 >
 
@@ -67,6 +68,11 @@ export async function updateTask(
   input: PlannerTaskInput,
 ): Promise<ActionState> {
   return send(at('/planner/tasks', id), 'PATCH', input)
+}
+
+/** Moves every unfinished task of past days to today. */
+export async function rollOverTasks(): Promise<ActionState> {
+  return send('/planner/tasks/roll-over', 'POST')
 }
 
 export async function deleteTask(id: string): Promise<void> {

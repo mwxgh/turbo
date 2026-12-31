@@ -27,6 +27,7 @@ import type { PlannerTaskInput } from '@/app/(app)/planner/actions'
 import type { ActionState } from '@/lib/action-toast'
 import {
   PRIORITIES,
+  REPEATS,
   STATUSES,
   formatMinute,
   parseMinute,
@@ -49,6 +50,8 @@ interface FormValues {
   priority: PlannerTask['priority']
   status: PlannerTask['status']
   color: string
+  /** `REPEATS` value, '' = once (Segmented needs a string) */
+  repeat: NonNullable<PlannerTask['repeat']> | ''
 }
 
 function initialValues(draft: TaskDraft): FormValues {
@@ -65,6 +68,7 @@ function initialValues(draft: TaskDraft): FormValues {
     priority: source.priority ?? 'MEDIUM',
     status: source.status ?? 'TODO',
     color: source.color ?? 'sky',
+    repeat: source.repeat ?? '',
   }
 }
 
@@ -125,6 +129,7 @@ function TaskForm({
             priority: value.priority,
             status: value.status,
             color: value.color,
+            repeat: value.repeat || null,
           },
           draft.task,
         )
@@ -283,6 +288,22 @@ function TaskForm({
           )}
         </form.Field>
       </div>
+
+      <form.Field name="repeat">
+        {(field) => (
+          <Field>
+            <FieldLabel>Lặp lại</FieldLabel>
+            <Segmented
+              label="Lặp lại"
+              value={field.state.value}
+              options={REPEATS.map((r) => ({ ...r, value: r.value ?? '' }))}
+              onChange={(value) =>
+                field.handleChange(value as FormValues['repeat'])
+              }
+            />
+          </Field>
+        )}
+      </form.Field>
 
       <form.Field name="color">
         {(field) => (
