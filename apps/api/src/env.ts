@@ -52,10 +52,7 @@ export class Env extends BaseEnv {
   @IntField({ optional: true, min: 1 })
   REFRESH_TOKEN_TTL_DAYS = 30
 
-  /**
-   * Sign-in / register / password attempts per client IP and minute, and sign-ins per account and
-   * 15 minutes (brute-force guard).
-   */
+  /** Sign-in / register / password attempts per client IP and minute (brute-force guard). */
   @IntField({ optional: true, min: 1 })
   AUTH_RATE_LIMIT = 10
 
