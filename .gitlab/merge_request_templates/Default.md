@@ -1,6 +1,6 @@
 <!--
 Branches: feature/* · fix/* · refactor/* · chore/* … → develop; release/* · hotfix/* → main (docs/process/gitflow.md).
-MR title follows Conventional Commits: `type(scope): summary` or `type: summary` (e.g. `feat(api): add hellos pagination`).
+MR title follows Conventional Commits: `type(scope): summary` or `type: summary` (e.g. `feat(api): add planner task pagination`).
 -->
 
 ## Summary

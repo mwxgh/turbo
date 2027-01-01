@@ -104,7 +104,7 @@ export class HeartbeatModule {
 
 /** The processes alive now (a heartbeat in the last few seconds), every app, oldest start first. */
 export async function readHeartbeats(redis: Redis): Promise<Heartbeat[]> {
-  // keyPrefix is not applied to SCAN patterns nor stripped from replies (RedisCache.delByPrefix)
+  // keyPrefix is neither applied to SCAN patterns nor stripped from their replies
   const keyPrefix = redis.options.keyPrefix ?? ''
   const keys: string[] = []
   const stream = redis.scanStream({
