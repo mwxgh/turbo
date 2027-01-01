@@ -21,3 +21,17 @@ export function nextRepeatDay(repeat: PlannerRepeat, from: string): string {
     .toISOString()
     .slice(0, 10)
 }
+
+/**
+ * The first day after `from` the task comes back that is also after `today`: a repeating task
+ * done late does not spawn a copy that is already overdue.
+ */
+export function nextRepeatAfter(
+  repeat: PlannerRepeat,
+  from: string,
+  today: string,
+): string {
+  let next = nextRepeatDay(repeat, from)
+  while (next <= today) next = nextRepeatDay(repeat, next)
+  return next
+}

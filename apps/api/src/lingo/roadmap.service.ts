@@ -70,7 +70,8 @@ export class RoadmapService {
       this.prisma.lingoCardState.count({
         where: {
           userId,
-          state: { gte: REVIEW_STATE },
+          // Known now, as the deck counts it: a card being relearned (forgotten) is not
+          state: REVIEW_STATE,
           card: { deck: { exam: exam.code } },
         },
       }),

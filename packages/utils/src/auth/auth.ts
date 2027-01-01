@@ -23,3 +23,16 @@ export function authCookieNames(appEnv: AppEnv): AuthCookieNames {
  */
 export const AUTH_TRANSPORT_HEADER = 'x-auth-transport'
 export const AUTH_TRANSPORT_TOKEN = 'token'
+
+/**
+ * Only same-site paths (`/x`, never `//evil.com`, `https://…` or `/\t/evil.com`): no open redirect.
+ * Resolved like a browser does (it drops tabs and newlines, reads `\` as `/`), returned normalized.
+ */
+export function safeNext(next: unknown, fallback = '/'): string {
+  if (typeof next !== 'string' || !next.startsWith('/')) return fallback
+  const base = 'http://same.site'
+  const url = new URL(next, base)
+  return url.origin === base
+    ? `${url.pathname}${url.search}${url.hash}`
+    : fallback
+}

@@ -69,4 +69,20 @@ describe('AgendaService', () => {
     expect(items.map((i) => i.key)).toEqual(['planner:tasks'])
     await expect(agenda.users()).resolves.toEqual(['u1'])
   })
+
+  it('fails instead of answering "nobody" when every app failed', async () => {
+    const broken = {
+      users: vi.fn(() => Promise.reject(new Error('db down'))),
+      today: vi.fn(() => Promise.reject(new Error('db down'))),
+    }
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        AgendaService,
+        { provide: AGENDA_SOURCES, useValue: [broken, broken] },
+      ],
+    }).compile()
+    await expect(moduleRef.get(AgendaService).users()).rejects.toThrow(
+      'db down',
+    )
+  })
 })

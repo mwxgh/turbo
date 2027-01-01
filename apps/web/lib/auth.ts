@@ -19,10 +19,7 @@ export function refreshSession(): Promise<boolean> {
   return refreshing
 }
 
-/** Only same-site paths (`/x`, never `//evil.com` or `https://…`): no open redirect. */
-export function safeNext(next: unknown, fallback = '/'): string {
-  return typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next : fallback
-}
+export { safeNext } from '@repo/utils'
 
 /** Full page load to the login page, back to the current page afterwards. */
 export function redirectToLogin() {

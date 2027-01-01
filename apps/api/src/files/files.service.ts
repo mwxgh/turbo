@@ -35,6 +35,9 @@ const safeName = (name: string) =>
  * Browser → S3 uploads with presigned POST: the API only signs, the file never
  * passes through it. Size and Content-Type are part of the signed policy.
  */
+/** Images users and Teach may upload; never HTML or SVG, which run scripts when opened. */
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+
 @Injectable()
 export class FilesService implements OnModuleDestroy {
   private readonly client

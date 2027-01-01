@@ -109,19 +109,34 @@ export class NotificationsService {
     input: NotificationInput,
   ): Promise<{ queued: true } | { queued: false; sent: number }> {
     if (this.jobs) {
-      await this.jobs.add('notifications.broadcast', input)
+      // Same dedupe key, one job: editing a published lesson again does not queue another run
+      await this.jobs.add(
+        'notifications.broadcast',
+        input,
+        input.dedupeKey
+          ? { jobId: `broadcast-${input.dedupeKey.replaceAll(':', '-')}` }
+          : undefined,
+      )
       return { queued: true }
     }
     return { queued: false, sent: (await this.notifyAll(input)).length }
   }
 
-  /** New content for learners, sent once per piece of content (`key`, e.g. `lingo-test:<id>`). */
-  contentPublished(key: string, input: Omit<NotificationInput, 'kind'>) {
-    return this.broadcast({
+  /**
+   * New content for learners, sent once per piece of content (`key`, e.g. `lingo-test:<id>`).
+   * Called after the publish is saved, so a failure is logged instead of failing the request.
+   */
+  async contentPublished(
+    key: string,
+    input: Omit<NotificationInput, 'kind'>,
+  ): Promise<void> {
+    await this.broadcast({
       ...input,
       kind: NotificationKind.CONTENT_PUBLISHED,
       dedupeKey: `published:${key}`,
-    })
+    }).catch((error: unknown) =>
+      this.logger.error(`Content ${key} not announced: ${String(error)}`),
+    )
   }
 
   async list(userId: string, query: ListQuery) {

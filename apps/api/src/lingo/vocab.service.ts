@@ -272,25 +272,27 @@ export class VocabService {
         ? [{ term: e.term, pos: e.pos, meaningVi: e.meaningVi }]
         : [],
     )
-    const deck =
-      (await this.prisma.lingoDeck.findFirst({
-        where: {
-          ownerId: userId,
-          exam: card.deck.exam,
-          title: EXTENSION_DECK_TITLE,
-        },
-        select: { id: true },
-      })) ??
-      (await this.prisma.lingoDeck.create({
-        data: {
-          ownerId: userId,
-          exam: card.deck.exam,
-          language: card.deck.language,
-          title: EXTENSION_DECK_TITLE,
-          description: 'Từ và cụm từ mở rộng bạn chọn học từ các thẻ.',
-        },
-        select: { id: true },
-      }))
+    const { exam, language } = card.deck
+    const deck = await this.prisma.$transaction(async (tx) => {
+      // One learner's find-or-create at a time: a double click makes one deck, not two
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`extension-deck:${userId}:${exam}`}))`
+      return (
+        (await tx.lingoDeck.findFirst({
+          where: { ownerId: userId, exam, title: EXTENSION_DECK_TITLE },
+          select: { id: true },
+        })) ??
+        (await tx.lingoDeck.create({
+          data: {
+            ownerId: userId,
+            exam,
+            language,
+            title: EXTENSION_DECK_TITLE,
+            description: 'Từ và cụm từ mở rộng bạn chọn học từ các thẻ.',
+          },
+          select: { id: true },
+        }))
+      )
+    })
     const { count } = await this.prisma.lingoCard.createMany({
       data: rows.map((row) => ({
         ...row,

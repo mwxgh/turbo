@@ -27,6 +27,7 @@ import type { CookieOptions, Request, Response } from 'express'
 import type { OAuthProvider } from '@repo/db'
 import { parseCookies } from '@repo/nest-common/auth'
 import { Public } from '@repo/nest-common/auth/nest'
+import { safeNext } from '@repo/utils'
 
 import { AuthResponseDto } from '../auth/dto/auth-response.dto'
 import {
@@ -59,10 +60,6 @@ const stateCookieOptions = (): CookieOptions => ({
   secure: env.cookieSecure,
   path: '/',
 })
-
-/** Only same-site paths (`/x`, never `//evil.com` or `https://…`): no open redirect. */
-const safePath = (next: unknown) =>
-  typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next : '/'
 
 /** A query value the provider sent once (repeated keys arrive as arrays). */
 const single = (value: unknown) =>
@@ -210,7 +207,7 @@ export class OAuthController {
 
 function clientOf(query: OAuthStartQueryDto): OAuthClient {
   if (query.client !== OAuthClientKind.Mobile)
-    return { kind: 'web', next: safePath(query.next) }
+    return { kind: 'web', next: safeNext(query.next) }
   if (
     !query.redirectUri ||
     !env.oauthMobileRedirectUris.includes(query.redirectUri)

@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common'
+import { Logger, NotFoundException } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -118,8 +118,34 @@ describe('NotificationsService', () => {
     )
     const input = { kind: 'ANNOUNCEMENT' as const, title: 'Bảo trì' }
     await expect(queued.broadcast(input)).resolves.toEqual({ queued: true })
-    expect(jobs.add).toHaveBeenCalledWith('notifications.broadcast', input)
+    expect(jobs.add).toHaveBeenCalledWith(
+      'notifications.broadcast',
+      input,
+      undefined,
+    )
     expect(prisma.user.findMany).not.toHaveBeenCalled()
+  })
+
+  it('queues one job per published piece and never fails the publish', async () => {
+    const jobs = { add: vi.fn(() => Promise.reject(new Error('redis down'))) }
+    const queued = new NotificationsService(
+      prisma as unknown as PrismaService,
+      undefined,
+      jobs as unknown as JobsService,
+    )
+    const error = vi
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => {})
+    await expect(
+      queued.contentPublished('lingo-test:t1', { title: 'Đề mới' }),
+    ).resolves.toBeUndefined()
+    expect(jobs.add).toHaveBeenCalledWith(
+      'notifications.broadcast',
+      expect.objectContaining({ dedupeKey: 'published:lingo-test:t1' }),
+      { jobId: 'broadcast-published-lingo-test-t1' },
+    )
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('redis down'))
+    error.mockRestore()
   })
 
   it('broadcasts in place without a queue (scripts) and says how many it sent', async () => {

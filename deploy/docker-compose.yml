@@ -213,6 +213,8 @@ services:
       dockerfile: deploy/nest.Dockerfile
       args: { APP: worker }
     restart: ${RESTART_POLICY:-no}
+    # Shutdown waits for a running cron job (JobRunner); docker kills after 10 s by default
+    stop_grace_period: 2m
     environment:
       APP_ENV: ${APP_ENV:-dev}
       PORT: 3003

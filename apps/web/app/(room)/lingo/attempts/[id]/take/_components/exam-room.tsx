@@ -208,14 +208,18 @@ function QuestionBlock({
  * recording once, then its questions), the numbers of every question by part on the side. Keys:
  * A–D choose for the active question, ← → move, F flags. Each choice is saved at once, so a closed
  * tab resumes where it stopped; with a time limit the attempt is submitted when the clock runs out.
- * In a full test each recording plays once.
+ * In a full test each recording plays once. The clock runs on server time (`serverNow`), so a
+ * device clock that runs fast does not submit early.
  */
 export function ExamRoom({
   attempt,
   exam,
+  serverNow,
 }: {
   attempt: Attempt
   exam: ExamDetail
+  /** `Date.now()` on the server when the page was rendered */
+  serverNow?: number
 }) {
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -232,7 +236,11 @@ export function ExamRoom({
   )
   const [flags, setFlags] = useState(() => questions.map((q) => q.flagged))
   const [submitting, setSubmitting] = useState(false)
-  const [now, setNow] = useState(() => Date.now())
+  // How far the device clock is behind the server's; the first render uses serverNow on both sides
+  const [skew] = useState(() =>
+    serverNow === undefined ? 0 : serverNow - Date.now(),
+  )
+  const [now, setNow] = useState(() => serverNow ?? Date.now())
   /** Items whose recording was played (full test: once each) */
   const [played, setPlayed] = useState<ReadonlySet<string>>(new Set())
   const [confirm, confirmDialog] = useConfirm()
@@ -269,9 +277,11 @@ export function ExamRoom({
       : `/lingo/${attempt.exam}`
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000)
+    const tick = () => setNow(Date.now() + skew)
+    tick()
+    const timer = setInterval(tick, 1000)
     return () => clearInterval(timer)
-  }, [])
+  }, [skew])
 
   useEffect(() => {
     shownAt.current = Date.now()

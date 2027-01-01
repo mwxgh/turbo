@@ -32,11 +32,16 @@ export class AgendaService {
     return settled(results, this.logger, 'today')
   }
 
-  /** Everyone some app has something for today. */
+  /** Everyone some app has something for today; throws when every app failed (not "nobody"). */
   async users(now = new Date()) {
     const results = await Promise.allSettled(
       this.sources.map((source) => source.users(now)),
     )
+    const failures = results.filter((r) => r.status === 'rejected')
+    if (failures.length && failures.length === results.length)
+      throw new Error(
+        `Every agenda source failed (users): ${String(failures[0]!.reason)}`,
+      )
     return [...new Set(settled(results, this.logger, 'users'))]
   }
 }

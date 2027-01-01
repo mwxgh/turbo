@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common'
+import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common'
 
 import { type JobRunRecord, SCHEDULE_KEYS } from '@repo/agenda/jobs'
 import { InjectRedis, type Redis } from '@repo/infra/redis'
@@ -10,11 +10,12 @@ const LOCK_SECONDS = 600
  * What every scheduled job needs (ADR 0040): one run per firing however many worker instances
  * there are (a Redis lock keyed by the job and the minute it fired), its duration and outcome in
  * the log and in the admin (last run per job), and a failure that is logged but never crashes the
- * worker. Use it through `@ScheduledJob`.
+ * worker. Shutdown waits for the jobs already running. Use it through `@ScheduledJob`.
  */
 @Injectable()
-export class JobRunner {
+export class JobRunner implements OnModuleDestroy {
   private readonly logger = new Logger(JobRunner.name)
+  private readonly running = new Set<Promise<boolean>>()
 
   constructor(@InjectRedis() private readonly redis: Redis) {}
 
@@ -49,6 +50,29 @@ export class JobRunner {
       })
       return false
     }
+    const done = this.execute(name, job, started)
+    this.running.add(done)
+    try {
+      return await done
+    } finally {
+      this.running.delete(done)
+    }
+  }
+
+  /**
+   * Nest destroys this module before Prisma and Redis (reverse import order), so a deploy during
+   * a run lets the job finish instead of failing the users it has not reached yet.
+   */
+  async onModuleDestroy() {
+    await Promise.allSettled(this.running)
+  }
+
+  /** Runs the job and records the outcome; never throws. */
+  private async execute(
+    name: string,
+    job: () => Promise<string | void>,
+    started: number,
+  ): Promise<boolean> {
     try {
       const summary = await job()
       this.logger.log(

@@ -20,7 +20,7 @@ import { Roles } from '@repo/nest-common/auth/nest'
 import { CreateUploadDto } from './dto/create-upload.dto'
 import { PresignedUploadDto } from './dto/presigned-upload.dto'
 import { RemoveFileDto } from './dto/remove-file.dto'
-import { FilesService } from './files.service'
+import { FilesService, IMAGE_TYPES } from './files.service'
 
 /** Storage is written only by admins (Teach content media). */
 @Roles('ADMIN')
@@ -34,7 +34,7 @@ export class FilesController {
   @Post('uploads')
   @ApiCreatedResponse({ type: PresignedUploadDto })
   createUpload(@Body() body: CreateUploadDto) {
-    return this.files.createUpload(body)
+    return this.files.createUpload(body, { contentTypes: IMAGE_TYPES })
   }
 
   @Delete()
