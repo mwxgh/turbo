@@ -70,7 +70,6 @@ describe('PlannerRemindersJob', () => {
   it('nudges in the evening only who has something open, straight to it when it is one thing', async () => {
     days.u1 = [item({})]
     days.u2 = [item({ done: true })]
-    days.broken = []
     await expect(service.send('evening', now)).resolves.toBe(1)
     expect(notifications.notify).toHaveBeenCalledOnce()
     expect(notifications.notify).toHaveBeenCalledWith(
@@ -81,5 +80,14 @@ describe('PlannerRemindersJob', () => {
         dedupeKey: 'reminder:evening:2026-12-04',
       }),
     )
+  })
+
+  it('still reminds the others when one user fails, then reports the run as failed', async () => {
+    days.u1 = [item({})]
+    days.broken = []
+    await expect(service.send('evening', now)).rejects.toThrow(
+      '1 failed, 1 sent',
+    )
+    expect(notifications.notify).toHaveBeenCalledWith(['u1'], expect.anything())
   })
 })
