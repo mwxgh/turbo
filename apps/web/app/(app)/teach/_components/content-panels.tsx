@@ -464,11 +464,17 @@ export function ReviewQueuePanel({ exam }: { exam: string }) {
   }
   const { data, isFetching } = useQuery(adminItemsQueryOptions(query))
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [applying, setApplying] = useState(false)
   const items = data?.items ?? []
 
   async function apply(next: string) {
     const ids = [...selected]
-    const res = await setItemStatus(ids, next)
+    setApplying(true)
+    const res = await setItemStatus(ids, next).catch(() => ({
+      data: undefined,
+      errors: ['Không kết nối được máy chủ'],
+    }))
+    setApplying(false)
     if (res.data) {
       toast.success(`Đã cập nhật ${res.data.updated} item`)
       setSelected(new Set())
@@ -547,7 +553,7 @@ export function ReviewQueuePanel({ exam }: { exam: string }) {
           {status !== 'PUBLISHED' && (
             <Button
               size="sm"
-              disabled={!selected.size}
+              disabled={!selected.size || applying}
               onClick={() => void apply('PUBLISHED')}
             >
               <Check aria-hidden="true" />
@@ -558,7 +564,7 @@ export function ReviewQueuePanel({ exam }: { exam: string }) {
             <Button
               size="sm"
               variant="destructive"
-              disabled={!selected.size}
+              disabled={!selected.size || applying}
               onClick={() => void apply('REJECTED')}
             >
               <X aria-hidden="true" />

@@ -1,6 +1,6 @@
 'use server'
 
-// Writes of Lingo. Callers toast the outcome and invalidate `lingoKeys` (see use-lingo-actions).
+// Writes of Lingo. Callers toast the outcome and invalidate `lingoKeys`.
 import type {
   LingoBatch,
   LingoChat,
@@ -130,6 +130,10 @@ export async function importItems(input: {
   fileName?: string
 }) {
   return run(() => post<ImportResult>('/lingo/admin/items/import', input))
+}
+
+export async function reindexCardSearch() {
+  return run(() => post<{ engine: string }>('/lingo/admin/search/reindex', {}))
 }
 
 export async function setItemStatus(ids: string[], status: string) {

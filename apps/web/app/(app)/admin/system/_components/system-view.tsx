@@ -1,18 +1,34 @@
 'use client'
 
+import { useState } from 'react'
+
 import { useQuery } from '@tanstack/react-query'
+
+import { Button } from '@repo/ui/components/button'
 
 import {
   ScheduleTable,
   ServiceList,
   UpBadge,
 } from '@/app/(app)/admin/_components/status'
+import { useAdminAction } from '@/app/(app)/admin/_components/use-admin-action'
 import { DashboardGrid, EmptyState, Panel } from '@/components/dashboard'
+import { reindexCardSearch } from '@/lib/lingo-actions'
 import { adminSystemQueryOptions } from '@/lib/queries/admin'
 
 /** Services alive, this api's dependencies, and every cron job with its last run. */
 export function SystemView() {
   const { data } = useQuery(adminSystemQueryOptions())
+  const act = useAdminAction()
+  const [reindexing, setReindexing] = useState(false)
+  async function reindex() {
+    setReindexing(true)
+    await act(reindexCardSearch(), {
+      success: 'Đã dựng lại index tìm thẻ',
+      error: 'Không dựng lại được index',
+    })
+    setReindexing(false)
+  }
   if (!data) return <EmptyState>Không tải được trạng thái hệ thống.</EmptyState>
   return (
     <DashboardGrid>
@@ -39,6 +55,21 @@ export function SystemView() {
             </li>
           ))}
         </ul>
+      </Panel>
+      <Panel title="Tìm thẻ Lingo">
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-sm text-muted-foreground">
+            Sau khi nhập nội dung bằng <code>content:import</code>, dựng lại
+            index để tìm thấy thẻ mới.
+          </p>
+          <Button
+            variant="outline"
+            disabled={reindexing}
+            onClick={() => void reindex()}
+          >
+            Dựng lại index
+          </Button>
+        </div>
       </Panel>
       <Panel title="Lịch chạy (cron trong worker)" wide>
         <ScheduleTable rows={data.schedule} />

@@ -18,7 +18,6 @@ import {
 
 import { Badge } from '@repo/ui/components/badge'
 import { Button, buttonVariants } from '@repo/ui/components/button'
-import { toast } from '@repo/ui/components/sonner'
 import { cn } from '@repo/ui/lib/utils'
 import { formatDateTime } from '@repo/utils'
 
@@ -28,15 +27,8 @@ import {
   QuestionImage,
   Transcript,
 } from '@/app/(app)/lingo/_components/question-media'
-import {
-  LETTERS,
-  duration,
-  partLabel,
-  percent,
-  scaledTotal,
-  takeHref,
-} from '@/lib/lingo'
-import { startAttempt } from '@/lib/lingo-actions'
+import { useStartAttempt } from '@/app/(app)/lingo/_components/use-start-attempt'
+import { LETTERS, duration, partLabel, percent, scaledTotal } from '@/lib/lingo'
 import type { Attempt, AttemptQuestion, ExamDetail } from '@/lib/queries/lingo'
 
 type Outcome = 'correct' | 'wrong' | 'blank'
@@ -233,7 +225,8 @@ export function AttemptResult({
   exam: ExamDetail
 }) {
   const router = useRouter()
-  const [starting, setStarting] = useState(false)
+  const starter = useStartAttempt()
+  const starting = Boolean(starter.pending)
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['value']>('all')
   const questions = attempt.questions
   const counts = { correct: 0, wrong: 0, blank: 0 }
@@ -268,21 +261,11 @@ export function AttemptResult({
       router.push(`/lingo/tests/${attempt.test.id}`)
       return
     }
-    setStarting(true)
-    try {
-      const res = await startAttempt({
-        exam: attempt.exam,
-        part: attempt.parts[0]!,
-        count: attempt.total,
-      })
-      if (res.data) router.push(takeHref(res.data.id))
-      else
-        toast.error('Không bắt đầu được bài', {
-          description: res.errors?.join(' · '),
-        })
-    } finally {
-      setStarting(false)
-    }
+    await starter.start({
+      exam: attempt.exam,
+      part: attempt.parts[0]!,
+      count: attempt.total,
+    })
   }
 
   function jump(q: AttemptQuestion) {

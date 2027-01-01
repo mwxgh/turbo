@@ -110,6 +110,12 @@ export function AttemptHistory() {
           Điểm và độ chính xác qua từng lần làm. Bài đang dở làm tiếp được ở
           đây.
         </p>
+        {data && data.total > attempts.length && (
+          <p className="text-sm text-muted-foreground">
+            Số liệu và danh sách tính trên {attempts.length} bài gần nhất (trong{' '}
+            {data.total} bài).
+          </p>
+        )}
       </div>
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">

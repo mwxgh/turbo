@@ -83,6 +83,20 @@ describe('ReviewSession', () => {
     expect(reviewCard).toHaveBeenLastCalledWith('c1', 4)
   })
 
+  it('ignores the rating keys while typing in a text field', async () => {
+    const user = userEvent.setup()
+    renderSession()
+    await screen.findByText('onset')
+    const input = document.createElement('input')
+    document.body.append(input)
+    input.focus()
+    await user.keyboard('1 ')
+    expect(input).toHaveValue('1 ')
+    expect(reviewCard).not.toHaveBeenCalled()
+    expect(screen.queryByText('nghĩa của onset')).not.toBeInTheDocument()
+    input.remove()
+  })
+
   it('brings a "Khó" card back a few cards later, not at the very end', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0) // the smallest gap: 3 cards
     const user = userEvent.setup()

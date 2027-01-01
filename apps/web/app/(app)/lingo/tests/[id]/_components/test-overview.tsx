@@ -3,37 +3,34 @@
 import { useState } from 'react'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Loader2, Play, Timer } from 'pulsoicon-react'
 
 import { Button } from '@repo/ui/components/button'
-import { toast } from '@repo/ui/components/sonner'
 import { cn } from '@repo/ui/lib/utils'
 import { formatDate } from '@repo/utils'
 
 import { minutes } from '@/app/(app)/lingo/[exam]/tests/_components/test-library'
-import { takeHref } from '@/lib/lingo'
-import { startAttempt } from '@/lib/lingo-actions'
+import { useStartAttempt } from '@/app/(app)/lingo/_components/use-start-attempt'
 import { testQueryOptions } from '@/lib/queries/lingo'
 
 const LIMITS = [0, 10, 20, 30, 45, 60, 90, 120] as const
 
 /** A test: start the full test, or practise chosen parts with an optional timer. */
 export function TestOverview({ id }: { id: string }) {
-  const router = useRouter()
   const { data: test } = useQuery(testQueryOptions(id))
   const [parts, setParts] = useState<string[]>([])
   const [limit, setLimit] = useState<number>(0)
-  const [starting, setStarting] = useState<'FULL_TEST' | 'PRACTICE'>()
+  const { pending: starting, start: startWith } = useStartAttempt<
+    'FULL_TEST' | 'PRACTICE'
+  >()
   if (!test) return null
 
   async function start(mode: 'FULL_TEST' | 'PRACTICE') {
     if (!test) return
-    setStarting(mode)
-    try {
-      const res = await startAttempt({
+    await startWith(
+      {
         exam: test.exam,
         testId: test.id,
         mode,
@@ -41,17 +38,9 @@ export function TestOverview({ id }: { id: string }) {
           parts,
           ...(limit && { timeLimitSec: limit * 60 }),
         }),
-      })
-      if (res.data) router.push(takeHref(res.data.id))
-      else
-        toast.error('Không bắt đầu được bài', {
-          description: res.errors?.join(' · '),
-        })
-    } catch {
-      toast.error('Không kết nối được máy chủ')
-    } finally {
-      setStarting(undefined)
-    }
+      },
+      mode,
+    )
   }
 
   const toggle = (code: string) =>

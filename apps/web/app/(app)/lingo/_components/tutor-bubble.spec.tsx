@@ -8,7 +8,11 @@ import { TutorBubble } from './tutor-bubble'
 
 const { pathname } = vi.hoisted(() => ({ pathname: { current: '/lingo' } }))
 vi.mock('next/navigation', () => ({ usePathname: () => pathname.current }))
-vi.mock('@/lib/lingo-actions', () => ({ createChat: vi.fn() }))
+const { createChat } = vi.hoisted(() => ({
+  // Never settles: the first question stays on its way
+  createChat: vi.fn(() => new Promise(() => {})),
+}))
+vi.mock('@/lib/lingo-actions', () => ({ createChat }))
 
 // jsdom has no layout
 Element.prototype.scrollIntoView = vi.fn()
@@ -31,6 +35,16 @@ describe('TutorBubble', () => {
     expect(
       screen.getByRole('button', { name: 'Hỏi gia sư AI' }),
     ).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('opens one chat when the first question is sent twice quickly', async () => {
+    pathname.current = '/lingo/TOEIC_LR'
+    const user = userEvent.setup()
+    renderWithQuery(<TutorBubble />)
+    await user.click(screen.getByRole('button', { name: 'Hỏi gia sư AI' }))
+    await user.type(screen.getByRole('textbox', { name: 'Câu hỏi' }), 'Hi')
+    await user.keyboard('{Enter}{Enter}')
+    expect(createChat).toHaveBeenCalledTimes(1)
   })
 
   it('is not shown on the full chat page', () => {
