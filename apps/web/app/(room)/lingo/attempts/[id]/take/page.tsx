@@ -35,5 +35,5 @@ export default async function TakePage({
     `/lingo/exams/${encodeURIComponent(attempt.exam)}`,
     { cache: 'no-store' },
   )
-  return <ExamRoom attempt={attempt} exam={exam} />
+  return <ExamRoom attempt={attempt} exam={exam} serverNow={Date.now()} />
 }

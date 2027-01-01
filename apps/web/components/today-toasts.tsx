@@ -5,12 +5,12 @@ import { useEffect } from 'react'
 import Link from 'next/link'
 
 import { useQuery } from '@tanstack/react-query'
-import { format } from 'date-fns'
 
 import { toast } from '@repo/ui/components/sonner'
 import { cn } from '@repo/ui/lib/utils'
 
 import { APPS } from '@/lib/apps'
+import { todayKey } from '@/lib/planner'
 import { plannerAgendaQueryOptions } from '@/lib/queries/planner'
 
 /** Set once the reminders were shown in this tab; `signOut` clears it, so the next sign-in shows them again. */
@@ -20,8 +20,6 @@ const DISMISSED_KEY = 'today-toasts-dismissed'
 export const TODAY_DELAY_MS = 10_000
 /** A reminder, not a notice: long enough to read and decide */
 const TODAY_DURATION_MS = 15_000
-
-const today = () => format(new Date(), 'yyyy-MM-dd')
 
 /**
  * Agenda keys closed with × today. Keys are per app and day (`planner:tasks`), so a dismissal
@@ -33,7 +31,7 @@ function dismissedToday(): string[] {
       day?: string
       keys?: string[]
     }
-    return saved.day === today() ? (saved.keys ?? []) : []
+    return saved.day === todayKey() ? (saved.keys ?? []) : []
   } catch {
     return []
   }
@@ -42,7 +40,7 @@ function dismissedToday(): string[] {
 const rememberDismissed = (key: string) =>
   localStorage.setItem(
     DISMISSED_KEY,
-    JSON.stringify({ day: today(), keys: [...dismissedToday(), key] }),
+    JSON.stringify({ day: todayKey(), keys: [...dismissedToday(), key] }),
   )
 
 /**

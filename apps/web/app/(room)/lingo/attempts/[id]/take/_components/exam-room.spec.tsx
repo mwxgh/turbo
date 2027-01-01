@@ -365,6 +365,17 @@ describe('ExamRoom', () => {
     )
   })
 
+  it('counts down on server time when the device clock runs fast', () => {
+    const real = Date.now()
+    const room = attempt()
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(real + 5 * 60_000)
+    renderWithQuery(<ExamRoom attempt={room} exam={exam} serverNow={real} />)
+    expect(screen.getByLabelText('Thời gian còn lại')).toHaveTextContent(
+      /^0?4:5\d|05:00$/,
+    )
+    spy.mockRestore()
+  })
+
   it('shows the questions of one conversation together, numbered in the side list', async () => {
     const user = userEvent.setup()
     renderWithQuery(
