@@ -1,6 +1,5 @@
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
 
-import { DEFAULT_EXAM } from '@/lib/lingo'
 import { teachDashboardQueryOptions } from '@/lib/queries/lingo'
 import { getQueryClient } from '@/lib/query-client'
 
@@ -9,12 +8,15 @@ import { TeachOverview } from './_components/teach-overview'
 
 export const dynamic = 'force-dynamic'
 
-export default async function TeachPage() {
+export default async function TeachPage({
+  params,
+}: PageProps<'/lingo/[exam]/teach'>) {
+  const { exam } = await params
   const queryClient = getQueryClient()
-  await queryClient.prefetchQuery(teachDashboardQueryOptions(DEFAULT_EXAM))
+  await queryClient.prefetchQuery(teachDashboardQueryOptions(exam))
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <TeachOverview exam={DEFAULT_EXAM} />
+      <TeachOverview exam={exam} />
       <BatchesPanel />
     </HydrationBoundary>
   )

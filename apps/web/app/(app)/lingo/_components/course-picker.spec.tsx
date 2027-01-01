@@ -64,4 +64,12 @@ describe('CoursePicker', () => {
     expect(screen.queryByRole('link', { name: /IELTS/ })).toBeNull()
     expect(screen.queryByText('JLPT')).toBeNull()
   })
+
+  it('lets admins prepare a course that is not open yet', () => {
+    render(<CoursePicker language={findLanguage('en')!} exams={EXAMS} admin />)
+    expect(screen.getByRole('link', { name: /IELTS/ })).toHaveAttribute(
+      'href',
+      '/lingo/IELTS_AC/teach',
+    )
+  })
 })

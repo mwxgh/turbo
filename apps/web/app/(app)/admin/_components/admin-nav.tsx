@@ -26,7 +26,8 @@ export const ADMIN_GROUPS: SectionGroup[] = [
   },
   {
     label: 'Quản trị từng app',
-    links: [{ href: '/teach', label: 'Lingo Teach', icon: FilePenLine }],
+    // Lingo's teacher pages live in each course's menu (ADR 0048)
+    links: [{ href: '/lingo', label: 'Lingo · Khu ra đề', icon: FilePenLine }],
   },
 ]
 

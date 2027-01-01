@@ -42,6 +42,10 @@ export const partLabel = (code: string) =>
 export const lessonsHref = (exam: string, lesson?: string) =>
   `/lingo/lessons${lesson ? `/${lesson}` : ''}?exam=${exam}` as const
 
+/** The teacher pages of a course (admins): `/lingo/<exam>/teach<path>`. */
+export const teachHref = (exam: string, path = '') =>
+  `/lingo/${exam}/teach${path}` as const
+
 /** The 15-minute session of a course. */
 export const dailyHref = (exam: string) => `/lingo/today?exam=${exam}` as const
 

@@ -281,7 +281,7 @@ export class GeneratorService implements OnModuleInit {
         body: done
           ? `${progress.succeeded} câu mới đang chờ duyệt.`
           : (message ?? ''),
-        href: done ? '/teach/items' : '/teach',
+        href: `/lingo/${batch.exam}/teach${done ? '/items' : ''}`,
         dedupeKey: `batch:${batchId}`,
       })
     }

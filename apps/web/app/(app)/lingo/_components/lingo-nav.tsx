@@ -10,13 +10,16 @@ import {
   CalendarCheck,
   Dumbbell,
   FilePenLine,
+  FilePlus2,
   FileStack,
   History,
   Languages,
   LayoutDashboard,
+  ListChecks,
   MessagesSquare,
   Repeat,
   Route,
+  Upload,
 } from 'pulsoicon-react'
 
 import type { Me } from '@repo/types'
@@ -27,11 +30,12 @@ import {
   LAST_COURSE_COOKIE,
   dailyHref,
   lessonsHref,
+  teachHref,
 } from '@/lib/lingo'
 import type { ExamSummary } from '@/lib/queries/lingo'
 
 /** The menu of a course; tests and the roadmap are for exams. */
-function courseGroups({ code, kind, language }: ExamSummary): SectionGroup[] {
+function courseGroups({ code, kind }: ExamSummary): SectionGroup[] {
   const isExam = kind === 'EXAM'
   return [
     {
@@ -52,11 +56,6 @@ function courseGroups({ code, kind, language }: ExamSummary): SectionGroup[] {
               },
             ]),
         { href: lessonsHref(code), label: 'Bài học', icon: BookOpen },
-        {
-          href: `/lingo?lang=${language}`,
-          label: 'Đổi khoá học',
-          icon: Languages,
-        },
       ],
     },
     {
@@ -98,9 +97,29 @@ const PICKER_GROUPS: SectionGroup[] = [
   },
 ]
 
-const TEACH_GROUP: SectionGroup = {
-  label: 'Quản trị',
-  links: [{ href: '/teach', label: 'Khu ra đề', icon: FilePenLine }],
+/** Admins: the teacher pages of this course (ADR 0048). Tests are for exams only. */
+function teachGroup({ code, kind }: ExamSummary): SectionGroup {
+  return {
+    label: 'Khu ra đề',
+    links: [
+      { href: teachHref(code), label: 'Tổng quan ra đề', icon: FilePenLine },
+      ...(kind === 'EXAM'
+        ? [{ href: teachHref(code, '/tests'), label: 'Bộ đề', icon: FileStack }]
+        : []),
+      {
+        href: teachHref(code, '/lessons'),
+        label: 'Soạn bài học',
+        icon: BookOpen,
+      },
+      {
+        href: teachHref(code, '/items'),
+        label: 'Ngân hàng câu hỏi',
+        icon: ListChecks,
+      },
+      { href: teachHref(code, '/ai'), label: 'Sinh bằng AI', icon: FilePlus2 },
+      { href: teachHref(code, '/import'), label: 'Nhập dữ liệu', icon: Upload },
+    ],
+  }
 }
 
 /** Lingo sections as a sidebar around the page; admins also get the teacher site. */
@@ -128,16 +147,21 @@ export function LingoNav({
     if (inUrl)
       document.cookie = `${LAST_COURSE_COOKIE}=${encodeURIComponent(inUrl)}; path=/lingo; max-age=31536000; samesite=lax`
   }, [inUrl])
+  const admin = user?.role === 'ADMIN'
+  // Admins also open courses that are not out yet, to prepare their content
   const open = (code?: string) =>
-    exams.find((e) => e.available && e.code === code)
+    exams.find((e) => (e.available || admin) && e.code === code)
   const course = open(current) ?? open(DEFAULT_EXAM)
-  const groups = picking || !course ? PICKER_GROUPS : courseGroups(course)
+  // The menu is about this course only; another course is picked from /lingo
+  const groups =
+    picking || !course
+      ? PICKER_GROUPS
+      : [
+          ...(course.available ? courseGroups(course) : []),
+          ...(admin ? [teachGroup(course)] : []),
+        ]
   return (
-    <SectionNav
-      label="Lingo"
-      groups={user?.role === 'ADMIN' ? [...groups, TEACH_GROUP] : groups}
-      user={user}
-    >
+    <SectionNav label="Lingo" groups={groups} user={user}>
       {children}
     </SectionNav>
   )

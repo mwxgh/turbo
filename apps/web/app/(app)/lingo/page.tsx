@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
 
 import { apiFetch } from '@/lib/api'
+import { currentUser } from '@/lib/current-user'
 import { LAST_COURSE_COOKIE, findLanguage } from '@/lib/lingo'
 import { type ExamSummary, dashboardQueryOptions } from '@/lib/queries/lingo'
 import { getQueryClient } from '@/lib/query-client'
@@ -41,7 +42,11 @@ export default async function LingoPage({ searchParams }: PageProps<'/lingo'>) {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8">
       {language ? (
-        <CoursePicker language={language} exams={exams} />
+        <CoursePicker
+          language={language}
+          exams={exams}
+          admin={(await currentUser())?.role === 'ADMIN'}
+        />
       ) : (
         <LanguagePicker
           exams={exams}

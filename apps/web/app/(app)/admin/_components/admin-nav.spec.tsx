@@ -18,9 +18,8 @@ describe('AdminNav', () => {
     expect(screen.getByRole('link', { name: 'Tổng quan' })).not.toHaveAttribute(
       'aria-current',
     )
-    expect(screen.getByRole('link', { name: 'Lingo Teach' })).toHaveAttribute(
-      'href',
-      '/teach',
-    )
+    expect(
+      screen.getByRole('link', { name: 'Lingo · Khu ra đề' }),
+    ).toHaveAttribute('href', '/lingo')
   })
 })

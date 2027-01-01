@@ -10,7 +10,7 @@ import { Button } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
 
 import { useStartAttempt } from '@/app/(app)/lingo/_components/use-start-attempt'
-import { partLabel } from '@/lib/lingo'
+import { partLabel, teachHref } from '@/lib/lingo'
 import type { ExamDetail } from '@/lib/queries/lingo'
 
 const COUNTS = [5, 10, 20] as const
@@ -125,7 +125,7 @@ export function QuickPractice({
             <>
               Vào{' '}
               <Link
-                href="/teach/import"
+                href={teachHref(exam, '/import')}
                 className="font-medium text-foreground underline"
               >
                 khu ra đề

@@ -5,18 +5,18 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft } from 'pulsoicon-react'
 
-import { LessonEditor } from '@/app/(app)/teach/_components/lesson-editor'
-import { TeachHeader } from '@/app/(app)/teach/_components/teach-header'
-import { DEFAULT_EXAM } from '@/lib/lingo'
+import { LessonEditor } from '@/app/(app)/lingo/[exam]/teach/_components/lesson-editor'
+import { TeachHeader } from '@/app/(app)/lingo/[exam]/teach/_components/teach-header'
+import { teachHref } from '@/lib/lingo'
 import { adminLessonQueryOptions } from '@/lib/queries/lingo'
 
 /** Loads the lesson, then its editor (keyed by `updatedAt` so a save refreshes the form). */
-export function EditLesson({ id }: { id: string }) {
+export function EditLesson({ exam, id }: { exam: string; id: string }) {
   const { data: lesson, isError } = useQuery(adminLessonQueryOptions(id))
   return (
     <>
       <Link
-        href="/teach/lessons"
+        href={teachHref(exam, '/lessons')}
         className="flex w-fit items-center gap-1.5 rounded-sm text-sm
           text-muted-foreground outline-none hover:text-foreground
           focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -36,7 +36,7 @@ export function EditLesson({ id }: { id: string }) {
           />
           <LessonEditor
             key={String(lesson.updatedAt)}
-            exam={DEFAULT_EXAM}
+            exam={exam}
             lesson={lesson}
           />
         </>
