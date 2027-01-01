@@ -28,6 +28,9 @@ export interface NotificationPayload {
  */
 export const userRoom = (userId: string) => `user:${userId}`
 
+/** Room of one session's sockets: logout closes them without touching the user's other devices. */
+export const sessionRoom = (sessionId: string) => `session:${sessionId}`
+
 /** Events the server emits to clients. */
 export interface ServerToClientEvents {
   'notification:new': (notification: NotificationPayload) => void

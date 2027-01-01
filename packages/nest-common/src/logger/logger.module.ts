@@ -68,11 +68,12 @@ export function pinoHttpOptions({
         : res.statusCode >= 400
           ? 'warn'
           : 'info',
-    // No headers: nothing secret (authorization, cookie) can reach the logs; the id is `reqId`
+    // No headers, no query string: nothing secret (authorization, cookie, an OAuth `code`) can
+    // reach the logs; the id is `reqId`
     serializers: {
       req: (req: { method: string; url: string }) => ({
         method: req.method,
-        url: req.url,
+        url: req.url.split('?')[0],
       }),
       res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
     },

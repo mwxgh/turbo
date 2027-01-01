@@ -71,13 +71,13 @@ describe('pinoHttpOptions', () => {
     expect(level(req(), res(200), new Error('boom'))).toBe('error')
   })
 
-  it('never serializes request headers', () => {
+  it('never serializes request headers or the query string', () => {
     const serialize = options.serializers!.req as (r: object) => object
     expect(
       serialize({
         id: '1',
         method: 'GET',
-        url: '/api/hellos',
+        url: '/api/hellos?code=secret&state=x',
         headers: { authorization: 'Bearer secret' },
       }),
     ).toEqual({ method: 'GET', url: '/api/hellos' })

@@ -28,6 +28,7 @@ import {
 import {
   SOCKET_NAMESPACE,
   type ServerToClientEvents,
+  sessionRoom,
   userRoom,
 } from '@repo/socket-events'
 
@@ -217,7 +218,9 @@ export class AuthService {
       data: { revokedAt: new Date() },
     })
     // Only with the right refresh token: knowing a session id is not enough to end it
-    if (count > 0) await this.revoked.revoke(parsed.sessionId)
+    if (count === 0) return
+    await this.revoked.revoke(parsed.sessionId)
+    this.closeSockets(sessionRoom(parsed.sessionId))
   }
 
   /** The signed-in user, with a temporary URL of the profile photo. */
@@ -317,13 +320,15 @@ export class AuthService {
     })
     await this.revoked.revoke(...ended.map((session) => session.id))
     // Sockets authenticate only on connect: close them; this device reconnects with its valid token
+    this.closeSockets(userRoom(id))
+  }
+
+  /** Closes the open sockets of a room (they authenticate only on connect); a failure is logged. */
+  private closeSockets(room: string) {
     try {
-      this.sockets
-        ?.of(SOCKET_NAMESPACE)
-        .in(userRoom(id))
-        .disconnectSockets(true)
+      this.sockets?.of(SOCKET_NAMESPACE).in(room).disconnectSockets(true)
     } catch (error) {
-      this.logger.warn(`Sockets of ${id} not closed: ${String(error)}`)
+      this.logger.warn(`Sockets of ${room} not closed: ${String(error)}`)
     }
   }
 

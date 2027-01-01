@@ -15,7 +15,7 @@ import { SOCKET_EMITTER } from '@repo/agenda/notifications'
 import type { PrismaService } from '@repo/db/nest'
 import type { SocketEmitter } from '@repo/infra/redis/socket-emitter'
 import { parseCookies } from '@repo/nest-common/auth'
-import { userRoom } from '@repo/socket-events'
+import { sessionRoom, userRoom } from '@repo/socket-events'
 
 import { env } from '../src/env'
 import { FilesService } from '../src/files/files.service'
@@ -189,10 +189,21 @@ describe('Auth (e2e)', () => {
     )
 
     await http().get('/api/auth/me').set('cookie', cookies.header).expect(200)
+    const disconnectSockets = vi.fn()
+    const inRoom = vi.fn(() => ({ disconnectSockets }))
+    vi.spyOn(app.get<SocketEmitter>(SOCKET_EMITTER), 'of').mockReturnValue({
+      in: inRoom,
+    } as never)
     const out = await http()
       .post('/api/auth/logout')
       .set('cookie', cookies.header)
       .expect(204)
+    // Sockets of this session close too (other devices stay connected)
+    const [sessionId] = decodeURIComponent(
+      cookies.cookies[COOKIES.refresh]!,
+    ).split('.')
+    expect(inRoom).toHaveBeenCalledWith(sessionRoom(sessionId!))
+    expect(disconnectSockets).toHaveBeenCalledWith(true)
     expect(setCookies(out).raw.join()).toMatch(
       new RegExp(`${COOKIES.access}=;.*Expires=Thu, 01 Jan 1970`),
     )

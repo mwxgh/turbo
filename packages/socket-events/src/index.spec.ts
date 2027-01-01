@@ -5,6 +5,7 @@ import {
   type NotificationPayload,
   SOCKET_NAMESPACE,
   type ServerToClientEvents,
+  sessionRoom,
   userRoom,
 } from './index.js'
 
@@ -15,6 +16,10 @@ describe('socket contract', () => {
 
   it('names one room per user', () => {
     expect(userRoom('u1')).toBe('user:u1')
+  })
+
+  it('names one room per session', () => {
+    expect(sessionRoom('s1')).toBe('session:s1')
   })
 
   // Compile-time checks (enforced by `check-types`): renaming an event or

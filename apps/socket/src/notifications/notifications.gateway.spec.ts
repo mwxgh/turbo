@@ -20,13 +20,13 @@ describe('NotificationsGateway', () => {
     expect(use).toHaveBeenCalledWith(expect.any(Function))
   })
 
-  it("joins a signed-in connection to its user's room", async () => {
+  it("joins a signed-in connection to its user's and its session's room", async () => {
     const join = vi.fn(() => Promise.resolve())
     await gateway().handleConnection({
       data: { user: { id: 'u1', sessionId: 's1', role: 'USER' } },
       join,
     } as never)
-    expect(join).toHaveBeenCalledWith('user:u1')
+    expect(join).toHaveBeenCalledWith(['user:u1', 'session:s1'])
   })
 
   it('leaves a connection without a user alone', async () => {
