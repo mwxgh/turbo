@@ -21,7 +21,7 @@ import type {
   UpdatePlannerTaskDto,
 } from './dto/planner-task.dto'
 import { activityListSpec, plannerListSpec } from './planner.list-spec'
-import { nextRepeatDay } from './repeat'
+import { nextRepeatAfter } from './repeat'
 
 /** Widest calendar range one request may load (a month view with its spill-over weeks fits). */
 export const MAX_RANGE_DAYS = 62
@@ -181,7 +181,7 @@ export class PlannerService {
    * Another user's id is a 404 (P2025), like a missing one. Moving to DONE stamps `completedAt`
    * (kept when it was done already, e.g. a reorder in the DONE column); leaving DONE clears it.
    * The first time a repeating task is done it hands its rule to a new task on its next day
-   * (`nextRepeatDay` of its day, or of today when it has none), so reopening and finishing it
+   * (`nextRepeatAfter` its day, or today when it has none), so reopening and finishing it
    * again creates no second copy. The row is locked between the read and the write, so two
    * PATCHes at once log true diffs.
    */
@@ -224,11 +224,12 @@ export class PlannerService {
                 repeat: before.repeat,
                 position: await this.endOf(userId, 'TODO', tx),
                 date: toDay(
-                  nextRepeatDay(
+                  nextRepeatAfter(
                     before.repeat!,
                     task.date
                       ? task.date.toISOString().slice(0, 10)
                       : toDateKey(now),
+                    toDateKey(now),
                   ),
                 ),
               },
@@ -255,16 +256,39 @@ export class PlannerService {
     return task
   }
 
-  /** Every unfinished task dated before today moves to today; returns how many moved. */
+  /**
+   * Every unfinished task dated before today moves to today, each logged (undo puts its day
+   * back); returns how many moved. Two queries and one log insert, however many tasks.
+   */
   async rollOver(userId: string, now = new Date()): Promise<{ moved: number }> {
     const today = toDateKey(now)
-    const overdue = await this.prisma.plannerTask.findMany({
-      where: { userId, status: { not: 'DONE' }, date: { lt: toDay(today) } },
-      select: { id: true },
+    const where = {
+      userId,
+      status: { not: 'DONE' as const },
+      date: { lt: toDay(today) },
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const overdue = await tx.plannerTask.findMany({
+        where,
+        select: { id: true, title: true, date: true },
+      })
+      if (!overdue.length) return { moved: 0 }
+      await tx.plannerTask.updateMany({
+        where: { ...where, id: { in: overdue.map((task) => task.id) } },
+        data: { date: toDay(today) },
+      })
+      await tx.plannerActivity.createMany({
+        data: overdue.map((task) => ({
+          userId,
+          taskId: task.id,
+          title: task.title,
+          action: 'UPDATED' as const,
+          before: { date: task.date!.toISOString().slice(0, 10) },
+          after: { date: today },
+        })),
+      })
+      return { moved: overdue.length }
     })
-    for (const { id } of overdue)
-      await this.update(userId, id, { date: today }, now)
-    return { moved: overdue.length }
   }
 
   async remove(userId: string, id: string): Promise<void> {
@@ -313,9 +337,15 @@ export class PlannerService {
         })
         if (!count) throw new NotFoundException('The task is gone')
       } else if (entry.action === 'UPDATED') {
+        const after = entry.after as Snapshot | null
+        // Finishing a repeating task handed its rule to a new task (logged on its own): undoing
+        // the finish leaves the rule there, or finishing again would start a second chain
+        const handedOff =
+          before?.repeat && after?.status === 'DONE' && after.repeat === null
+        const { repeat: _repeat, ...rest } = before ?? {}
         const { count } = await tx.plannerTask.updateMany({
           where: { id: taskId, userId },
-          data: fromSnapshot(before ?? {}),
+          data: fromSnapshot(handedOff ? rest : (before ?? {})),
         })
         if (!count) throw new NotFoundException('The task is gone')
       } else {
