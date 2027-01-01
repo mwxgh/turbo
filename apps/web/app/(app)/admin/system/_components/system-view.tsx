@@ -21,6 +21,14 @@ export function SystemView() {
   const { data } = useQuery(adminSystemQueryOptions())
   const act = useAdminAction()
   const [reindexing, setReindexing] = useState(false)
+  async function reindex() {
+    setReindexing(true)
+    await act(reindexCardSearch(), {
+      success: 'Đã dựng lại index tìm thẻ',
+      error: 'Không dựng lại được index',
+    })
+    setReindexing(false)
+  }
   if (!data) return <EmptyState>Không tải được trạng thái hệ thống.</EmptyState>
   return (
     <DashboardGrid>
@@ -57,14 +65,7 @@ export function SystemView() {
           <Button
             variant="outline"
             disabled={reindexing}
-            onClick={async () => {
-              setReindexing(true)
-              await act(reindexCardSearch(), {
-                success: 'Đã dựng lại index tìm thẻ',
-                error: 'Không dựng lại được index',
-              })
-              setReindexing(false)
-            }}
+            onClick={() => void reindex()}
           >
             Dựng lại index
           </Button>
