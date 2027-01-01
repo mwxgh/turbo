@@ -214,7 +214,7 @@ function QuestionBlock({
 export function ExamRoom({
   attempt,
   exam,
-  serverNow = Date.now(),
+  serverNow,
 }: {
   attempt: Attempt
   exam: ExamDetail
@@ -237,8 +237,10 @@ export function ExamRoom({
   const [flags, setFlags] = useState(() => questions.map((q) => q.flagged))
   const [submitting, setSubmitting] = useState(false)
   // How far the device clock is behind the server's; the first render uses serverNow on both sides
-  const [skew] = useState(() => serverNow - Date.now())
-  const [now, setNow] = useState(serverNow)
+  const [skew] = useState(() =>
+    serverNow === undefined ? 0 : serverNow - Date.now(),
+  )
+  const [now, setNow] = useState(() => serverNow ?? Date.now())
   /** Items whose recording was played (full test: once each) */
   const [played, setPlayed] = useState<ReadonlySet<string>>(new Set())
   const [confirm, confirmDialog] = useConfirm()

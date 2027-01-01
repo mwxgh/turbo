@@ -35,5 +35,8 @@ export default async function TakePage({
     `/lingo/exams/${encodeURIComponent(attempt.exam)}`,
     { cache: 'no-store' },
   )
-  return <ExamRoom attempt={attempt} exam={exam} serverNow={Date.now()} />
+  return (
+    // eslint-disable-next-line react-hooks/purity -- a server component renders once per request: this is the server clock the room counts down on
+    <ExamRoom attempt={attempt} exam={exam} serverNow={Date.now()} />
+  )
 }
