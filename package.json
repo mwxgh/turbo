@@ -36,7 +36,7 @@
     "db:seed": "pnpm --filter @repo/db db:seed",
     "db:studio": "pnpm --filter @repo/db db:studio",
     "test": "turbo run test",
-    "format:check": "prettier --check .",
+    "format:check": "prettier --check . --cache --cache-strategy content",
     "prepare": "husky",
     "renovate:check": "pnpm dlx --package=renovate@44.172.0 renovate-config-validator --strict renovate.json5",
     "deps:outdated": "pnpm outdated -r",
