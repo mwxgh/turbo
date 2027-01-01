@@ -15,7 +15,7 @@ Images lại chờ `check` xong, dù commit đó vừa qua `check` trên PR rele
 
 ## Quyết định
 
-- Push `develop` chạy `check` rút gọn (build, lint, check-types, test; bỏ format, migration, e2e) chỉ để lưu `.turbo/cache` cho PR và tag dùng lại. Đây là ngoại lệ duy nhất của "push nhánh không chạy gì" trong ADR 0024; push `develop` vẫn **KHÔNG ĐƯỢC** build image hay deploy.
+- Push `develop` chạy `check` rút gọn (format, build, lint, check-types, test; bỏ migration, e2e) chỉ để lưu `.turbo/cache` và cache Prettier cho PR và tag dùng lại. Đây là ngoại lệ duy nhất của "push nhánh không chạy gì" trong ADR 0024; push `develop` vẫn **KHÔNG ĐƯỢC** build image hay deploy.
 - Tag `vX.Y.Z`: `images` chạy song song với `check`; `deploy` **PHẢI** chờ cả `check` và `images`.
 
 ## Hệ quả

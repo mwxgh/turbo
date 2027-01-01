@@ -70,4 +70,5 @@ export TURBO_CACHE=local:rw,remote:r
 - Đổi token: sửa `TURBO_TOKEN`, `docker compose … up -d`, cập nhật CI/CD variable. Server nhận nhiều token cách nhau bằng dấu phẩy (`old,new`) để chuyển dần.
 - Xoá sạch cache (nghi cache hỏng): `docker compose -f deploy/turbo-cache/docker-compose.yml down -v`.
 - GitHub Actions (`.github/workflows/ci.yml`) chạy trên runner của GitHub, không gọi được server trong LAN, nên vẫn dùng `actions/cache`.
-- Build image Docker (`deploy/*.Dockerfile`) không dùng Remote Cache; tầng image được cache qua `--cache-from` registry.
+- Build image Docker (`deploy/*.Dockerfile`) không dùng Remote Cache và trên GitHub cũng không cache tầng image: tag sau không đọc được cache GitHub của tag trước, xuất cache tốn ~2 phút mà không lần nào dùng lại (đo ở v0.28.2).
+- `pnpm format:check` dùng `prettier --cache` (file `node_modules/.cache/prettier`, CI lưu cùng `.turbo/cache`): lần đầu ~30–50 s, sau đó ~2 s.
