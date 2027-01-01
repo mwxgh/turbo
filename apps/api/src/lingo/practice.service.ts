@@ -458,11 +458,18 @@ export class PracticeService {
         if (s) s.scaled = scaledScore(section.score, s.correct, s.total)
       }
 
-    for (const g of graded)
-      await tx.lingoAnswer.update({
-        where: { id: g.id },
-        data: { correct: g.correct, answeredAt: g.answeredAt ?? now },
+    // Three statements however many answers (a full test has about 200)
+    const ids = (correct: boolean) =>
+      graded.filter((g) => g.correct === correct).map((g) => g.id)
+    for (const correct of [true, false])
+      await tx.lingoAnswer.updateMany({
+        where: { id: { in: ids(correct) } },
+        data: { correct },
       })
+    await tx.lingoAnswer.updateMany({
+      where: { id: { in: graded.map((g) => g.id) }, answeredAt: null },
+      data: { answeredAt: now },
+    })
     await tx.lingoAttempt.update({
       where: { id: attempt.id },
       data: {

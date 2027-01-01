@@ -714,10 +714,13 @@ describe('Lingo (e2e)', () => {
       (e) => e.term,
     ).length
     expect(words).toBeGreaterThan(2)
-    const first = await as(learner)
-      .post(`/cards/${card.id}/extensions`)
-      .expect(200)
-    expect(first.body).toMatchObject({ added: words, known: 0 })
+    // A double click: both requests at once still make one deck
+    const [first, second] = await Promise.all([
+      as(learner).post(`/cards/${card.id}/extensions`).expect(200),
+      as(learner).post(`/cards/${card.id}/extensions`).expect(200),
+    ])
+    expect(first.body.deckId).toBe(second.body.deckId)
+    expect(first.body.added + second.body.added).toBe(words)
     const again = await as(learner)
       .post(`/cards/${card.id}/extensions`)
       .expect(200)
@@ -725,9 +728,9 @@ describe('Lingo (e2e)', () => {
 
     const decks = (await as(learner).get('/decks?exam=TOEIC_LR').expect(200))
       .body as { title: string; ownerId: string | null; cards: number }[]
-    expect(decks).toContainEqual(
-      expect.objectContaining({ title: 'Từ mở rộng của tôi', cards: words }),
-    )
+    expect(decks.filter((d) => d.title === 'Từ mở rộng của tôi')).toEqual([
+      expect.objectContaining({ cards: words }),
+    ])
     // Only the learner sees it
     const others = (await as(other).get('/decks?exam=TOEIC_LR').expect(200))
       .body as { title: string }[]
