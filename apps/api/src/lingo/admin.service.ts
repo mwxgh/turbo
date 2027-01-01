@@ -62,10 +62,6 @@ export class AdminService {
   ) {}
 
   /**
-   * Validates every item against the part's schema; valid, new ones are stored as `status`
-   * (DRAFT by default: they wait for review). Invalid rows are reported, not fatal.
-   */
-  /**
    * Teacher dashboard for one exam: items, tests and lessons per status, learners active in the
    * last ACTIVITY_DAYS days and the attempts they submitted per day.
    */
@@ -123,6 +119,10 @@ export class AdminService {
     }
   }
 
+  /**
+   * Validates every item against the part's schema; valid, new ones are stored as `status`
+   * (DRAFT by default: they wait for review). Invalid rows are reported, not fatal.
+   */
   async importItems(
     userId: string,
     input: {

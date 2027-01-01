@@ -1,6 +1,6 @@
 'use server'
 
-// Writes of Lingo. Callers toast the outcome and invalidate `lingoKeys` (see use-lingo-actions).
+// Writes of Lingo. Callers toast the outcome and invalidate `lingoKeys`.
 import type {
   LingoBatch,
   LingoChat,

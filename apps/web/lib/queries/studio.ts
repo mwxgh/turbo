@@ -206,6 +206,8 @@ export const reviewQueryOptions = () =>
   queryOptions({
     queryKey: studioKeys.review(),
     queryFn: () => get<StudioReview>('/studio/review'),
+    // The round is walked by index: a refetch mid-round would skip or swap lessons
+    staleTime: Infinity,
   })
 
 export const tracksQueryOptions = () =>

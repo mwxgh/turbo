@@ -86,14 +86,14 @@ const roadmap = (placementDone: boolean): Roadmap => ({
       },
 })
 
-function renderRoadmap(placementDone: boolean) {
+function renderRoadmap(placementDone: boolean, examDate: string | null = null) {
   const queryClient = createTestQueryClient()
   queryClient.setQueryData(
     roadmapQueryOptions('TOEIC_LR').queryKey,
     roadmap(placementDone),
   )
   queryClient.setQueryData(dashboardQueryOptions('TOEIC_LR').queryKey, {
-    goal: { targetScore: null, examDate: null, newCardsPerDay: 20 },
+    goal: { targetScore: null, examDate, newCardsPerDay: 20 },
     review: { due: 4, new: 30 },
   } as Dashboard)
   return renderWithQuery(<RoadmapView exam="TOEIC_LR" />, queryClient)
@@ -164,6 +164,17 @@ describe('RoadmapView', () => {
     expect(screen.getByText('Mặc định, chưa đặt')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Đặt mục tiêu' }))
     expect(screen.getByRole('dialog', { name: 'Mục tiêu' })).toBeInTheDocument()
+  })
+
+  it('counts the days to the exam by the Vietnam calendar', () => {
+    // 06:00 on 09/01 in Vietnam, exam on 10/01 (stored as UTC midnight)
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2027-01-08T23:00:00Z'),
+    })
+    renderRoadmap(true, '2027-01-10T00:00:00.000Z')
+    expect(screen.getByText('1 ngày')).toBeInTheDocument()
+    vi.useRealTimers()
   })
 
   it('leaves the target ring empty until there is an estimate', () => {
