@@ -53,5 +53,6 @@ Mỗi file ghi một quyết định: bối cảnh → quyết định → hệ 
 | 0046 | [Bỏ bộ sinh project của Studio, Studio chỉ còn là nơi học](0046-bo-bo-sinh-project-studio.md) | accepted | 2027-01-01 |
 | 0047 | [Push develop làm mới turbo cache, tag build image song song với check](0047-ci-lam-moi-cache-tren-develop-image-song-song-check.md) | accepted | 2027-01-01 |
 | 0048 | [Khu ra đề Lingo nằm trong menu của từng khoá](0048-khu-ra-de-nam-trong-tung-khoa-lingo.md) | accepted | 2027-01-01 |
+| 0049 | [Bỏ generator turbo gen, thêm mới bằng cách chép code có sẵn](0049-bo-turbo-gen.md) | accepted | 2027-01-01 |
 
 `Ngày` của 0002–0007 = ngày commit đưa quyết định vào code (ADR viết lại sau, ngày 2026-11-11). `UNKNOWN` trong ADR = không có tài liệu về lý do; ai biết thì bổ sung.
