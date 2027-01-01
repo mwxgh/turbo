@@ -4,9 +4,11 @@
 #   ------------------  ---------------------------------------------------------
 #   pull request        gitflow (source → target allowed?) + check
 #   (browser e2e / Playwright runs locally only: apps/e2e, ADR 0009)
-#   tag vX.Y.Z on main  check → images (prod) tagged :prod :X.Y.Z :latest → deploy (prod)
+#   push to develop     check without format / db / e2e: refreshes the turbo cache that
+#                       PRs and tags restore (a tag run cannot read a PR's cache)
+#   tag vX.Y.Z on main  check ∥ images (prod) tagged :prod :X.Y.Z :latest → deploy (prod) once both pass
 #   Run workflow (manual) on a branch: check only (no dev / stg stack any more: local + prod)
-#   Pushes to branches run nothing: the PR already ran check, dev is local (ADR 0024).
+#   Pushes to other branches run nothing: the PR already ran check, dev is local (ADR 0024).
 #
 # Images: ghcr.io/<owner>/<repo>-<app> for api, migrate, socket, worker, web.
 # Repository settings:
@@ -21,14 +23,15 @@ name: ci
 
 on:
   push:
+    branches: [develop]
     tags: ['v*.*.*']
   pull_request:
   workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # Supersede outdated PR runs; never cancel branch/tag runs that publish images
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Supersede outdated PR / develop cache runs; never cancel tag runs that publish images
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/develop' }}
 
 permissions:
   contents: read
@@ -90,6 +93,8 @@ jobs:
       ELASTICSEARCH_URL: http://localhost:9200
       PRISMA_HIDE_UPDATE_MESSAGE: '1'
       TURBO_TELEMETRY_DISABLED: '1'
+      # push to develop: the merged PR already ran every step, only the cache is wanted
+      CACHE_ONLY: ${{ github.ref == 'refs/heads/develop' && github.event_name == 'push' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -113,6 +118,7 @@ jobs:
             turbo-develop-
 
       - name: Format
+        if: env.CACHE_ONLY != 'true'
         run: pnpm format:check
 
       - name: Type-check repo scripts, check workspace manifests
@@ -122,17 +128,19 @@ jobs:
         run: pnpm turbo run build lint check-types test
 
       - name: Migrations apply cleanly and match schema.prisma
+        if: env.CACHE_ONLY != 'true'
         run: |
           pnpm db:deploy
           pnpm db:check
 
       - name: Backend e2e (api on <db>_test, worker on <db>_worker_test, socket)
+        if: env.CACHE_ONLY != 'true'
         run: pnpm turbo run test:e2e --filter=api --filter=socket --filter=worker --filter=@repo/infra
 
-  # Which environment (if any) this tag / manual run publishes images for
+  # Which environment (if any) this tag / manual run publishes images for.
+  # Not after check: images build while check runs, deploy waits for both.
   stage:
-    needs: [check]
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref != 'refs/heads/develop'
     runs-on: ubuntu-latest
     outputs:
       name: ${{ steps.stage.outputs.name }}
@@ -224,7 +232,7 @@ jobs:
   # Environment has no DEPLOY_HOST / DEPLOY_SSH_KEY). The SSH key is restricted on
   # the server to a deploy script, which only accepts the image tag.
   deploy:
-    needs: [stage, images]
+    needs: [check, stage, images]
     if: needs.stage.outputs.name != ''
     runs-on: ubuntu-latest
     environment: ${{ needs.stage.outputs.name }}

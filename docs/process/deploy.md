@@ -5,7 +5,7 @@ Repo chỉ build image (`api`, `migrate`, `socket`, `worker`, `web`). File compo
 Sau khi đẩy image, CI gọi server để cập nhật. Lý do: [ADR 0008](../decisions/0008-tu-deploy-stg-qua-ssh-forced-command.md).
 
 ```
-tag vX.Y.Z (main)      ─▶ check ─▶ images (:prod, :X.Y.Z, …)   ─▶ deploy ─ssh─▶ /srv/turbo-prod/deploy.sh prod-sha-<7>
+tag vX.Y.Z (main)      ─▶ check ∥ images (:prod, :X.Y.Z, …) ─▶ deploy (khi cả hai xong) ─ssh─▶ /srv/turbo-prod/deploy.sh prod-sha-<7>
 Run workflow (nhánh)   ─▶ check   (dev / stg đã gỡ: không build image)
 ```
 

@@ -51,5 +51,6 @@ Mỗi file ghi một quyết định: bối cảnh → quyết định → hệ 
 | 0044 | [Lingo mở bằng bước chọn ngôn ngữ, rồi khoá học](0044-lingo-chon-ngon-ngu-roi-khoa-hoc.md) | accepted | 2026-12-30 |
 | 0045 | [Buổi học 15 phút mỗi ngày của Lingo](0045-lingo-buoi-hoc-15-phut.md) | accepted | 2026-12-30 |
 | 0046 | [Bỏ bộ sinh project của Studio, Studio chỉ còn là nơi học](0046-bo-bo-sinh-project-studio.md) | accepted | 2027-01-01 |
+| 0047 | [Push develop làm mới turbo cache, tag build image song song với check](0047-ci-lam-moi-cache-tren-develop-image-song-song-check.md) | accepted | 2027-01-01 |
 
 `Ngày` của 0002–0007 = ngày commit đưa quyết định vào code (ADR viết lại sau, ngày 2026-11-11). `UNKNOWN` trong ADR = không có tài liệu về lý do; ai biết thì bổ sung.
