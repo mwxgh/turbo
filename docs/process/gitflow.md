@@ -143,12 +143,13 @@ chore(deps): update nestjs to 12.3.0
 
 ## CI/CD theo nhánh
 
-| Sự kiện                             | Chạy                      | Image (môi trường)                  |
-| ----------------------------------- | ------------------------- | ----------------------------------- |
-| MR / PR                             | `gitflow` + `check`       | –                                   |
-| push nhánh                          | – (PR đã chạy `check`)    | –                                   |
-| _Run workflow_ (tay) trên một nhánh | `check`                   | – (không còn dev / stg)             |
-| tag `vX.Y.Z` trên `main`            | `check` → images → deploy | `:prod`, `:X.Y.Z`, `:latest` (prod) |
+| Sự kiện                             | Chạy                                                          | Image (môi trường)                  |
+| ----------------------------------- | ------------------------------------------------------------- | ----------------------------------- |
+| MR / PR                             | `gitflow` + `check`                                           | –                                   |
+| push `develop`                      | `check` không db / e2e: chỉ để làm mới turbo + prettier cache | –                                   |
+| push nhánh khác                     | – (PR đã chạy `check`)                                        | –                                   |
+| _Run workflow_ (tay) trên một nhánh | `check`                                                       | – (không còn dev / stg)             |
+| tag `vX.Y.Z` trên `main`            | `check` ∥ images → deploy                                     | `:prod`, `:X.Y.Z`, `:latest` (prod) |
 
 `check` = format, build, lint, type-check, test, migration apply + khớp `schema.prisma`. Chi tiết: README mục _CI/CD_. Deploy: [deploy.md](deploy.md).
 

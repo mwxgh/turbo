@@ -3,7 +3,6 @@
 import { useState } from 'react'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -16,13 +15,13 @@ import {
 } from 'pulsoicon-react'
 
 import { Button, buttonVariants } from '@repo/ui/components/button'
-import { toast } from '@repo/ui/components/sonner'
 import { cn } from '@repo/ui/lib/utils'
-import { formatDate } from '@repo/utils'
+import { daysBetween, formatDate } from '@repo/utils'
 
+import { useStartAttempt } from '@/app/(app)/lingo/_components/use-start-attempt'
 import { GoalForm } from '@/components/goal-form'
-import { percent, takeHref } from '@/lib/lingo'
-import { startAttempt } from '@/lib/lingo-actions'
+import { percent } from '@/lib/lingo'
+import { todayKey } from '@/lib/planner'
 import {
   type PlanWeek,
   type Roadmap,
@@ -42,29 +41,14 @@ const STATUS: Record<RoadmapStage['status'], string> = {
   upcoming: 'Sắp tới',
 }
 
-/** Starts an attempt and opens the exam room. */
+/** Starts a 10-question attempt of the roadmap, keyed by the task that starts it. */
 function useStart(exam: string) {
-  const router = useRouter()
-  const [pending, setPending] = useState<string>()
-  async function start(
-    key: string,
-    input: { part?: string; placement?: boolean },
-  ) {
-    setPending(key)
-    try {
-      const res = await startAttempt({ exam, count: 10, ...input })
-      if (res.data) router.push(takeHref(res.data.id))
-      else
-        toast.error('Không bắt đầu được bài', {
-          description: res.errors?.join(' · '),
-        })
-    } catch {
-      toast.error('Không kết nối được máy chủ')
-    } finally {
-      setPending(undefined)
-    }
+  const { pending, start } = useStartAttempt<string>()
+  return {
+    pending,
+    start: (key: string, input: { part?: string; placement?: boolean }) =>
+      start({ exam, count: 10, ...input }, key),
   }
-  return { pending, start }
 }
 
 function TaskAction({
@@ -544,7 +528,7 @@ export function RoadmapView({ exam }: { exam: string }) {
   const { data: dashboard } = useQuery(dashboardQueryOptions(exam))
   const starter = useStart(exam)
   // Read once: rendering must stay pure
-  const [now] = useState(() => Date.now())
+  const [today] = useState(todayKey)
   if (!roadmap)
     return isError ? (
       <div
@@ -575,7 +559,8 @@ export function RoadmapView({ exam }: { exam: string }) {
   const placement = roadmap.stages[0]?.tasks.find((t) => t.kind === 'placement')
   const examDate = dashboard?.goal.examDate
   const daysLeft = examDate
-    ? Math.ceil((Date.parse(examDate) - now) / 86_400_000)
+    ? // examDate is a calendar day (UTC midnight = 07:00 in Vietnam): count VN days
+      daysBetween(today, examDate.slice(0, 10))
     : null
   const newToday = Math.min(
     dashboard?.review.new ?? 0,

@@ -19,11 +19,12 @@ import { Input } from '@repo/ui/components/input'
 import { Textarea } from '@repo/ui/components/textarea'
 import { cn } from '@repo/ui/lib/utils'
 
-import { slugError } from '@/app/(app)/teach/_components/lessons-admin'
-import { selectClass } from '@/app/(app)/teach/_components/panel'
+import { slugError } from '@/app/(app)/lingo/[exam]/teach/_components/lessons-admin'
+import { selectClass } from '@/app/(app)/lingo/[exam]/teach/_components/panel'
 import { useConfirm } from '@/components/confirm-dialog'
 import { Markdown } from '@/components/markdown'
 import { withToast } from '@/lib/action-toast'
+import { teachHref } from '@/lib/lingo'
 import { type LessonInput, deleteLesson, saveLesson } from '@/lib/lingo-actions'
 import {
   type AdminLesson,
@@ -108,7 +109,7 @@ export function LessonEditor({
         if (res.errors) return res.errors.join(' · ')
         await queryClient.invalidateQueries({ queryKey: lingoKeys.all })
         const created = lesson ? undefined : (await saving).data
-        if (created) router.replace(`/teach/lessons/${created.id}`)
+        if (created) router.replace(teachHref(exam, `/lessons/${created.id}`))
         return undefined
       },
     },
@@ -130,7 +131,7 @@ export function LessonEditor({
     })
     if (res.errors) return
     await queryClient.invalidateQueries({ queryKey: lingoKeys.all })
-    router.push('/teach/lessons')
+    router.push(teachHref(exam, '/lessons'))
   }
 
   const text = (

@@ -15,6 +15,7 @@ import {
   StatCard,
   StatGrid,
 } from '@/components/dashboard'
+import { teachHref } from '@/lib/lingo'
 import { teachDashboardQueryOptions } from '@/lib/queries/lingo'
 
 const sum = (counts: Record<LingoContentStatus, number>) =>
@@ -40,9 +41,13 @@ export function TeachOverview({ exam }: { exam: string }) {
     )
 
   const content = [
-    { label: 'Câu hỏi', counts: dash.items, href: '/teach/items' },
-    { label: 'Đề', counts: dash.tests, href: '/teach/tests' },
-    { label: 'Bài học', counts: dash.lessons, href: '/teach/lessons' },
+    { label: 'Câu hỏi', counts: dash.items, href: teachHref(exam, '/items') },
+    { label: 'Đề', counts: dash.tests, href: teachHref(exam, '/tests') },
+    {
+      label: 'Bài học',
+      counts: dash.lessons,
+      href: teachHref(exam, '/lessons'),
+    },
   ]
 
   return (
@@ -55,21 +60,21 @@ export function TeachOverview({ exam }: { exam: string }) {
           label="Câu nháp chờ duyệt"
           value={dash.items.DRAFT}
           hint="câu"
-          href="/teach/items"
+          href={teachHref(exam, '/items')}
         />
         <StatCard
           icon={TriangleAlert}
           label="Câu AI tự kiểm thấy sai"
           value={dash.items.NEEDS_REVIEW}
           hint="câu"
-          href="/teach/items"
+          href={teachHref(exam, '/items')}
         />
         <StatCard
           icon={FileStack}
           label="Đề đang mở cho học viên"
           value={dash.tests.PUBLISHED}
           hint={`/ ${sum(dash.tests)} đề`}
-          href="/teach/tests"
+          href={teachHref(exam, '/tests')}
         />
         <StatCard
           icon={Users}

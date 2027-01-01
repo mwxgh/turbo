@@ -4,7 +4,7 @@ import { buttonVariants } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
 
 import { ArrowRight } from '@/components/icons'
-import { LANGUAGES, type Language } from '@/lib/lingo'
+import { LANGUAGES, type Language, teachHref } from '@/lib/lingo'
 import type { ExamSummary } from '@/lib/queries/lingo'
 
 const CARD = 'flex h-full items-center gap-4 rounded-xl border p-5'
@@ -69,13 +69,18 @@ export function LanguagePicker({
   )
 }
 
-/** Step 2: the courses of a language; one that is not open yet is shown but cannot be entered. */
+/**
+ * Step 2: the courses of a language. One that is not open yet is shown but cannot be entered;
+ * admins open its teacher pages to prepare it.
+ */
 export function CoursePicker({
   language,
   exams,
+  admin = false,
 }: {
   language: Language
   exams: ExamSummary[]
+  admin?: boolean
 }) {
   return (
     <>
@@ -102,6 +107,16 @@ export function CoursePicker({
                 >
                   <span className="text-lg font-medium">{exam.name}</span>
                   <ArrowRight aria-hidden="true" className="size-5 shrink-0" />
+                </Link>
+              ) : admin ? (
+                <Link
+                  href={teachHref(exam.code)}
+                  className={cn(CARD_LINK, 'justify-between border-dashed')}
+                >
+                  <span className="text-lg font-medium">{exam.name}</span>
+                  <span className="shrink-0 text-sm text-muted-foreground">
+                    Chưa mở · Khu ra đề
+                  </span>
                 </Link>
               ) : (
                 <div

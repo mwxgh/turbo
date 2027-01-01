@@ -368,7 +368,8 @@ export function GenerateCardsPanel({ exam }: { exam: string }) {
       if (res.data) {
         setResult(res.data)
         toast.success(`Đã thêm ${res.data.succeeded} thẻ`)
-        setTerms('')
+        // Only the first 50 went out: keep the rest for the next run
+        setTerms(list.slice(50).join('\n'))
         await queryClient.invalidateQueries({ queryKey: lingoKeys.all })
       } else
         toast.error('Không sinh được thẻ', {

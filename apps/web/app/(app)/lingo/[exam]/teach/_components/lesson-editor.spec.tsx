@@ -77,7 +77,9 @@ describe('LessonEditor', () => {
       }),
     )
     await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith('/teach/lessons/new-id'),
+      expect(replace).toHaveBeenCalledWith(
+        '/lingo/TOEIC_LR/teach/lessons/new-id',
+      ),
     )
   })
 

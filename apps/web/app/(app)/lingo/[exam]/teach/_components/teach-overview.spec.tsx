@@ -34,7 +34,7 @@ describe('TeachOverview', () => {
 
     expect(
       screen.getByRole('link', { name: /Câu nháp chờ duyệt\s*6/ }),
-    ).toHaveAttribute('href', '/teach/items')
+    ).toHaveAttribute('href', '/lingo/TOEIC_LR/teach/items')
     expect(
       screen.getByRole('link', { name: /Đề đang mở cho học viên\s*3/ }),
     ).toBeVisible()

@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { Prisma } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
 
 import { AdminService } from './admin.service'
@@ -67,5 +68,45 @@ describe('AdminService.dashboard', () => {
 
   it('rejects an unknown exam', async () => {
     await expect(service.dashboard('NOPE')).rejects.toThrow('Unknown exam')
+  })
+})
+
+describe('AdminService.storeItems', () => {
+  const p5 = (text: string) => ({
+    difficulty: 'EASY',
+    questions: [
+      { text, options: ['work', 'works', 'working', 'to work'], answer: 1 },
+    ],
+  })
+
+  it('counts an item a parallel run stored first as a duplicate, keeping the rest', async () => {
+    const create = vi
+      .fn()
+      .mockResolvedValueOnce({ id: 'i1' })
+      .mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      )
+      .mockResolvedValueOnce({ id: 'i3' })
+    const prisma = {
+      lingoItem: { findMany: vi.fn().mockResolvedValue([]), create },
+    }
+    const service = new AdminService(prisma as unknown as PrismaService)
+
+    const result = await service.storeItems(
+      'b1',
+      'TOEIC_LR',
+      'P5',
+      [p5('She ------- here.'), p5('He ------- there.'), p5('We ------- now.')],
+      () => 'DRAFT',
+    )
+
+    expect(result).toMatchObject({
+      ids: ['i1', 'i3'],
+      succeeded: 2,
+      duplicates: 1,
+    })
   })
 })

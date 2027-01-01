@@ -1,51 +1,29 @@
 'use client'
 
-import { useState } from 'react'
-
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Loader2, Play } from 'pulsoicon-react'
 
 import { Button } from '@repo/ui/components/button'
-import { toast } from '@repo/ui/components/sonner'
 
+import { useStartAttempt } from '@/app/(app)/lingo/_components/use-start-attempt'
 import { Markdown } from '@/components/markdown'
-import { lessonsHref, partLabel, percent, takeHref } from '@/lib/lingo'
-import { startAttempt } from '@/lib/lingo-actions'
+import { lessonsHref, partLabel, percent } from '@/lib/lingo'
 import { type Lesson, lessonQueryOptions } from '@/lib/queries/lingo'
 
 const PRACTICE_COUNT = 10
 
 /** Practice block: the skill's progress and a 10-question quick practice of it. */
 function Practice({ exam, lesson }: { exam: string; lesson: Lesson }) {
-  const router = useRouter()
-  const [pending, setPending] = useState(false)
+  const starter = useStartAttempt()
+  const pending = Boolean(starter.pending)
   if (!lesson.practice) return null
   const { part, skillTag } = lesson.practice
   const p = lesson.progress
 
-  async function start() {
-    setPending(true)
-    try {
-      const res = await startAttempt({
-        exam,
-        part,
-        skillTag,
-        count: PRACTICE_COUNT,
-      })
-      if (res.data) router.push(takeHref(res.data.id))
-      else
-        toast.error('Không bắt đầu được bài', {
-          description: res.errors?.join(' · '),
-        })
-    } catch {
-      toast.error('Không kết nối được máy chủ')
-    } finally {
-      setPending(false)
-    }
-  }
+  const start = () =>
+    starter.start({ exam, part, skillTag, count: PRACTICE_COUNT })
 
   return (
     <section

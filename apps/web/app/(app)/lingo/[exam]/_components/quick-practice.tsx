@@ -3,16 +3,14 @@
 import { useState } from 'react'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 
 import { Loader2, Play } from 'pulsoicon-react'
 
 import { Button } from '@repo/ui/components/button'
-import { toast } from '@repo/ui/components/sonner'
 import { cn } from '@repo/ui/lib/utils'
 
-import { partLabel, takeHref } from '@/lib/lingo'
-import { startAttempt } from '@/lib/lingo-actions'
+import { useStartAttempt } from '@/app/(app)/lingo/_components/use-start-attempt'
+import { partLabel, teachHref } from '@/lib/lingo'
 import type { ExamDetail } from '@/lib/queries/lingo'
 
 const COUNTS = [5, 10, 20] as const
@@ -92,34 +90,15 @@ export function QuickPractice({
   spec: ExamDetail
   isAdmin: boolean
 }) {
-  const router = useRouter()
   const parts = spec.sections.flatMap((s) => s.parts)
   const ready = parts.filter((p) => p.available && p.published > 0)
   const [part, setPart] = useState(ready[0]?.code ?? '')
   const [count, setCount] = useState<number>(10)
   const [difficulty, setDifficulty] = useState<string>('')
-  const [starting, setStarting] = useState(false)
-
-  async function start() {
-    setStarting(true)
-    try {
-      const res = await startAttempt({
-        exam,
-        part,
-        count,
-        ...(difficulty && { difficulty }),
-      })
-      if (res.data) router.push(takeHref(res.data.id))
-      else
-        toast.error('Không bắt đầu được bài', {
-          description: res.errors?.join(' · '),
-        })
-    } catch {
-      toast.error('Không kết nối được máy chủ')
-    } finally {
-      setStarting(false)
-    }
-  }
+  const starter = useStartAttempt()
+  const starting = Boolean(starter.pending)
+  const start = () =>
+    starter.start({ exam, part, count, ...(difficulty && { difficulty }) })
 
   return (
     <section
@@ -146,7 +125,7 @@ export function QuickPractice({
             <>
               Vào{' '}
               <Link
-                href="/teach/import"
+                href={teachHref(exam, '/import')}
                 className="font-medium text-foreground underline"
               >
                 khu ra đề

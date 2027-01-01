@@ -92,14 +92,16 @@ export function contentIssues(content: LingoContent): string[] {
     ])
   const itemIssues = groups.flatMap(([where, parts]) =>
     Object.entries(parts).flatMap(([code, items]) => {
-      const schema = itemSchema(exam, getPart(exam, code).part)
+      const { part } = getPart(exam, code)
+      const schema = itemSchema(exam, part)
+      // Imported items go out PUBLISHED: a photo part cannot go without its photo
+      const needsPhoto = part.media.includes('image')
       return items.flatMap((raw, i) => {
         const result = schema.safeParse(raw)
-        return result.success
-          ? []
-          : issueLines(result.error).map(
-              (issue) => `${where} ${code}[${i}]: ${issue}`,
-            )
+        const issues = result.success ? [] : issueLines(result.error)
+        if (needsPhoto && !(raw as { image?: unknown }).image)
+          issues.push('needs an image (published on import)')
+        return issues.map((issue) => `${where} ${code}[${i}]: ${issue}`)
       })
     }),
   )

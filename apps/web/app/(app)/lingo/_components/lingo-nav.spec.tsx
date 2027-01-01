@@ -71,7 +71,7 @@ describe('LingoNav', () => {
     expect(screen.getByRole('link', { name: 'Luyện tập' })).not.toHaveAttribute(
       'aria-current',
     )
-    expect(screen.queryByRole('link', { name: 'Khu ra đề' })).toBeNull()
+    expect(screen.queryByText('Khu ra đề')).toBeNull()
     expect(screen.getByText('page')).toBeVisible()
   })
 
@@ -99,10 +99,8 @@ describe('LingoNav', () => {
       'aria-current',
       'page',
     )
-    expect(screen.getByRole('link', { name: 'Đổi khoá học' })).toHaveAttribute(
-      'href',
-      '/lingo?lang=en',
-    )
+    // The menu stays on this course: another one is picked from /lingo
+    expect(screen.queryByRole('link', { name: 'Đổi khoá học' })).toBeNull()
     search = ''
   })
 
@@ -135,7 +133,7 @@ describe('LingoNav', () => {
     )
   })
 
-  it('marks lessons on a lesson page and shows the teacher site to admins', () => {
+  it('marks lessons on a lesson page and shows admins the teacher pages of the course', () => {
     pathname = '/lingo/lessons/abc'
     renderWithQuery(
       <LingoNav exams={EXAMS} user={{ ...learner, role: 'ADMIN' }}>
@@ -149,7 +147,34 @@ describe('LingoNav', () => {
     expect(screen.getByRole('link', { name: 'Tổng quan' })).not.toHaveAttribute(
       'aria-current',
     )
-    expect(screen.getByRole('link', { name: 'Khu ra đề' })).toBeVisible()
+    expect(screen.getByText('Khu ra đề')).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: 'Ngân hàng câu hỏi' }),
+    ).toHaveAttribute('href', '/lingo/TOEIC_LR/teach/items')
+    expect(screen.getByRole('link', { name: 'Bộ đề' })).toHaveAttribute(
+      'href',
+      '/lingo/TOEIC_LR/teach/tests',
+    )
+  })
+
+  it('opens a course that is not out yet for admins, with its teacher pages only', () => {
+    pathname = '/lingo/JLPT/teach'
+    const jlpt = {
+      code: 'JLPT',
+      name: 'JLPT',
+      kind: 'EXAM' as const,
+      language: 'ja',
+      available: false,
+    }
+    renderWithQuery(
+      <LingoNav exams={[...EXAMS, jlpt]} user={{ ...learner, role: 'ADMIN' }}>
+        page
+      </LingoNav>,
+    )
+    expect(
+      screen.getByRole('link', { name: 'Tổng quan ra đề' }),
+    ).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('link', { name: 'Luyện tập' })).toBeNull()
   })
 
   it('shows the home logo, the apps menu, where you are and the account menu', async () => {
@@ -176,8 +201,6 @@ describe('LingoNav', () => {
     expect(
       await screen.findByRole('menuitem', { name: /Studio/ }),
     ).toHaveAttribute('href', '/studio')
-    // Admin-only apps stay hidden from learners
-    expect(screen.queryByRole('menuitem', { name: /Lingo Teach/ })).toBeNull()
     // Account settings live in the account menu, not the apps menu
     expect(
       screen.queryByRole('menuitem', { name: 'Cài đặt tài khoản' }),

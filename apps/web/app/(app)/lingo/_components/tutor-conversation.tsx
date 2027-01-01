@@ -102,21 +102,27 @@ export function TutorConversation({
   async function ask(question: string) {
     question = question.trim()
     if (!question || busy) return
+    // Busy before the first await: a second Enter must not open a second chat
+    setText('')
+    setPending({ question, answer: '' })
     let id = chatId
     if (!id) {
-      const res = await createChat()
+      const res = await createChat().catch(() => ({
+        data: undefined,
+        errors: ['Không kết nối được máy chủ'],
+      }))
       if (!res.data) {
         toast.error('Không tạo được cuộc trò chuyện', {
           description: res.errors?.join(' · '),
         })
+        setPending(undefined)
+        setText(question)
         return
       }
       id = res.data.id
       await onChatId(id)
     }
 
-    setText('')
-    setPending({ question, answer: '' })
     abort.current = new AbortController()
     try {
       for await (const piece of askTutor(id, question, abort.current.signal))

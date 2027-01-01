@@ -31,6 +31,18 @@ describe('lingo content file', () => {
     ])
   })
 
+  it('refuses a photo item without its photo, since imports publish at once', () => {
+    const p1 = {
+      difficulty: 'EASY',
+      scene: 'A man at a desk',
+      questions: [{ options: ['a', 'b', 'c', 'd'], answer: 0 }],
+    }
+    const content = lingoContentSchema.parse({ items: { P1: [p1] } })
+    expect(contentIssues(content)).toContain(
+      'items P1[0]: needs an image (published on import)',
+    )
+  })
+
   it('checks the part and skill tag of every lesson', () => {
     const lesson = {
       slug: 'a1-be',

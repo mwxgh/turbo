@@ -1,14 +1,9 @@
 'use client'
 
-import { useState } from 'react'
-
-import { useRouter } from 'next/navigation'
-
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, RotateCcw } from 'pulsoicon-react'
 
 import { Button } from '@repo/ui/components/button'
-import { toast } from '@repo/ui/components/sonner'
 import { formatDate } from '@repo/utils'
 
 import {
@@ -16,35 +11,19 @@ import {
   QuestionImage,
   Transcript,
 } from '@/app/(app)/lingo/_components/question-media'
-import { LETTERS, takeHref } from '@/lib/lingo'
-import { startAttempt } from '@/lib/lingo-actions'
+import { useStartAttempt } from '@/app/(app)/lingo/_components/use-start-attempt'
+import { LETTERS } from '@/lib/lingo'
 import { mistakesQueryOptions } from '@/lib/queries/lingo'
 
 /** Questions last answered wrong; "Làm lại" starts an attempt with them. */
 export function MistakesList({ exam }: { exam: string }) {
-  const router = useRouter()
   const { data: mistakes = [] } = useQuery(mistakesQueryOptions(exam))
-  const [starting, setStarting] = useState(false)
+  const starter = useStartAttempt()
+  const starting = Boolean(starter.pending)
   const parts = [...new Set(mistakes.map((m) => m.part))]
 
-  async function retry(part: string) {
-    setStarting(true)
-    try {
-      const res = await startAttempt({
-        exam,
-        part,
-        count: 20,
-        source: 'MISTAKES',
-      })
-      if (res.data) router.push(takeHref(res.data.id))
-      else
-        toast.error('Không bắt đầu được bài', {
-          description: res.errors?.join(' · '),
-        })
-    } finally {
-      setStarting(false)
-    }
-  }
+  const retry = (part: string) =>
+    starter.start({ exam, part, count: 20, source: 'MISTAKES' })
 
   return (
     <>

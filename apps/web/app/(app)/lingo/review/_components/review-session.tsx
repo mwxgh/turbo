@@ -151,6 +151,13 @@ export function ReviewSession({ exam }: { exam?: string }) {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (!card || event.altKey || event.ctrlKey || event.metaKey) return
+      // The card search and the tutor chat share the page; a held key must not rate a run of cards
+      if (
+        event.repeat ||
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement
+      )
+        return
       if (event.key === ' ' || event.key === 'Enter') {
         event.preventDefault()
         setFlipped((f) => !f)
