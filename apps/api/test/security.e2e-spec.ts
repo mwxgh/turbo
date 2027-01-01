@@ -39,10 +39,20 @@ describe('HTTP hardening (e2e)', () => {
     const res = await request(app.getHttpServer())
       .post('/api/files/uploads')
       .set('authorization', await bearer(app, 'ADMIN'))
-      .send({ fileName: 'a.pdf', contentType: 'application/pdf', size: 1 })
+      .send({ fileName: 'a.png', contentType: 'image/png', size: 1 })
       .expect(201)
     expect(res.headers['x-ratelimit-limit']).toBe('100000')
     expect(Number(res.headers['x-ratelimit-remaining'])).toBeLessThan(100000)
+  })
+
+  it('accepts only image uploads (no HTML or SVG on the storage origin)', async () => {
+    const admin = await bearer(app, 'ADMIN')
+    for (const contentType of ['text/html', 'image/svg+xml', 'application/pdf'])
+      await request(app.getHttpServer())
+        .post('/api/files/uploads')
+        .set('authorization', admin)
+        .send({ fileName: 'a', contentType, size: 1 })
+        .expect(400)
   })
 
   it('lets only admins use storage', async () => {

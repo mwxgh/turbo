@@ -22,7 +22,7 @@ import { displayName } from '@/components/user-menu'
 import { withToast } from '@/lib/action-toast'
 import { uploadAvatar } from '@/lib/storage'
 
-/** Same limits as the api (`AVATAR_TYPES`, `AVATAR_MAX_BYTES`). */
+/** Same limits as the api (`IMAGE_TYPES`, `AVATAR_MAX_BYTES`). */
 const ACCEPT = {
   'image/jpeg': ['.jpeg', '.jpg'],
   'image/png': ['.png'],

@@ -171,6 +171,20 @@ describe('Auth (e2e)', () => {
     await refresh(first.body.refreshToken).expect(200)
   })
 
+  it('gives up after losing the rotation race twice', async () => {
+    const { body } = await register()
+    const lost = vi
+      .spyOn(prisma.session, 'updateMany')
+      .mockResolvedValue({ count: 0 })
+    await http()
+      .post('/api/auth/refresh')
+      .set(TOKEN_MODE)
+      .send({ refreshToken: body.refreshToken })
+      .expect(401)
+    expect(lost).toHaveBeenCalledTimes(2)
+    lost.mockRestore()
+  })
+
   it('refreshes from the cookie and logs out (session revoked, cookies cleared)', async () => {
     await register()
     const res = await http()
