@@ -64,6 +64,30 @@ describe('ReviewView', () => {
     expect(screen.getByRole('heading', { name: 'Enum' })).toBeVisible()
   })
 
+  it('counts the days to the next review by the calendar, also late in the day', async () => {
+    // 21:00 in Vietnam; the next review is due from the start of the day 3 days later
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-01-01T14:00:00Z'))
+    submitReview.mockResolvedValue({
+      data: {
+        score: 1,
+        total: 1,
+        passed: true,
+        results: [
+          { id: 'a-q', chosen: 1, answer: 1, correct: true, explanation: '' },
+        ],
+        nextReviewAt: '2027-01-03T17:00:00.000Z',
+      },
+    })
+    renderReview({ due: 1, lessons: [lesson('a', 'Generics')], upcoming: null })
+    await userEvent.click(screen.getByRole('radio', { name: 'B' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Nộp bài' }))
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Hỏi lại sau 3 ngày.',
+    )
+    vi.useRealTimers()
+  })
+
   it('says when the next review is once none is due', () => {
     renderReview({ due: 0, lessons: [], upcoming: '2026-12-10T01:00:00Z' })
     expect(
