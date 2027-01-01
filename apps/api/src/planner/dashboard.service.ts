@@ -33,76 +33,63 @@ export class PlannerDashboardService {
     const day = toDay(todayKey)
     const monday = mondayOf(todayKey)
     const notDone = { not: 'DONE' } as const
-    const [
-      week,
-      overdue,
-      upcoming,
-      done,
-      habits,
-      entries,
-      checkin,
-      notes,
-      agenda,
-    ] = await Promise.all([
-      this.prisma.plannerTask.findMany({
-        where: {
-          userId,
-          date: { gte: toDay(monday), lte: toDay(addDaysToKey(monday, 6)) },
-        },
-        orderBy: [
-          { startMinute: { sort: 'asc', nulls: 'first' } },
-          { position: 'asc' },
-        ],
-      }),
-      this.prisma.plannerTask.count({
-        where: { userId, status: notDone, date: { lt: day } },
-      }),
-      this.prisma.plannerTask.findMany({
-        where: {
-          userId,
-          status: notDone,
-          date: {
-            gt: day,
-            lte: toDay(addDaysToKey(todayKey, UPCOMING_DAYS)),
+    const [week, overdue, upcoming, done, habits, entries, checkin, agenda] =
+      await Promise.all([
+        this.prisma.plannerTask.findMany({
+          where: {
+            userId,
+            date: { gte: toDay(monday), lte: toDay(addDaysToKey(monday, 6)) },
           },
-        },
-        orderBy: [
-          { date: 'asc' },
-          { startMinute: { sort: 'asc', nulls: 'first' } },
-        ],
-        take: 5,
-      }),
-      this.prisma.plannerTask.findMany({
-        where: { userId, completedAt: { not: null } },
-        select: { completedAt: true },
-      }),
-      this.prisma.plannerHabit.findMany({
-        where: { userId },
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        select: {
-          id: true,
-          name: true,
-          color: true,
-          checks: { select: { date: true } },
-        },
-      }),
-      this.prisma.plannerJournalEntry.findMany({
-        where: { userId },
-        orderBy: { createdAt: 'asc' },
-        select: { date: true, mood: true },
-      }),
-      // Today's check-in: the last entry about today
-      this.prisma.plannerJournalEntry.findFirst({
-        where: { userId, date: day },
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.plannerNote.findMany({
-        where: { userId, pinned: true },
-        orderBy: { updatedAt: 'desc' },
-        take: 3,
-      }),
-      this.agenda.today(userId, now),
-    ])
+          orderBy: [
+            { startMinute: { sort: 'asc', nulls: 'first' } },
+            { position: 'asc' },
+          ],
+        }),
+        this.prisma.plannerTask.findMany({
+          where: { userId, status: notDone, date: { lt: day } },
+          orderBy: [{ date: 'asc' }, { position: 'asc' }],
+        }),
+        this.prisma.plannerTask.findMany({
+          where: {
+            userId,
+            status: notDone,
+            date: {
+              gt: day,
+              lte: toDay(addDaysToKey(todayKey, UPCOMING_DAYS)),
+            },
+          },
+          orderBy: [
+            { date: 'asc' },
+            { startMinute: { sort: 'asc', nulls: 'first' } },
+          ],
+          take: 5,
+        }),
+        this.prisma.plannerTask.findMany({
+          where: { userId, completedAt: { not: null } },
+          select: { completedAt: true },
+        }),
+        this.prisma.plannerHabit.findMany({
+          where: { userId },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          select: {
+            id: true,
+            name: true,
+            color: true,
+            checks: { select: { date: true } },
+          },
+        }),
+        this.prisma.plannerJournalEntry.findMany({
+          where: { userId },
+          orderBy: { createdAt: 'asc' },
+          select: { date: true, mood: true },
+        }),
+        // Today's check-in: the last entry about today
+        this.prisma.plannerJournalEntry.findFirst({
+          where: { userId, date: day },
+          orderBy: { createdAt: 'desc' },
+        }),
+        this.agenda.today(userId, now),
+      ])
 
     const doneDates = done.map((t) => t.completedAt!)
     const habitDays = habits.map(
@@ -129,7 +116,7 @@ export class PlannerDashboardService {
           done: today.filter((t) => t.status === 'DONE').length,
           total: today.length,
         },
-        overdue,
+        overdue: overdue.length,
         habitsToday: {
           done: habitDays.filter((days) => days.has(todayKey)).length,
           total: habits.length,
@@ -154,6 +141,8 @@ export class PlannerDashboardService {
         }
       }),
       tasks: today,
+      /** Unfinished tasks dated before today, oldest first */
+      overdue,
       upcoming,
       habits: habits.map(({ id, name, color }, i) => ({
         id,
@@ -163,7 +152,6 @@ export class PlannerDashboardService {
         streak: dayStreak(habitDays[i]!, now),
       })),
       checkin,
-      pinnedNotes: notes,
       /** Today in every app (ADR 0039), the planner's own tasks and habits first */
       agenda,
     }

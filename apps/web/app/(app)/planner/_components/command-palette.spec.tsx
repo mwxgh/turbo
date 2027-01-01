@@ -13,9 +13,9 @@ describe('CommandPalette', () => {
   it('opens with Ctrl+K and goes to the chosen page', async () => {
     render(<CommandPalette />)
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
-    await userEvent.type(screen.getByRole('textbox'), 'bao cao')
+    await userEvent.type(screen.getByRole('textbox'), 'nhin lai')
     await userEvent.keyboard('{Enter}')
-    expect(push).toHaveBeenCalledWith('/planner/report')
+    expect(push).toHaveBeenCalledWith('/planner/review')
   })
 
   it('searches the tasks for free text', async () => {
@@ -23,7 +23,7 @@ describe('CommandPalette', () => {
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     await userEvent.type(screen.getByRole('textbox'), 'xyz')
     await userEvent.keyboard('{Enter}')
-    expect(push).toHaveBeenCalledWith('/planner/list?keyword=xyz')
+    expect(push).toHaveBeenCalledWith('/planner/all?view=list&keyword=xyz')
   })
 
   it('uses single keys only when not typing', () => {

@@ -17,6 +17,8 @@ import {
   toDateKey,
 } from '@repo/utils'
 
+import { nextReview } from './review'
+
 /** Share of quiz answers that must be right to finish a lesson by its quiz. */
 export const PASS_RATIO = 0.7
 
@@ -31,14 +33,14 @@ const lessonOrder = [
 export const quizPassed = (score: number, total: number) =>
   total > 0 && score / total >= PASS_RATIO
 
-/** Days shown in the garden's week strip, ending today. */
-export const GARDEN_WEEK = 7
+/** Days shown in the dashboard's week strip, ending today. */
+export const STREAK_WEEK = 7
+
+/** Lessons handed out per review round. */
+export const REVIEW_BATCH = 5
 
 /** A learner's state on one lesson, as a roadmap shows it. */
 export type LessonState = 'done' | 'started' | 'todo'
-
-const finished = (item: { lessons: number; done: number }) =>
-  item.lessons > 0 && item.done === item.lessons
 
 /** Learner side of Studio: published tracks, lessons and roadmaps, with the learner's progress. */
 @Injectable()
@@ -189,7 +191,7 @@ export class LearnService {
         lessons: {
           where: published,
           orderBy: lessonOrder,
-          select: { id: true, slug: true, title: true },
+          select: { id: true, slug: true, title: true, minutes: true },
         },
       },
     })
@@ -197,7 +199,7 @@ export class LearnService {
     const current = track?.lessons[index]
     if (!track || !current) throw new NotFoundException('Lesson not found')
 
-    const [lesson, progress] = await Promise.all([
+    const [lesson, progress, done] = await Promise.all([
       this.prisma.studioLesson.findUniqueOrThrow({
         where: { id: current.id },
         select: {
@@ -220,6 +222,10 @@ export class LearnService {
           userId_lessonId: { userId, lessonId: current.id },
         },
       }),
+      this.doneIds(
+        userId,
+        track.lessons.map((l) => l.id),
+      ),
     ])
     const { lessons, ...trackInfo } = track
     const link = (i: number) => {
@@ -234,6 +240,13 @@ export class LearnService {
       quizTotal: progress?.quizTotal ?? null,
       previous: link(index - 1),
       next: link(index + 1),
+      /** 1-based place of the lesson in its track, and the track's lesson count */
+      position: index + 1,
+      count: lessons.length,
+      /** Minutes of the track's lessons not finished yet, this one included */
+      minutesLeft: lessons
+        .filter((l) => !done.has(l.id))
+        .reduce((n, l) => n + l.minutes, 0),
     }
   }
 
@@ -302,7 +315,7 @@ export class LearnService {
                 lessons: {
                   where: published,
                   orderBy: lessonOrder,
-                  select: { id: true, slug: true, title: true },
+                  select: { id: true, slug: true, title: true, minutes: true },
                 },
               },
             },
@@ -334,9 +347,10 @@ export class LearnService {
       steps: roadmap.steps.map((step, i) => {
         const track = visible[i]
         const lessons =
-          track?.lessons.map(({ id, slug, title }) => ({
+          track?.lessons.map(({ id, slug, title, minutes }) => ({
             slug,
             title,
+            minutes,
             state: stateOf.get(id) ?? 'todo',
           })) ?? []
         return {
@@ -356,112 +370,64 @@ export class LearnService {
     }
   }
 
-  /** The learner's latest lessons (to continue) and how many lessons they finished. */
   /**
-   * Studio dashboard: lesson / track / roadmap totals, lessons finished per day, the lessons
-   * touched last and the roadmaps, started ones first.
+   * The lesson to study next: the first one not finished in the roadmap that holds the track the
+   * learner touched last (or in that track alone). Null before the first lesson, or when that
+   * roadmap / track is finished.
    */
-  async dashboard(userId: string, now = new Date()) {
-    const visible = { ...published, track: published }
-    const since = activitySince(now)
-    const [recent, completed, tracks, roadmaps] = await Promise.all([
-      this.prisma.studioProgress.findMany({
-        where: { userId, lesson: visible },
-        orderBy: { updatedAt: 'desc' },
-        take: 5,
-        select: {
-          completedAt: true,
-          updatedAt: true,
-          lesson: {
-            select: {
-              slug: true,
-              title: true,
-              track: { select: { slug: true, title: true } },
-            },
-          },
-        },
-      }),
-      this.prisma.studioProgress.findMany({
-        where: { userId, lesson: visible, completedAt: { gte: since } },
-        select: { completedAt: true },
-      }),
-      this.tracks(userId),
-      this.roadmaps(userId),
-    ])
-    const sum = (items: { lessons: number; done: number }[]) => ({
-      done: items.filter(finished).length,
-      total: items.filter((item) => item.lessons).length,
+  private async next(userId: string) {
+    const last = await this.prisma.studioProgress.findFirst({
+      where: { userId, lesson: { ...published, track: published } },
+      orderBy: { updatedAt: 'desc' },
+      select: { lesson: { select: { track: { select: { slug: true } } } } },
     })
-    return {
-      totals: {
-        lessons: {
-          done: tracks.reduce((n, t) => n + t.done, 0),
-          total: tracks.reduce((n, t) => n + t.lessons, 0),
-        },
-        tracks: sum(tracks),
-        roadmaps: sum(roadmaps),
-      },
-      /** Lessons finished per day, the last ACTIVITY_DAYS days, today last */
-      activity: dailyCounts(
-        completed.map((row) => row.completedAt!),
-        ACTIVITY_DAYS,
-        now,
-      ),
-      recent: recent.map(({ lesson, completedAt, updatedAt }) => ({
-        track: lesson.track,
-        slug: lesson.slug,
-        title: lesson.title,
-        done: Boolean(completedAt),
-        updatedAt,
-      })),
-      roadmaps: roadmaps
-        .filter((r) => r.lessons)
-        .sort((a, b) => Number(b.done > 0) - Number(a.done > 0)),
+    if (!last) return null
+    const trackSlug = last.lesson.track.slug
+    const roadmap = await this.prisma.studioRoadmap.findFirst({
+      where: { ...published, steps: { some: { track: { slug: trackSlug } } } },
+      orderBy: [{ order: 'asc' }, { title: 'asc' }],
+      select: { slug: true },
+    })
+    if (roadmap) {
+      const detail = await this.roadmap(userId, roadmap.slug)
+      for (const step of detail.steps) {
+        const item = step.track?.items.find((i) => i.state !== 'done')
+        if (step.track && item)
+          return {
+            roadmap: { slug: detail.slug, title: detail.title },
+            step: step.title,
+            track: { slug: step.track.slug, title: step.track.title },
+            lesson: {
+              slug: item.slug,
+              title: item.title,
+              minutes: item.minutes,
+            },
+          }
+      }
+      return null
     }
+    const track = await this.track(userId, trackSlug)
+    const lesson = track.lessons.find((l) => !l.done)
+    return lesson
+      ? {
+          roadmap: null,
+          step: null,
+          track: { slug: track.slug, title: track.title },
+          lesson: {
+            slug: lesson.slug,
+            title: lesson.title,
+            minutes: lesson.minutes,
+          },
+        }
+      : null
   }
 
-  /**
-   * The learner's achievements for the Studio garden: a leaf per finished lesson, a flower per
-   * finished track, a fruit per finished roadmap, and the study-day streak (days in the business
-   * time zone with a finished or touched lesson).
-   */
-  async garden(userId: string, now = new Date()) {
-    const visible = { ...published, track: published }
-    const [rows, tracks, roadmaps] = await Promise.all([
-      this.prisma.studioProgress.findMany({
-        where: { userId, lesson: visible },
-        orderBy: { updatedAt: 'asc' },
-        select: {
-          completedAt: true,
-          updatedAt: true,
-          lesson: {
-            select: {
-              slug: true,
-              title: true,
-              track: { select: { slug: true, title: true } },
-            },
-          },
-        },
-      }),
-      this.tracks(userId),
-      this.roadmaps(userId),
-    ])
-
-    const leaves = rows
-      .flatMap(({ lesson, completedAt }) =>
-        completedAt
-          ? [
-              {
-                track: lesson.track,
-                slug: lesson.slug,
-                title: lesson.title,
-                completedAt,
-              },
-            ]
-          : [],
-      )
-      .sort((a, b) => a.completedAt.getTime() - b.completedAt.getTime())
-
+  /** Study days (business time zone) as a streak: a day with a lesson finished or touched. */
+  private async streak(userId: string, now: Date) {
+    const rows = await this.prisma.studioProgress.findMany({
+      where: { userId, lesson: { ...published, track: published } },
+      select: { completedAt: true, updatedAt: true },
+    })
     const days = new Set(
       rows.flatMap(({ completedAt, updatedAt }) => [
         toDateKey(updatedAt),
@@ -470,28 +436,135 @@ export class LearnService {
     )
     const today = toDateKey(now)
     const last = [...days].sort().at(-1)
-
     return {
-      leaves,
-      flowers: tracks
-        .filter(finished)
-        .map(({ slug, title }) => ({ slug, title })),
-      fruits: roadmaps
-        .filter(finished)
-        .map(({ slug, title }) => ({ slug, title })),
-      streak: {
-        current: dayStreak(days, now),
-        best: longestDayStreak(days),
-        activeDays: days.size,
-        studiedToday: days.has(today),
-        /** Days since the last study day; null: never studied */
-        idleDays: last ? daysBetween(last, today) : null,
-        week: Array.from({ length: GARDEN_WEEK }, (_, i) => {
-          const date = addDaysToKey(today, i - GARDEN_WEEK + 1)
-          return { date, studied: days.has(date) }
-        }),
-      },
+      current: dayStreak(days, now),
+      best: longestDayStreak(days),
+      studiedToday: days.has(today),
+      /** Days since the last study day; null: never studied */
+      idleDays: last ? daysBetween(last, today) : null,
+      week: Array.from({ length: STREAK_WEEK }, (_, i) => {
+        const date = addDaysToKey(today, i - STREAK_WEEK + 1)
+        return { date, studied: days.has(date) }
+      }),
     }
+  }
+
+  /**
+   * Studio overview: the lesson to study next, reviews due, the study streak, lessons finished
+   * per day and the roadmaps, started ones first.
+   */
+  async dashboard(userId: string, now = new Date()) {
+    const since = activitySince(now)
+    const [next, due, streak, completed, tracks, roadmaps] = await Promise.all([
+      this.next(userId),
+      this.prisma.studioProgress.count({ where: this.dueWhere(userId, now) }),
+      this.streak(userId, now),
+      this.prisma.studioProgress.findMany({
+        where: {
+          userId,
+          lesson: { ...published, track: published },
+          completedAt: { gte: since },
+        },
+        select: { completedAt: true },
+      }),
+      this.tracks(userId),
+      this.roadmaps(userId),
+    ])
+    return {
+      next,
+      review: { due },
+      streak,
+      lessons: {
+        done: tracks.reduce((n, t) => n + t.done, 0),
+        total: tracks.reduce((n, t) => n + t.lessons, 0),
+      },
+      /** Lessons finished per day, the last ACTIVITY_DAYS days, today last */
+      activity: dailyCounts(
+        completed.map((row) => row.completedAt!),
+        ACTIVITY_DAYS,
+        now,
+      ),
+      roadmaps: roadmaps
+        .filter((r) => r.lessons)
+        .sort((a, b) => Number(b.done > 0) - Number(a.done > 0)),
+    }
+  }
+
+  /** Finished lessons of the learner whose review is due, among those with a quiz. */
+  private dueWhere(userId: string, now: Date): Prisma.StudioProgressWhereInput {
+    return {
+      userId,
+      reviewAt: { lte: now },
+      lesson: { ...published, track: published, questions: { some: {} } },
+    }
+  }
+
+  /**
+   * Today's review round: up to REVIEW_BATCH due lessons, longest overdue first, with their quiz
+   * questions (answers come back when graded); `upcoming`: when the next one is due if none is.
+   */
+  async review(userId: string, now = new Date()) {
+    const where = this.dueWhere(userId, now)
+    const [due, rows, upcoming] = await Promise.all([
+      this.prisma.studioProgress.count({ where }),
+      this.prisma.studioProgress.findMany({
+        where,
+        orderBy: { reviewAt: 'asc' },
+        take: REVIEW_BATCH,
+        select: {
+          reviewStage: true,
+          lesson: {
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              track: { select: { slug: true, title: true } },
+              questions: {
+                orderBy: { order: 'asc' },
+                select: { id: true, prompt: true, choices: true },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.studioProgress.findFirst({
+        where: { ...where, reviewAt: { gt: now } },
+        orderBy: { reviewAt: 'asc' },
+        select: { reviewAt: true },
+      }),
+    ])
+    return {
+      due,
+      lessons: rows.map(({ lesson, reviewStage }) => ({
+        ...lesson,
+        stage: reviewStage,
+      })),
+      upcoming: upcoming?.reviewAt ?? null,
+    }
+  }
+
+  /**
+   * Grades a review of one lesson's quiz and moves its schedule ({@link nextReview}); the best
+   * quiz score and the finish date stay as they are.
+   */
+  async submitReview(
+    userId: string,
+    lessonId: string,
+    answers: number[],
+    now = new Date(),
+  ) {
+    const { questions } = await this.publishedLesson(lessonId)
+    const graded = grade(questions, answers)
+    const key = { userId_lessonId: { userId, lessonId } }
+    const before = await this.prisma.studioProgress.findUnique({
+      where: key,
+      select: { completedAt: true, reviewStage: true },
+    })
+    if (!before?.completedAt)
+      throw new BadRequestException('Finish the lesson before reviewing it')
+    const schedule = nextReview(before.reviewStage, graded.passed, now)
+    await this.prisma.studioProgress.update({ where: key, data: schedule })
+    return { ...graded, nextReviewAt: schedule.reviewAt }
   }
 
   private async publishedLesson(lessonId: string) {
@@ -519,12 +592,17 @@ export class LearnService {
           select: { completedAt: true },
         })
       : null
-    // Done again keeps the first finish date (activity chart, garden order)
-    const completedAt = done ? (before?.completedAt ?? new Date()) : null
+    // Done again keeps the first finish date (activity chart) and its review schedule
+    const now = new Date()
+    const data = !done
+      ? { completedAt: null, reviewStage: 0, reviewAt: null }
+      : before?.completedAt
+        ? { completedAt: before.completedAt }
+        : { completedAt: now, ...nextReview(-1, true, now) }
     return this.prisma.studioProgress.upsert({
       where,
-      create: { userId, lessonId, completedAt },
-      update: { completedAt },
+      create: { userId, lessonId, ...data },
+      update: data,
     })
   }
 
@@ -534,23 +612,7 @@ export class LearnService {
    */
   async submitQuiz(userId: string, lessonId: string, answers: number[]) {
     const { questions } = await this.publishedLesson(lessonId)
-    if (!questions.length)
-      throw new BadRequestException('This lesson has no quiz')
-    if (answers.length !== questions.length)
-      throw new BadRequestException(
-        `Expected ${questions.length} answers, got ${answers.length}`,
-      )
-
-    const results = questions.map((question, i) => ({
-      id: question.id,
-      chosen: answers[i],
-      answer: question.answer,
-      correct: answers[i] === question.answer,
-      explanation: question.explanation,
-    }))
-    const score = results.filter((result) => result.correct).length
-    const total = questions.length
-    const passed = quizPassed(score, total)
+    const { score, total, passed, results } = grade(questions, answers)
 
     const key = { userId_lessonId: { userId, lessonId } }
     const before = await this.prisma.studioProgress.findUnique({ where: key })
@@ -560,11 +622,16 @@ export class LearnService {
       before.quizScore / before.quizTotal > score / total
         ? { quizScore: before.quizScore, quizTotal: before.quizTotal }
         : { quizScore: score, quizTotal: total }
-    const completedAt = before?.completedAt ?? (passed ? new Date() : null)
+    const now = new Date()
+    // A quiz passed for the first time finishes the lesson and starts its review schedule
+    const finish =
+      !before?.completedAt && passed
+        ? { completedAt: now, ...nextReview(-1, true, now) }
+        : { completedAt: before?.completedAt ?? null }
     const progress = await this.prisma.studioProgress.upsert({
       where: key,
-      create: { userId, lessonId, completedAt, ...best },
-      update: { completedAt, ...best },
+      create: { userId, lessonId, ...finish, ...best },
+      update: { ...finish, ...best },
     })
     return {
       score,
@@ -574,4 +641,27 @@ export class LearnService {
       done: Boolean(progress.completedAt),
     }
   }
+}
+
+/** Right or wrong per question with the answer and explanation; passed at {@link PASS_RATIO}. */
+function grade(
+  questions: { id: string; answer: number; explanation: string }[],
+  answers: number[],
+) {
+  if (!questions.length)
+    throw new BadRequestException('This lesson has no quiz')
+  if (answers.length !== questions.length)
+    throw new BadRequestException(
+      `Expected ${questions.length} answers, got ${answers.length}`,
+    )
+  const results = questions.map((question, i) => ({
+    id: question.id,
+    chosen: answers[i],
+    answer: question.answer,
+    correct: answers[i] === question.answer,
+    explanation: question.explanation,
+  }))
+  const score = results.filter((result) => result.correct).length
+  const total = questions.length
+  return { score, total, passed: quizPassed(score, total), results }
 }

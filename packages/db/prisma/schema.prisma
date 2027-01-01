@@ -533,6 +533,15 @@ enum PlannerPriority {
   HIGH
 }
 
+/// How a task comes back once it is done: the next one is created on its next day
+enum PlannerRepeat {
+  DAILY
+  /// Monday to Friday
+  WEEKDAYS
+  WEEKLY
+  MONTHLY
+}
+
 /// One job on a user's planner: shown on the board (by `status`) and, when `date` is set, on the
 /// calendar (all day, or at `startMinute` for `durationMinutes` when it has a time).
 model PlannerTask {
@@ -550,6 +559,8 @@ model PlannerTask {
   durationMinutes Int             @default(60) @map("duration_minutes")
   /// Palette key of the web planner (`sky`, `rose` …)
   color           String          @default("sky") @db.VarChar(16)
+  /// Set on the open occurrence only: done, it hands the rule to the next one it creates
+  repeat          PlannerRepeat?
   /// Order inside a board column, ascending (fractional: a move rewrites one row)
   position        Float           @default(0)
   /// When the task last moved to DONE; null while it is not done (activity chart, streak)
@@ -815,10 +826,15 @@ model StudioProgress {
   /// Best quiz result so far
   quizScore   Int?         @map("quiz_score")
   quizTotal   Int?         @map("quiz_total")
+  /// Reviews passed in a row since the lesson was finished or last failed (spaced review)
+  reviewStage Int          @default(0) @map("review_stage")
+  /// When the lesson's quiz is next due for review; null: not finished
+  reviewAt    DateTime?    @map("review_at") @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@id([userId, lessonId])
   @@index([userId, updatedAt])
+  @@index([userId, reviewAt])
   @@map("studio_progress")
 }
 

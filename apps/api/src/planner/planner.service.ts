@@ -13,7 +13,7 @@ import {
   toPrismaListArgs,
 } from '@repo/db'
 import { PrismaService } from '@repo/db/nest'
-import { type ListQuery, paginated, toDay } from '@repo/utils'
+import { type ListQuery, paginated, toDateKey, toDay } from '@repo/utils'
 
 import type {
   CreatePlannerTaskDto,
@@ -21,11 +21,15 @@ import type {
   UpdatePlannerTaskDto,
 } from './dto/planner-task.dto'
 import { activityListSpec, plannerListSpec } from './planner.list-spec'
+import { nextRepeatDay } from './repeat'
 
 /** Widest calendar range one request may load (a month view with its spill-over weeks fits). */
 export const MAX_RANGE_DAYS = 62
 
 const DAY_MS = 86_400_000
+
+/** Days a done task stays on the board. */
+export const BOARD_DONE_DAYS = 14
 
 /** `undefined` keeps the column, `null` clears it. */
 const day = (value: string | null | undefined) =>
@@ -42,6 +46,7 @@ const FIELDS = [
   'durationMinutes',
   'color',
   'position',
+  'repeat',
   'completedAt',
 ] as const
 type Field = (typeof FIELDS)[number]
@@ -101,6 +106,27 @@ export class PlannerService {
     })
   }
 
+  /**
+   * The board of "Tất cả việc": every unfinished task, whatever its day, plus the ones done in
+   * the last `BOARD_DONE_DAYS` days (an old "Hoàn thành" column would only grow).
+   */
+  async board(userId: string, now = new Date()) {
+    return this.prisma.plannerTask.findMany({
+      where: {
+        userId,
+        OR: [
+          { status: { not: 'DONE' } },
+          {
+            completedAt: {
+              gte: new Date(now.getTime() - BOARD_DONE_DAYS * DAY_MS),
+            },
+          },
+        ],
+      },
+      orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    })
+  }
+
   /** Keyword, filters, sort and pages from `plannerListSpec`, only the user's own tasks. */
   async list(userId: string, query: ListQuery) {
     const { where, ...args } = toPrismaListArgs<
@@ -154,31 +180,68 @@ export class PlannerService {
   /**
    * Another user's id is a 404 (P2025), like a missing one. Moving to DONE stamps `completedAt`
    * (kept when it was done already, e.g. a reorder in the DONE column); leaving DONE clears it.
-   * The row is locked between the read and the write, so two PATCHes at once log true diffs.
+   * The first time a repeating task is done it hands its rule to a new task on its next day
+   * (`nextRepeatDay` of its day, or of today when it has none), so reopening and finishing it
+   * again creates no second copy. The row is locked between the read and the write, so two
+   * PATCHes at once log true diffs.
    */
   async update(
     userId: string,
     id: string,
     { date, ...data }: UpdatePlannerTaskDto,
+    now = new Date(),
   ): Promise<PlannerTask> {
-    const [before, task, at] = await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT 1 FROM planner_tasks WHERE id = ${id}::uuid AND user_id = ${userId}::uuid FOR UPDATE`
-      const before = await tx.plannerTask.findUniqueOrThrow({
-        where: { id, userId },
-      })
-      const completedAt =
-        data.status &&
-        (data.status === 'DONE' ? (before.completedAt ?? new Date()) : null)
-      const task = await tx.plannerTask.update({
-        where: { id, userId },
-        data: { ...data, date: day(date), completedAt },
-      })
-      // Stamped under the lock, so the log keeps the order the writes happened in
-      return [before, task, new Date()] as const
-    })
+    const [before, task, next, at] = await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM planner_tasks WHERE id = ${id}::uuid AND user_id = ${userId}::uuid FOR UPDATE`
+        const before = await tx.plannerTask.findUniqueOrThrow({
+          where: { id, userId },
+        })
+        const completedAt =
+          data.status &&
+          (data.status === 'DONE' ? (before.completedAt ?? now) : null)
+        const finishes =
+          data.status === 'DONE' && !before.completedAt && before.repeat
+        const task = await tx.plannerTask.update({
+          where: { id, userId },
+          data: {
+            ...data,
+            date: day(date),
+            completedAt,
+            ...(finishes && { repeat: null }),
+          },
+        })
+        const next = finishes
+          ? await tx.plannerTask.create({
+              data: {
+                userId,
+                title: task.title,
+                note: task.note,
+                priority: task.priority,
+                startMinute: task.startMinute,
+                durationMinutes: task.durationMinutes,
+                color: task.color,
+                repeat: before.repeat,
+                position: await this.endOf(userId, 'TODO', tx),
+                date: toDay(
+                  nextRepeatDay(
+                    before.repeat!,
+                    task.date
+                      ? task.date.toISOString().slice(0, 10)
+                      : toDateKey(now),
+                  ),
+                ),
+              },
+            })
+          : null
+        // Stamped under the lock, so the log keeps the order the writes happened in
+        return [before, task, next, new Date()] as const
+      },
+    )
     const was = snapshot(before)
-    const now = snapshot(task)
-    const changed = FIELDS.filter((field) => was[field] !== now[field])
+    const changed = FIELDS.filter(
+      (field) => was[field] !== snapshot(task)[field],
+    )
     if (!isNoise(changed))
       await this.record(
         userId,
@@ -188,7 +251,20 @@ export class PlannerService {
         snapshot(task, changed),
         at,
       )
+    if (next) await this.record(userId, next, 'CREATED', null, snapshot(next))
     return task
+  }
+
+  /** Every unfinished task dated before today moves to today; returns how many moved. */
+  async rollOver(userId: string, now = new Date()): Promise<{ moved: number }> {
+    const today = toDateKey(now)
+    const overdue = await this.prisma.plannerTask.findMany({
+      where: { userId, status: { not: 'DONE' }, date: { lt: toDay(today) } },
+      select: { id: true },
+    })
+    for (const { id } of overdue)
+      await this.update(userId, id, { date: today }, now)
+    return { moved: overdue.length }
   }
 
   async remove(userId: string, id: string): Promise<void> {
@@ -283,8 +359,12 @@ export class PlannerService {
   }
 
   /** Position after the last card of a column. */
-  private async endOf(userId: string, status: PlannerTask['status']) {
-    const last = await this.prisma.plannerTask.findFirst({
+  private async endOf(
+    userId: string,
+    status: PlannerTask['status'],
+    db: Pick<PrismaService, 'plannerTask'> = this.prisma,
+  ) {
+    const last = await db.plannerTask.findFirst({
       where: { userId, status },
       orderBy: { position: 'desc' },
       select: { position: true },

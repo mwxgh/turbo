@@ -13,8 +13,8 @@ const published = { status: StudioStatus.PUBLISHED }
 export const STUDIO_ACTIVE_DAYS = 7
 
 /**
- * Studio in the planner (ADR 0039): one lesson a day for whoever studied in the last
- * STUDIO_ACTIVE_DAYS days, pointing at the last lesson left half done.
+ * Studio in the planner (ADR 0039), for whoever studied in the last STUDIO_ACTIVE_DAYS days: one
+ * lesson a day, pointing at the last lesson left half done, and the lessons due for review.
  */
 @Injectable()
 export class StudioAgendaSource {
@@ -36,25 +36,35 @@ export class StudioAgendaSource {
   }
 
   async today(userId: string, now: Date): Promise<AgendaItem[]> {
-    const rows = await this.prisma.studioProgress.findMany({
-      where: {
-        userId,
-        updatedAt: { gte: this.since(now) },
-        lesson: this.visible,
-      },
-      orderBy: { updatedAt: 'desc' },
-      select: {
-        completedAt: true,
-        updatedAt: true,
-        lesson: {
-          select: {
-            slug: true,
-            title: true,
-            track: { select: { slug: true } },
+    const [rows, due] = await Promise.all([
+      this.prisma.studioProgress.findMany({
+        where: {
+          userId,
+          updatedAt: { gte: this.since(now) },
+          lesson: this.visible,
+        },
+        orderBy: { updatedAt: 'desc' },
+        select: {
+          completedAt: true,
+          updatedAt: true,
+          lesson: {
+            select: {
+              slug: true,
+              title: true,
+              track: { select: { slug: true } },
+            },
           },
         },
-      },
-    })
+      }),
+      // Same filter as the api's LearnService review round
+      this.prisma.studioProgress.count({
+        where: {
+          userId,
+          reviewAt: { lte: now },
+          lesson: { ...this.visible, questions: { some: {} } },
+        },
+      }),
+    ])
     if (!rows.length) return []
     const today = toDateKey(now)
     const studied = rows.some(
@@ -78,6 +88,18 @@ export class StudioAgendaSource {
           : '/studio',
         done: studied,
       },
+      ...(due
+        ? [
+            {
+              app: 'studio' as const,
+              key: 'studio:review',
+              title: `Ôn tập Studio: ${due} bài`,
+              short: `${due} bài ôn`,
+              href: '/studio/review',
+              done: false,
+            },
+          ]
+        : []),
     ]
   }
 }

@@ -96,6 +96,16 @@ export const PlannerPriority = {
 
 export type PlannerPriority = (typeof PlannerPriority)[keyof typeof PlannerPriority]
 
+/** How a task comes back once it is done: the next one is created on its next day */
+export const PlannerRepeat = {
+  DAILY: 'DAILY',
+  WEEKDAYS: 'WEEKDAYS',
+  WEEKLY: 'WEEKLY',
+  MONTHLY: 'MONTHLY',
+} as const
+
+export type PlannerRepeat = (typeof PlannerRepeat)[keyof typeof PlannerRepeat]
+
 export const PlannerActivityAction = {
   CREATED: 'CREATED',
   UPDATED: 'UPDATED',

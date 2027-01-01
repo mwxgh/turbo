@@ -48,7 +48,7 @@ describe('AgendaService', () => {
             key: 'planner:tasks',
             title: '1 việc hôm nay',
             short: '1 việc',
-            href: '/planner/tasks',
+            href: '/planner',
             done: false,
           },
         ]),

@@ -16,6 +16,27 @@ describe('parseQuickAdd', () => {
     })
   })
 
+  it('reads a repeat, starting today when no day is said', () => {
+    expect(parse('chạy bộ mỗi ngày 6h sáng')).toMatchObject({
+      title: 'chạy bộ',
+      repeat: 'DAILY',
+      date: '2026-11-24',
+      startMinute: 360,
+      parts: ['Hằng ngày', '06:00', 'Hôm nay'],
+    })
+    expect(parse('họp nhóm hằng tuần thứ 6')).toMatchObject({
+      title: 'họp nhóm',
+      repeat: 'WEEKLY',
+      date: '2026-11-27',
+    })
+    expect(parse('đóng tiền nhà hàng tháng').repeat).toBe('MONTHLY')
+    expect(parse('standup thứ 2-6 9h')).toMatchObject({
+      title: 'standup',
+      repeat: 'WEEKDAYS',
+    })
+    expect(parse('Mua sữa').repeat).toBeUndefined()
+  })
+
   it('reads the day words', () => {
     expect(parse('nộp báo cáo hôm nay').date).toBe('2026-11-24')
     expect(parse('nộp báo cáo mai').date).toBe('2026-11-25')

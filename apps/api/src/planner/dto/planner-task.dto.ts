@@ -1,6 +1,11 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger'
 
-import { PlannerActivityAction, PlannerPriority, PlannerStatus } from '@repo/db'
+import {
+  PlannerActivityAction,
+  PlannerPriority,
+  PlannerRepeat,
+  PlannerStatus,
+} from '@repo/db'
 import {
   DateStringField,
   EnumField,
@@ -39,6 +44,14 @@ export class CreatePlannerTaskDto {
   /** Order in the board column; omitted = end of the column */
   @NumberField({ optional: true })
   position?: number
+
+  /** Done, the task comes back on its next day; null = once */
+  @EnumField(PlannerRepeat, {
+    optional: true,
+    nullable: true,
+    enumName: 'PlannerRepeat',
+  })
+  repeat?: PlannerRepeat | null
 }
 
 export class UpdatePlannerTaskDto extends PartialType(CreatePlannerTaskDto) {}
@@ -68,6 +81,14 @@ export class PlannerTaskDto {
   @ApiProperty() durationMinutes: number
   @ApiProperty() color: string
   @ApiProperty() position: number
+  @ApiProperty({
+    enum: PlannerRepeat,
+    enumName: 'PlannerRepeat',
+    nullable: true,
+  })
+  repeat: PlannerRepeat | null
+  @ApiProperty({ format: 'date-time', nullable: true, type: String })
+  completedAt: string | null
   @ApiProperty({ format: 'date-time' }) createdAt: string
   @ApiProperty({ format: 'date-time' }) updatedAt: string
 }

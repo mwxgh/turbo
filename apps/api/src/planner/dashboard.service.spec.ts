@@ -20,10 +20,9 @@ const task = (id: string, date: string, status = 'TODO') => ({
 describe('PlannerDashboardService', () => {
   let service: PlannerDashboardService
   const prisma = {
-    plannerTask: { findMany: vi.fn(), count: vi.fn() },
+    plannerTask: { findMany: vi.fn() },
     plannerHabit: { findMany: vi.fn() },
     plannerJournalEntry: { findMany: vi.fn(), findFirst: vi.fn() },
-    plannerNote: { findMany: vi.fn() },
   }
 
   const agendaItems = [{ key: 'lingo:review' }]
@@ -49,6 +48,11 @@ describe('PlannerDashboardService', () => {
         task('b', '2026-12-05'),
         task('c', '2026-12-01', 'DONE'),
       ])
+      // overdue
+      .mockResolvedValueOnce([
+        task('o1', '2026-11-20'),
+        task('o2', '2026-12-04'),
+      ])
       // coming up
       .mockResolvedValueOnce([task('d', '2026-12-07')])
       // done tasks: Thu 3rd (Vietnam) and today
@@ -56,7 +60,6 @@ describe('PlannerDashboardService', () => {
         { completedAt: new Date('2026-12-03T05:00:00Z') },
         { completedAt: new Date('2026-12-05T02:00:00Z') },
       ])
-    prisma.plannerTask.count.mockResolvedValue(2)
     prisma.plannerHabit.findMany.mockResolvedValue([
       {
         id: 'h1',
@@ -82,7 +85,6 @@ describe('PlannerDashboardService', () => {
       body: 'Hi',
     }
     prisma.plannerJournalEntry.findFirst.mockResolvedValue(checkin)
-    prisma.plannerNote.findMany.mockResolvedValue([])
 
     const dash = await service.dashboard(userId, now)
 
@@ -121,12 +123,14 @@ describe('PlannerDashboardService', () => {
     expect(dash.agenda).toBe(agendaItems)
     expect(agenda.today).toHaveBeenCalledWith(userId, now)
     expect(dash.checkin).toBe(checkin)
-    expect(prisma.plannerTask.count).toHaveBeenCalledWith({
+    expect(dash.overdue.map((t) => t.id)).toEqual(['o1', 'o2'])
+    expect(prisma.plannerTask.findMany).toHaveBeenNthCalledWith(2, {
       where: {
         userId,
         status: { not: 'DONE' },
         date: { lt: day('2026-12-05') },
       },
+      orderBy: [{ date: 'asc' }, { position: 'asc' }],
     })
   })
 })

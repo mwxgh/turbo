@@ -3,9 +3,10 @@
 import Link from 'next/link'
 
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Check, ChevronRight } from 'pulsoicon-react'
+import { ArrowLeft, ArrowRight, Check, ChevronRight } from 'pulsoicon-react'
 
 import type { StudioLevel } from '@repo/types'
+import { buttonVariants } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
 
 import { type TrackLesson, trackQueryOptions } from '@/lib/queries/studio'
@@ -32,7 +33,7 @@ export function TrackView({ slug }: { slug: string }) {
     <>
       <div className="flex flex-col gap-3">
         <Link
-          href={`/studio/${category.segment}`}
+          href={`/studio/library?category=${category.segment}`}
           className="flex w-fit items-center gap-1.5 rounded-sm text-sm
             text-muted-foreground outline-none hover:text-foreground
             focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -51,10 +52,10 @@ export function TrackView({ slug }: { slug: string }) {
         {next && (
           <Link
             href={lessonHref(track.slug, next.slug)}
-            className="w-fit text-sm font-medium text-emerald-700
-              underline-offset-4 hover:underline dark:text-emerald-300"
+            className={cn(buttonVariants(), 'w-fit')}
           >
             {done ? 'Học tiếp' : 'Bắt đầu'}: {next.title}
+            <ArrowRight aria-hidden />
           </Link>
         )}
       </div>

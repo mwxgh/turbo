@@ -1,6 +1,6 @@
 import { addDays, getDay } from 'date-fns'
 
-import type { PlannerPriority } from '@repo/types'
+import type { PlannerPriority, PlannerRepeat } from '@repo/types'
 
 import { dayKey, formatMinute, parseDay } from './planner'
 
@@ -12,6 +12,7 @@ export interface QuickAdd {
   startMinute: number | null
   durationMinutes?: number
   priority?: PlannerPriority
+  repeat?: PlannerRepeat
   /** What was understood, in words, for the chips under the box ("Ngày mai", "09:00" …) */
   parts: string[]
 }
@@ -63,7 +64,8 @@ const E = String.raw`(?![\p{L}\p{N}])`
 /**
  * Reads "họp nhóm 9h sáng mai !cao" the way a person writes it: the day (hôm nay, mai, ngày
  * kia, thứ hai … chủ nhật, 24/11), the time (9h, 9h30, 14:30, 3 giờ chiều), a length (45 phút,
- * 2 tiếng) and `!cao` / `!thap`. What is left is the title. No AI: plain rules, so it works
+ * 2 tiếng), a repeat (mỗi ngày, hằng tuần, hàng tháng, thứ 2-6; starts today when no day is
+ * said) and `!cao` / `!thap`. What is left is the title. No AI: plain rules, so it works
  * offline and gives the same answer every time.
  */
 export function parseQuickAdd(input: string, today: string): QuickAdd {
@@ -99,6 +101,24 @@ export function parseQuickAdd(input: string, today: string): QuickAdd {
     cut.push([index, end])
     return match
   }
+
+  // Repeat, before the day: "mỗi ngày" is not a date
+  const REPEAT_WORDS = {
+    ngay: 'DAILY',
+    tuan: 'WEEKLY',
+    thang: 'MONTHLY',
+  } as const
+  const REPEAT_LABELS = {
+    DAILY: 'Hằng ngày',
+    WEEKDAYS: 'Thứ 2 – 6',
+    WEEKLY: 'Hằng tuần',
+    MONTHLY: 'Hằng tháng',
+  } as const
+  const every = take(`${B}(?:moi|hang) (ngay|tuan|thang)${E}`)
+  if (every) result.repeat = REPEAT_WORDS[every[1] as keyof typeof REPEAT_WORDS]
+  else if (take(`${B}(?:thu 2 ?- ?6|t2 ?- ?6|ngay thuong)${E}`))
+    result.repeat = 'WEEKDAYS'
+  if (result.repeat) parts.push(REPEAT_LABELS[result.repeat])
 
   // Day
   const todayDate = parseDay(today)
@@ -202,6 +222,12 @@ export function parseQuickAdd(input: string, today: string): QuickAdd {
   } else if (take(`${B}!vua${E}`)) {
     result.priority = 'MEDIUM'
     parts.push('Ưu tiên vừa')
+  }
+
+  // A repeat with no day said starts today
+  if (result.repeat && result.date === null) {
+    result.date = today
+    parts.push('Hôm nay')
   }
 
   // Title: the text without what was understood

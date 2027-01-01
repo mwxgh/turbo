@@ -1,37 +1,10 @@
 'use client'
 
-import {
-  BookOpen,
-  Cloud,
-  Code,
-  Cpu,
-  Database,
-  FolderPlus,
-  Layers,
-  LayoutDashboard,
-  type PulsoIcon,
-  Puzzle,
-  Route,
-  ShieldCheck,
-  Wrench,
-} from 'pulsoicon-react'
+import { LayoutDashboard, Library, RotateCcw, Route } from 'pulsoicon-react'
 
 import type { Me } from '@repo/types'
 
 import { type SectionGroup, SectionNav } from '@/components/section-nav'
-import { CATEGORIES, type CategoryInfo } from '@/lib/studio'
-
-const CATEGORY_ICONS: Record<CategoryInfo['segment'], PulsoIcon> = {
-  languages: Code,
-  frameworks: Layers,
-  patterns: Puzzle,
-  fundamentals: BookOpen,
-  tools: Wrench,
-  databases: Database,
-  devops: Cloud,
-  'computer-science': Cpu,
-  security: ShieldCheck,
-}
 
 const STUDIO_GROUPS: SectionGroup[] = [
   {
@@ -39,20 +12,8 @@ const STUDIO_GROUPS: SectionGroup[] = [
     links: [
       { href: '/studio', label: 'Tổng quan', icon: LayoutDashboard },
       { href: '/studio/roadmaps', label: 'Lộ trình', icon: Route },
-    ],
-  },
-  {
-    label: 'Chủ đề',
-    links: CATEGORIES.map((c) => ({
-      href: `/studio/${c.segment}`,
-      label: c.label,
-      icon: CATEGORY_ICONS[c.segment],
-    })),
-  },
-  {
-    label: 'Công cụ',
-    links: [
-      { href: '/studio/generator', label: 'Tạo project', icon: FolderPlus },
+      { href: '/studio/library', label: 'Thư viện', icon: Library },
+      { href: '/studio/review', label: 'Ôn tập', icon: RotateCcw },
     ],
   },
 ]
