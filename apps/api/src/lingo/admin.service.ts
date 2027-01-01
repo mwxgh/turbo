@@ -56,7 +56,7 @@ export interface ImportResult {
 export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
-    // Absent in scripts (content-import): the api re-indexes at start
+    // Absent in scripts (content-import): the api re-indexes at start or from /admin/system
     @Optional() private readonly search?: CardSearchService,
     @Optional() private readonly notifications?: NotificationsService,
   ) {}
@@ -206,10 +206,12 @@ export class AdminService {
       return true
     })
 
-    // Nested creates (questions) need one create per item
-    const created = await this.prisma.$transaction(
-      fresh.map(({ item, index }) =>
-        this.prisma.lingoItem.create({
+    // One create per item (nested questions), not one transaction: a parallel run writing
+    // the same text must cost that item only, not the whole batch
+    const ids: string[] = []
+    for (const { item, index } of fresh)
+      try {
+        const created = await this.prisma.lingoItem.create({
           data: itemCreateData(
             exam,
             section,
@@ -219,13 +221,19 @@ export class AdminService {
             batchId,
           ),
           select: { id: true },
-        }),
-      ),
-    )
+        })
+        ids.push(created.id)
+      } catch (error) {
+        if (
+          !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+          error.code !== 'P2002'
+        )
+          throw error
+      }
     return {
-      ids: created.map((item) => item.id),
-      succeeded: fresh.length,
-      duplicates: valid.length - fresh.length,
+      ids,
+      succeeded: ids.length,
+      duplicates: valid.length - ids.length,
       failed: errors.length,
       errors,
     }
@@ -261,6 +269,12 @@ export class AdminService {
     return paginated(items, total, query)
   }
 
+  /** Rebuilds the card search index: `content:import` writes straight to the database and cannot reach it. */
+  async reindexSearch() {
+    await this.search?.reindexAll()
+    return { engine: this.search?.engine ?? 'database' }
+  }
+
   async setStatus(ids: string[], status: LingoContentStatus) {
     if (status === LingoContentStatus.PUBLISHED) {
       // Photo parts (TOEIC Part 1) cannot go out without their photo
@@ -274,6 +288,19 @@ export class AdminService {
       if (needsPhoto.length)
         throw new BadRequestException(
           `${needsPhoto.length} photo item(s) have no photo yet: upload one first`,
+        )
+    } else {
+      // Learners draw a published test's items without looking at their status
+      const live = await this.prisma.lingoTest.findFirst({
+        where: {
+          status: LingoContentStatus.PUBLISHED,
+          items: { some: { itemId: { in: ids } } },
+        },
+        select: { title: true },
+      })
+      if (live)
+        throw new BadRequestException(
+          `Item(s) belong to the published test "${live.title}": take the test down first`,
         )
     }
     const { count } = await this.prisma.lingoItem.updateMany({

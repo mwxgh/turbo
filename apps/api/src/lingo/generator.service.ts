@@ -36,8 +36,6 @@ const QUESTIONS_PER_CALL = 10
 const CONCURRENCY = 3
 /** Rounds of top-up generation per part (Part 7 items vary in size, some come out invalid). */
 const ROUNDS = 3
-/** A RUNNING batch older than this was cut off by a restart. */
-const STALE_MS = 2 * 60 * 60 * 1000
 
 export interface GenerateItemsInput {
   exam: string
@@ -147,13 +145,13 @@ export class GeneratorService implements OnModuleInit {
     private readonly notifications: NotificationsService,
   ) {}
 
-  /** Runs live in this process: one cut off by a restart will never finish. */
+  /**
+   * Runs live in this process: one cut off by a restart will never finish.
+   * shortcut: assumes one api instance (deploy/docker-compose.yml); key batches by instance before scaling out.
+   */
   async onModuleInit() {
     await this.prisma.lingoBatch.updateMany({
-      where: {
-        status: LingoBatchStatus.RUNNING,
-        createdAt: { lt: new Date(Date.now() - STALE_MS) },
-      },
+      where: { status: LingoBatchStatus.RUNNING },
       data: { status: LingoBatchStatus.FAILED, message: 'Interrupted' },
     })
   }

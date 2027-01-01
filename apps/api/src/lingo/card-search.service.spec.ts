@@ -51,6 +51,21 @@ describe('CardSearchService', () => {
     })
   })
 
+  it('falls back to Postgres when Elasticsearch fails', async () => {
+    const index = indexMock()
+    index.search.mockRejectedValue(new Error('index_not_found_exception'))
+    const findMany = vi.fn().mockResolvedValue([row('1')])
+    const service = new CardSearchService(
+      prismaWith(findMany),
+      index as unknown as SearchIndex,
+    )
+
+    const result = await service.search('u1', 'contract')
+
+    expect(result.engine).toBe('database')
+    expect(result.items).toEqual([expect.objectContaining({ id: '1' })])
+  })
+
   it('with Elasticsearch, filters to system decks and the user’s own', async () => {
     const index = indexMock()
     const service = new CardSearchService(

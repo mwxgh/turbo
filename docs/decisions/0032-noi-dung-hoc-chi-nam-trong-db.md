@@ -19,7 +19,7 @@ Thay phần "nội dung khởi đầu trong `studio-content.ts`, seed" của ADR
 
 - Nội dung học (Studio: track, bài, quiz, lộ trình; Lingo: câu hỏi, đề, bộ từ vựng, giáo trình) **CHỈ** nằm trong DB. **KHÔNG ĐƯỢC** để trong file TS / JSON của repo, trong `seed.ts` hay trong migration mới.
 - Seed chỉ tạo admin đầu tiên (bảng mẫu `hellos` đã bỏ, migration `20261210090000_drop_hellos`).
-- Nội dung đi vào DB bằng một đường: file JSON **ngoài repo** → `pnpm --filter api content:import <file> --dry-run` (kiểm tra schema) → audit nội dung → nạp DB local → kiểm tra trên app → nạp prod qua SSH tunnel (`DATABASE_URL=… content:import <file> --remote`).
+- Nội dung đi vào DB bằng một đường: file JSON **ngoài repo** → `pnpm --filter api content:import <file> --dry-run` (kiểm tra schema) → audit nội dung → nạp DB local → kiểm tra trên app → nạp prod qua SSH tunnel (`DATABASE_URL=… content:import <file> --remote`) → `/admin/system` › _Dựng lại index_ (script không tới được Elasticsearch, thẻ mới chưa tìm thấy cho tới lúc đó).
 - Script chạy lại an toàn: Studio theo slug (bài theo track + slug, quiz và bước lộ trình được thay), Lingo theo hash nội dung / tên đề / từ của bộ.
 - Prod chỉ nạp được sau khi migration cùng schema đã lên prod (ví dụ enum category mới).
 - e2e dùng dữ liệu test giả trong `apps/e2e/fixtures/` và `apps/api/test/lingo-content.ts`, nạp bằng cùng đường import. Đây không phải nội dung học.

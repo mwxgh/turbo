@@ -62,6 +62,12 @@ export class AdminController {
     return this.admin.setStatus(body.ids, body.status)
   }
 
+  @Post('search/reindex')
+  @HttpCode(HttpStatus.OK)
+  reindexSearch() {
+    return this.admin.reindexSearch()
+  }
+
   @Get('batches')
   batches() {
     return this.admin.batches()

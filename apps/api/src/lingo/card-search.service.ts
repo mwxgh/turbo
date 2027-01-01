@@ -138,64 +138,81 @@ export class CardSearchService implements OnApplicationBootstrap {
     q: string,
     exam?: string,
   ): Promise<{ engine: string; items: CardHit[] }> {
+    if (this.index)
+      try {
+        return {
+          engine: 'elasticsearch',
+          items: await this.searchIndex(this.index, userId, q, exam),
+        }
+      } catch (error) {
+        // Down, out of memory, or the index is still being built after a deploy
+        this.logger.warn(`search fell back to the database: ${String(error)}`)
+      }
     return {
-      engine: this.engine,
-      items: this.index
-        ? await this.index.search<CardHit>(INDEX, {
-            size: LIMIT,
-            _source: { excludes: ['extensions', 'ownerId', 'exam'] },
-            query: {
+      engine: 'database',
+      items: await this.searchDatabase(userId, q, exam),
+    }
+  }
+
+  private searchIndex(
+    index: SearchIndex,
+    userId: string,
+    q: string,
+    exam?: string,
+  ) {
+    return index.search<CardHit>(INDEX, {
+      size: LIMIT,
+      _source: { excludes: ['extensions', 'ownerId', 'exam'] },
+      query: {
+        bool: {
+          // Ranked: whole term > phrase in term / meaning > all words (typos ok) > word starts
+          should: [
+            { term: { 'term.exact': { value: q, boost: 20 } } },
+            { match_phrase: { term: { query: q, boost: 8 } } },
+            { match_phrase: { meaningVi: { query: q, boost: 6 } } },
+            // Typos in the English term only (1 edit from 4 letters, 2 from 8);
+            // short Vietnamese syllables would match each other ("dat" ~ "day")
+            {
+              match: {
+                term: {
+                  query: q,
+                  operator: 'and',
+                  fuzziness: 'AUTO:4,8',
+                  boost: 4,
+                },
+              },
+            },
+            {
+              multi_match: {
+                query: q,
+                fields: ['meaningVi^2', 'extensions', 'example^0.5'],
+                operator: 'and',
+              },
+            },
+            // No fuzziness on n-grams: "dong" would match "donate"
+            {
+              match: {
+                'term.prefix': { query: q, operator: 'and', boost: 2 },
+              },
+            },
+          ],
+          minimum_should_match: 1,
+          filter: [
+            {
               bool: {
-                // Ranked: whole term > phrase in term / meaning > all words (typos ok) > word starts
                 should: [
-                  { term: { 'term.exact': { value: q, boost: 20 } } },
-                  { match_phrase: { term: { query: q, boost: 8 } } },
-                  { match_phrase: { meaningVi: { query: q, boost: 6 } } },
-                  // Typos in the English term only (1 edit from 4 letters, 2 from 8);
-                  // short Vietnamese syllables would match each other ("dat" ~ "day")
                   {
-                    match: {
-                      term: {
-                        query: q,
-                        operator: 'and',
-                        fuzziness: 'AUTO:4,8',
-                        boost: 4,
-                      },
-                    },
+                    bool: { must_not: { exists: { field: 'ownerId' } } },
                   },
-                  {
-                    multi_match: {
-                      query: q,
-                      fields: ['meaningVi^2', 'extensions', 'example^0.5'],
-                      operator: 'and',
-                    },
-                  },
-                  // No fuzziness on n-grams: "dong" would match "donate"
-                  {
-                    match: {
-                      'term.prefix': { query: q, operator: 'and', boost: 2 },
-                    },
-                  },
-                ],
-                minimum_should_match: 1,
-                filter: [
-                  {
-                    bool: {
-                      should: [
-                        {
-                          bool: { must_not: { exists: { field: 'ownerId' } } },
-                        },
-                        { term: { ownerId: userId } },
-                      ],
-                    },
-                  },
-                  ...(exam ? [{ term: { exam } }] : []),
+                  { term: { ownerId: userId } },
                 ],
               },
             },
-          })
-        : await this.searchDatabase(userId, q, exam),
-    }
+            ...(exam ? [{ term: { exam } }] : []),
+          ],
+        },
+      },
+    })
   }
 
   private async searchDatabase(userId: string, q: string, exam?: string) {

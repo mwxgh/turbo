@@ -132,6 +132,10 @@ export async function importItems(input: {
   return run(() => post<ImportResult>('/lingo/admin/items/import', input))
 }
 
+export async function reindexCardSearch() {
+  return run(() => post<{ engine: string }>('/lingo/admin/search/reindex', {}))
+}
+
 export async function setItemStatus(ids: string[], status: string) {
   return run(() =>
     post<{ updated: number }>('/lingo/admin/items/status', { ids, status }),

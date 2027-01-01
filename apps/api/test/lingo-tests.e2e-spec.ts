@@ -330,6 +330,10 @@ describe('Lingo tests and AI generation (e2e)', () => {
     await as(admin)
       .post(`/admin/tests/${test.id}/status`, { status: 'PUBLISHED' })
       .expect(200)
+    // A published test keeps its items: rejecting one would not take it out of attempts
+    await as(admin)
+      .post('/admin/items/status', { ids: [ids[0]], status: 'REJECTED' })
+      .expect(400)
 
     const library = (await as(learner).get('/exams/TOEIC_LR/tests').expect(200))
       .body as { items: TestSummary[] }
