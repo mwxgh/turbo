@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
@@ -563,7 +564,12 @@ export class LearnService {
     if (!before?.completedAt)
       throw new BadRequestException('Finish the lesson before reviewing it')
     const schedule = nextReview(before.reviewStage, graded.passed, now)
-    await this.prisma.studioProgress.update({ where: key, data: schedule })
+    // Conditional on the stage read: a double submit moves the schedule once, not twice
+    const { count } = await this.prisma.studioProgress.updateMany({
+      where: { userId, lessonId, reviewStage: before.reviewStage },
+      data: schedule,
+    })
+    if (!count) throw new ConflictException('This review was already submitted')
     return { ...graded, nextReviewAt: schedule.reviewAt }
   }
 
