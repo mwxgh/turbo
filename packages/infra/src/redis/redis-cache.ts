@@ -11,7 +11,7 @@ export const escapeGlob = (value: string) => value.replace(/[*?[\]\\]/g, '\\$&')
  * JSON values in Redis – keys are relative to the client's `keyPrefix`:
  *
  *   const notes = await cache.getOrSet('notes:count', 60, () => prisma.plannerNote.count())
- *   await cache.delByPrefix('notes:') // after a write
+ *   await cache.del('notes:count') // after a write
  */
 @Injectable()
 export class RedisCache {
@@ -50,24 +50,5 @@ export class RedisCache {
 
   async del(...keys: string[]): Promise<number> {
     return keys.length ? this.redis.del(...keys) : 0
-  }
-
-  /** Delete every key starting with `prefix` (SCAN + UNLINK: safe on large databases). */
-  async delByPrefix(prefix: string): Promise<number> {
-    // keyPrefix is neither applied to SCAN patterns nor stripped from its
-    // replies, while UNLINK adds it again: match with it, delete without it
-    const keyPrefix = this.redis.options.keyPrefix ?? ''
-    const stream = this.redis.scanStream({
-      match: `${escapeGlob(keyPrefix + prefix)}*`,
-      count: 200,
-    })
-    let deleted = 0
-    for await (const keys of stream as AsyncIterable<string[]>) {
-      if (keys.length)
-        deleted += await this.redis.unlink(
-          ...keys.map((key) => key.slice(keyPrefix.length)),
-        )
-    }
-    return deleted
   }
 }

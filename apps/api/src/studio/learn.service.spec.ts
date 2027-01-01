@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common'
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PrismaService } from '@repo/db/nest'
 
 import { LearnService, quizPassed } from './learn.service'
+import { nextReview } from './review'
 
 const USER = '11111111-1111-4111-8111-111111111111'
 const LESSON = '22222222-2222-4222-8222-222222222222'
@@ -27,6 +32,7 @@ describe('LearnService', () => {
       findUnique: vi.fn(),
       upsert: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       count: vi.fn(),
     },
   }
@@ -543,18 +549,31 @@ describe('LearnService', () => {
         completedAt: new Date('2026-11-01'),
         reviewStage: 1,
       })
-      const day = 24 * 3600 * 1000
+      prisma.studioProgress.updateMany.mockResolvedValue({ count: 1 })
 
       const passed = await service.submitReview(USER, LESSON, [0, 1, 2], now)
       expect(passed).toMatchObject({ passed: true, score: 3 })
-      expect(passed.nextReviewAt).toEqual(new Date(now.getTime() + 7 * day))
-      expect(prisma.studioProgress.update).toHaveBeenLastCalledWith({
-        where: { userId_lessonId: { userId: USER, lessonId: LESSON } },
+      expect(passed.nextReviewAt).toEqual(nextReview(1, true, now).reviewAt)
+      expect(prisma.studioProgress.updateMany).toHaveBeenLastCalledWith({
+        where: { userId: USER, lessonId: LESSON, reviewStage: 1 },
         data: { reviewStage: 2, reviewAt: passed.nextReviewAt },
       })
 
       const failed = await service.submitReview(USER, LESSON, [1, 0, 0], now)
-      expect(failed.nextReviewAt).toEqual(new Date(now.getTime() + day))
+      expect(failed.nextReviewAt).toEqual(nextReview(1, false, now).reviewAt)
+    })
+
+    it('moves the schedule once when the same review is submitted twice', async () => {
+      prisma.studioLesson.findFirst.mockResolvedValue({ id: LESSON, questions })
+      prisma.studioProgress.findUnique.mockResolvedValue({
+        completedAt: new Date('2026-11-01'),
+        reviewStage: 1,
+      })
+      // The first submit already moved the stage on
+      prisma.studioProgress.updateMany.mockResolvedValue({ count: 0 })
+      await expect(
+        service.submitReview(USER, LESSON, [0, 1, 2], now),
+      ).rejects.toBeInstanceOf(ConflictException)
     })
 
     it('refuses a lesson not finished yet', async () => {

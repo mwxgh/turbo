@@ -28,12 +28,17 @@ import {
 import {
   SOCKET_NAMESPACE,
   type ServerToClientEvents,
+  sessionRoom,
   userRoom,
 } from '@repo/socket-events'
 
 import { AuthRegistration, env } from '../env'
 import type { CreateUploadDto } from '../files/dto/create-upload.dto'
-import { AVATAR_PREFIX, FilesService } from '../files/files.service'
+import {
+  AVATAR_PREFIX,
+  FilesService,
+  IMAGE_TYPES,
+} from '../files/files.service'
 import type { ChangePasswordDto } from './dto/change-password.dto'
 import type { LoginDto } from './dto/login.dto'
 import type { RegisterDto } from './dto/register.dto'
@@ -62,7 +67,6 @@ const ROTATION_GRACE_MS = 60_000
 const DAY_MS = 86_400_000
 
 /** Profile photos: small raster images only (no SVG: it can carry script). */
-export const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024
 
 /**
@@ -158,6 +162,7 @@ export class AuthService {
   async refresh(
     refreshToken: string | undefined,
     meta: ClientMeta,
+    retried = false,
   ): Promise<IssuedSession> {
     const parsed = refreshToken ? parseRefreshToken(refreshToken) : null
     if (!parsed) throw new UnauthorizedException()
@@ -197,7 +202,11 @@ export class AuthService {
         ...this.client(meta),
       },
     })
-    if (count === 0) return this.refresh(refreshToken, meta)
+    // One retry: a second lost race means the session keeps changing under us
+    if (count === 0) {
+      if (retried) throw new UnauthorizedException()
+      return this.refresh(refreshToken, meta, true)
+    }
     return this.tokensFor(session.user, session.id, token)
   }
 
@@ -217,7 +226,9 @@ export class AuthService {
       data: { revokedAt: new Date() },
     })
     // Only with the right refresh token: knowing a session id is not enough to end it
-    if (count > 0) await this.revoked.revoke(parsed.sessionId)
+    if (count === 0) return
+    await this.revoked.revoke(parsed.sessionId)
+    this.closeSockets(sessionRoom(parsed.sessionId))
   }
 
   /** The signed-in user, with a temporary URL of the profile photo. */
@@ -261,7 +272,7 @@ export class AuthService {
     return this.files.createUpload(dto, {
       prefix: `${AVATAR_PREFIX}${id}/`,
       maxBytes: AVATAR_MAX_BYTES,
-      contentTypes: AVATAR_TYPES,
+      contentTypes: IMAGE_TYPES,
     })
   }
 
@@ -317,13 +328,15 @@ export class AuthService {
     })
     await this.revoked.revoke(...ended.map((session) => session.id))
     // Sockets authenticate only on connect: close them; this device reconnects with its valid token
+    this.closeSockets(userRoom(id))
+  }
+
+  /** Closes the open sockets of a room (they authenticate only on connect); a failure is logged. */
+  private closeSockets(room: string) {
     try {
-      this.sockets
-        ?.of(SOCKET_NAMESPACE)
-        .in(userRoom(id))
-        .disconnectSockets(true)
+      this.sockets?.of(SOCKET_NAMESPACE).in(room).disconnectSockets(true)
     } catch (error) {
-      this.logger.warn(`Sockets of ${id} not closed: ${String(error)}`)
+      this.logger.warn(`Sockets of ${room} not closed: ${String(error)}`)
     }
   }
 

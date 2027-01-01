@@ -34,7 +34,7 @@ async function seedAdmin() {
   console.log(`Seeded admin ${email}.`)
 }
 
-/** Accounts and sample rows only: learning content goes to the database with `pnpm --filter api content:import` (ADR 0032). */
+/** The first admin only: learning content goes to the database with `pnpm --filter api content:import` (ADR 0032). */
 async function main() {
   await seedAdmin()
 }

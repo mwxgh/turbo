@@ -35,7 +35,11 @@ describe('@repo/infra/redis against a real Redis', () => {
   })
 
   afterAll(async () => {
-    await cache.delByPrefix('')
+    // Every key of this run (SCAN matches full names: keyPrefix is not applied to patterns)
+    const stream = redis.scanStream({ match: `${keyPrefix}*`, count: 200 })
+    for await (const keys of stream as AsyncIterable<string[]>)
+      if (keys.length)
+        await redis.unlink(...keys.map((key) => key.slice(keyPrefix.length)))
     await close()
   })
 
@@ -74,22 +78,6 @@ describe('@repo/infra/redis against a real Redis', () => {
     const load = vi.fn(() => Promise.resolve(undefined))
     expect(await cache.getOrSet('void', 60, load)).toBeUndefined()
     expect(await cache.get('void')).toBeUndefined()
-  })
-
-  it('delByPrefix removes only matching keys of this prefix', async () => {
-    for (let i = 0; i < 250; i++) await cache.set(`hellos:${i}`, i) // > one SCAN page
-    await cache.set('hellos*literal', 'glob chars are escaped')
-    await cache.set('other:1', 'kept')
-    const neighbour = redis.duplicate({ keyPrefix: `${keyPrefix}x` }) // e2e:<id>:xhellos:…
-    await neighbour.set('hellos:1', 'not ours')
-
-    expect(await cache.delByPrefix('hellos:')).toBe(250)
-    expect(await cache.get('hellos:0')).toBeUndefined()
-    expect(await cache.get('hellos*literal')).toBe('glob chars are escaped')
-    expect(await cache.get('other:1')).toBe('kept')
-    expect(await neighbour.get('hellos:1')).toBe('not ours')
-    await neighbour.del('hellos:1')
-    await neighbour.quit()
   })
 
   it('RedisThrottlerStorage counts per window and blocks over the limit', async () => {

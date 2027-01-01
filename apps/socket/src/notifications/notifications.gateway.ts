@@ -17,6 +17,7 @@ import {
   type ClientToServerEvents,
   SOCKET_NAMESPACE,
   type ServerToClientEvents,
+  sessionRoom,
   userRoom,
 } from '@repo/socket-events'
 
@@ -48,6 +49,7 @@ export class NotificationsGateway
 
   async handleConnection(client: AppSocket) {
     const user = (client.data as { user?: AuthUser }).user
-    if (user) await client.join(userRoom(user.id))
+    if (user)
+      await client.join([userRoom(user.id), sessionRoom(user.sessionId)])
   }
 }

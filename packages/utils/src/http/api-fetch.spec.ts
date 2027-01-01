@@ -19,13 +19,13 @@ describe('createApiFetch', () => {
     const fetchMock = respond(200, { id: 1 })
 
     await expect(
-      apiFetch('/hellos', {
+      apiFetch('/planner/tasks', {
         method: 'POST',
         body: '{}',
         headers: { 'x-trace': 't1' },
       }),
     ).resolves.toEqual({ id: 1 })
-    expect(fetchMock).toHaveBeenCalledWith(`${BASE}/hellos`, {
+    expect(fetchMock).toHaveBeenCalledWith(`${BASE}/planner/tasks`, {
       method: 'POST',
       body: '{}',
       headers: { 'content-type': 'application/json', 'x-trace': 't1' },
@@ -41,7 +41,7 @@ describe('createApiFetch', () => {
   it('returns null for 204 No Content', async () => {
     respond(204)
     await expect(
-      apiFetch('/hellos/1', { method: 'DELETE' }),
+      apiFetch('/planner/tasks/1', { method: 'DELETE' }),
     ).resolves.toBeNull()
   })
 
@@ -51,7 +51,7 @@ describe('createApiFetch', () => {
       message: ['message should not be empty', 'too long'],
     })
 
-    const error = await apiFetch('/hellos').catch((e: unknown) => e)
+    const error = await apiFetch('/planner/tasks').catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({
       status: 400,
@@ -62,7 +62,7 @@ describe('createApiFetch', () => {
 
   it('falls back to the status when the body has no message', async () => {
     respond(502)
-    await expect(apiFetch('/hellos')).rejects.toThrow(
+    await expect(apiFetch('/planner/tasks')).rejects.toThrow(
       'API request failed with status 502',
     )
   })

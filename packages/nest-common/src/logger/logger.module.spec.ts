@@ -10,8 +10,10 @@ import {
   requestId,
 } from './logger.module.js'
 
-const req = (headers: Record<string, string> = {}, url = '/api/hellos') =>
-  ({ headers, url }) as unknown as IncomingMessage
+const req = (
+  headers: Record<string, string> = {},
+  url = '/api/planner/tasks',
+) => ({ headers, url }) as unknown as IncomingMessage
 const res = (statusCode = 200, setHeader = vi.fn()) =>
   ({ statusCode, setHeader }) as unknown as ServerResponse
 
@@ -60,7 +62,7 @@ describe('pinoHttpOptions', () => {
       ignore: (req: IncomingMessage) => boolean
     }
     expect(autoLogging.ignore(req({}, '/api/health/live?x=1'))).toBe(true)
-    expect(autoLogging.ignore(req({}, '/api/hellos'))).toBe(false)
+    expect(autoLogging.ignore(req({}, '/api/planner/tasks'))).toBe(false)
   })
 
   it('logs 5xx and errors as error, 4xx as warn', () => {
@@ -71,16 +73,16 @@ describe('pinoHttpOptions', () => {
     expect(level(req(), res(200), new Error('boom'))).toBe('error')
   })
 
-  it('never serializes request headers', () => {
+  it('never serializes request headers or the query string', () => {
     const serialize = options.serializers!.req as (r: object) => object
     expect(
       serialize({
         id: '1',
         method: 'GET',
-        url: '/api/hellos',
+        url: '/api/planner/tasks?code=secret&state=x',
         headers: { authorization: 'Bearer secret' },
       }),
-    ).toEqual({ method: 'GET', url: '/api/hellos' })
+    ).toEqual({ method: 'GET', url: '/api/planner/tasks' })
   })
 })
 

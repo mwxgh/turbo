@@ -78,4 +78,19 @@ describe('JobRunner', () => {
       error: expect.stringContaining('ECONNREFUSED'),
     })
   })
+
+  it('lets shutdown wait for a running job', async () => {
+    set.mockResolvedValue('OK')
+    let finish!: () => void
+    const job = () => new Promise<void>((resolve) => (finish = resolve))
+    const run = runner.run('app.job', job)
+    await vi.waitFor(() => expect(finish).toBeDefined())
+    let closed = false
+    const close = runner.onModuleDestroy().then(() => (closed = true))
+    await Promise.resolve()
+    expect(closed).toBe(false)
+    finish()
+    await close
+    await expect(run).resolves.toBe(true)
+  })
 })

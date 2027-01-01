@@ -1,4 +1,4 @@
-import type { INestApplicationContext } from '@nestjs/common'
+import { type INestApplicationContext, Logger } from '@nestjs/common'
 import { IoAdapter } from '@nestjs/platform-socket.io'
 
 import { createAdapter } from '@socket.io/redis-adapter'
@@ -26,6 +26,10 @@ export class RedisIoAdapter extends IoAdapter {
     super(app)
     this.pub = redis.duplicate()
     this.sub = redis.duplicate()
+    // duplicate() does not copy listeners: without one, ioredis prints "Unhandled error event"
+    const logger = new Logger('RedisIoAdapter')
+    for (const client of [this.pub, this.sub])
+      client.on('error', (error: Error) => logger.error(error.message))
   }
 
   override createIOServer(port: number, options?: ServerOptions): Server {

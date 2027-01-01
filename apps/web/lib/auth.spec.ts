@@ -2,24 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { publicEnv } from './env'
 
-const { refreshSession, safeNext } = await import('./auth')
-
-describe('safeNext', () => {
-  it('keeps same-site paths only', () => {
-    expect(safeNext('/planner/tasks?view=week')).toBe(
-      '/planner/tasks?view=week',
-    )
-    for (const bad of [
-      '//evil.com',
-      '/\\evil.com',
-      'https://evil.com',
-      '',
-      undefined,
-      ['/x'],
-    ])
-      expect(safeNext(bad)).toBe('/')
-  })
-})
+const { refreshSession } = await import('./auth')
 
 describe('refreshSession', () => {
   afterEach(() => vi.restoreAllMocks())

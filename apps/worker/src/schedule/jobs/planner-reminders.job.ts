@@ -49,10 +49,14 @@ export class PlannerRemindersJob {
     return `${await this.send('evening')} sent`
   }
 
-  /** One notification per user with something still open; how many were sent. */
+  /**
+   * One notification per user with something still open; how many were sent. Throws after the
+   * loop when some users failed, so the run shows as failed in the admin.
+   */
   async send(moment: Moment, now = new Date()) {
     const day = toDateKey(now)
     let sent = 0
+    let failed = 0
     for (const userId of await this.agenda.users(now)) {
       try {
         const open = (await this.agenda.today(userId, now)).filter(
@@ -69,9 +73,11 @@ export class PlannerRemindersJob {
         ).length
       } catch (error) {
         // One user's failure does not stop the others
+        failed++
         this.logger.warn(`Reminder for ${userId} failed: ${String(error)}`)
       }
     }
+    if (failed) throw new Error(`${failed} failed, ${sent} sent`)
     return sent
   }
 }

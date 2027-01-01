@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { PrismaService } from '@repo/db/nest'
 import { AccessTokens } from '@repo/nest-common/auth'
-import { toDateKey } from '@repo/utils'
+import { addDaysToKey, toDateKey } from '@repo/utils'
 
 import { createApp } from './create-app'
 
@@ -318,12 +318,15 @@ describe('Planner (e2e)', () => {
     })
   })
 
-  it('brings a repeating task back once it is done, and rolls past days over to today', async () => {
+  it('brings a repeating task back after today once it is done, and rolls past days over to today', async () => {
     const mine = await userToken()
+    const today = toDateKey(new Date())
+    // Five weeks late
+    const late = addDaysToKey(today, -35)
     const created = await http()
       .post(tasks)
       .set('authorization', mine)
-      .send({ title: 'Weekly review', date: '2026-11-27', repeat: 'WEEKLY' })
+      .send({ title: 'Weekly review', date: late, repeat: 'WEEKLY' })
       .expect(201)
     const id = (created.body as Task).id
     // Done twice (reopened in between): one next occurrence only
@@ -334,9 +337,10 @@ describe('Planner (e2e)', () => {
         .send({ status })
         .expect(200)
     const range = await http()
-      .get(`${tasks}?from=2026-11-01&to=2026-12-31`)
+      .get(`${tasks}?from=${late}&to=${addDaysToKey(today, 7)}`)
       .set('authorization', mine)
       .expect(200)
+    // Done late: the next one comes on its weekday after today, not already overdue
     expect(
       (range.body as (Task & { repeat: string | null })[]).map((t) => [
         t.date?.slice(0, 10),
@@ -344,11 +348,15 @@ describe('Planner (e2e)', () => {
         t.repeat,
       ]),
     ).toEqual([
-      ['2026-11-27', 'DONE', null],
-      ['2026-12-04', 'TODO', 'WEEKLY'],
+      [late, 'DONE', null],
+      [addDaysToKey(today, 7), 'TODO', 'WEEKLY'],
     ])
 
-    const today = toDateKey(new Date())
+    await http()
+      .post(tasks)
+      .set('authorization', mine)
+      .send({ title: 'Call the bank', date: addDaysToKey(today, -10) })
+      .expect(201)
     const rolled = await http()
       .post(`${tasks}/roll-over`)
       .set('authorization', mine)
@@ -361,8 +369,19 @@ describe('Planner (e2e)', () => {
     expect(dash.body).toMatchObject({
       stats: { overdue: 0, tasksToday: { done: 0, total: 1 } },
       overdue: [],
-      tasks: [{ title: 'Weekly review', date: `${today}T00:00:00.000Z` }],
     })
+    expect(dash.body.tasks).toContainEqual(
+      expect.objectContaining({
+        title: 'Call the bank',
+        date: `${today}T00:00:00.000Z`,
+      }),
+    )
+    // The move is logged, so it can be undone
+    const activity = await http()
+      .get('/api/planner/activity')
+      .set('authorization', mine)
+      .expect(200)
+    expect(JSON.stringify(activity.body)).toContain(addDaysToKey(today, -10))
   })
 
   it('lists only the caller’s tasks, filtered, searched and paged', async () => {
