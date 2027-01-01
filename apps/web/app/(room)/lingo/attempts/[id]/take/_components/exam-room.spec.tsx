@@ -111,6 +111,7 @@ const conversation = (n: number) => ({
 
 describe('ExamRoom', () => {
   beforeEach(() => {
+    sessionStorage.clear()
     speak.mockReset()
     cancel.mockReset()
     vi.stubGlobal('speechSynthesis', {
@@ -374,6 +375,23 @@ describe('ExamRoom', () => {
       /^0?4:5\d|05:00$/,
     )
     spy.mockRestore()
+  })
+
+  it('keeps the first clock measure when Back restores the room with an old server time', () => {
+    const real = Date.now()
+    // Measured on the first visit: the device clock was right
+    sessionStorage.setItem('exam-clock-skew:a1', '0')
+    // Restored 20 minutes later with the serverNow of the first render
+    renderWithQuery(
+      <ExamRoom
+        attempt={attempt()}
+        exam={exam}
+        serverNow={real - 20 * 60_000}
+      />,
+    )
+    expect(screen.getByLabelText('Thời gian còn lại')).toHaveTextContent(
+      /^0?4:5\d|05:00$/,
+    )
   })
 
   it('shows the questions of one conversation together, numbered in the side list', async () => {

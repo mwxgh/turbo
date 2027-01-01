@@ -204,6 +204,21 @@ function QuestionBlock({
 }
 
 /**
+ * How far the server clock is ahead of the device's, measured on the first visit of an attempt.
+ * A page restored by Back / Forward comes from the router cache with an old `serverNow`, which
+ * would add the time away to the clock: the first measure is kept for the tab instead.
+ */
+function clockSkew(attemptId: string, serverNow: number | undefined): number {
+  if (serverNow === undefined) return 0
+  const key = `exam-clock-skew:${attemptId}`
+  const saved = sessionStorage.getItem(key)
+  if (saved !== null) return Number(saved)
+  const skew = serverNow - Date.now()
+  sessionStorage.setItem(key, String(skew))
+  return skew
+}
+
+/**
  * Test room in the style of the real exam: the questions of one item at a time (passage or
  * recording once, then its questions), the numbers of every question by part on the side. Keys:
  * A–D choose for the active question, ← → move, F flags. Each choice is saved at once, so a closed
@@ -236,10 +251,7 @@ export function ExamRoom({
   )
   const [flags, setFlags] = useState(() => questions.map((q) => q.flagged))
   const [submitting, setSubmitting] = useState(false)
-  // How far the device clock is behind the server's; the first render uses serverNow on both sides
-  const [skew] = useState(() =>
-    serverNow === undefined ? 0 : serverNow - Date.now(),
-  )
+  // The first render uses serverNow on both sides; then the device clock corrected by clockSkew
   const [now, setNow] = useState(() => serverNow ?? Date.now())
   /** Items whose recording was played (full test: once each) */
   const [played, setPlayed] = useState<ReadonlySet<string>>(new Set())
@@ -277,11 +289,12 @@ export function ExamRoom({
       : `/lingo/${attempt.exam}`
 
   useEffect(() => {
+    const skew = clockSkew(attempt.id, serverNow)
     const tick = () => setNow(Date.now() + skew)
     tick()
     const timer = setInterval(tick, 1000)
     return () => clearInterval(timer)
-  }, [skew])
+  }, [attempt.id, serverNow])
 
   useEffect(() => {
     shownAt.current = Date.now()

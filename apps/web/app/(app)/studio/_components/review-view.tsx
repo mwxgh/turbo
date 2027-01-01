@@ -10,15 +10,15 @@ import { ArrowRight, Check } from 'pulsoicon-react'
 import { Button } from '@repo/ui/components/button'
 import { Progress } from '@repo/ui/components/progress'
 import { toast } from '@repo/ui/components/sonner'
+import { daysBetween, toDateKey } from '@repo/utils'
 
+import { todayKey } from '@/lib/planner'
 import { reviewQueryOptions, studioKeys } from '@/lib/queries/studio'
 import { donePercent, lessonHref } from '@/lib/studio'
 import { submitReview } from '@/lib/studio-actions'
 
 import { Empty, PageHeading } from './learn-ui'
 import { QuizForm } from './quiz-form'
-
-const DAY = 24 * 3600 * 1000
 
 const dayLabel = (iso: string) =>
   new Date(iso).toLocaleDateString('vi-VN', {
@@ -124,11 +124,10 @@ export function ReviewView() {
               })
               return null
             }
+            // Calendar days in Vietnam: the review is due from the start of that day
             const days = Math.max(
               1,
-              Math.round(
-                (Date.parse(res.data.nextReviewAt) - Date.now()) / DAY,
-              ),
+              daysBetween(todayKey(), toDateKey(res.data.nextReviewAt)),
             )
             setNext((prev) => ({ ...prev, [lesson.id]: days }))
             // The round itself stays as loaded until it ends

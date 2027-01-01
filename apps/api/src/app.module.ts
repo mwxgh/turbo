@@ -18,7 +18,6 @@ import { createLoggerModule } from '@repo/nest-common/logger'
 
 import { AdminModule } from './admin/admin.module'
 import { AuthModule } from './auth/auth.module'
-import { loginThrottler } from './auth/login-throttler'
 import { env } from './env'
 import { FilesModule } from './files/files.module'
 import { HealthModule } from './health/health.module'
@@ -57,7 +56,6 @@ import { StudioModule } from './studio/studio.module'
       useFactory: (redis: Redis) => ({
         throttlers: [
           { limit: env.RATE_LIMIT, ttl: env.RATE_LIMIT_TTL_SECONDS * 1000 },
-          loginThrottler,
         ],
         storage: new RedisThrottlerStorage(redis),
       }),

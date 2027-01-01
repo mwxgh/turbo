@@ -60,12 +60,11 @@ export class OrdersController {
 
 ## Cấu hình (env của api)
 
-| Biến                     | Mặc định | Ý nghĩa                                                                                                                                                                                     |
-| ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RATE_LIMIT`             | `100`    | Số request tối đa / IP / cửa sổ (mức `default`)                                                                                                                                             |
-| `RATE_LIMIT_TTL_SECONDS` | `60`     | Độ dài cửa sổ; vượt limit thì IP bị chặn thêm đúng khoảng này                                                                                                                               |
-| `TRUST_PROXY`            | `0`      | Số proxy phía trước (load balancer, ingress). **Phải đặt** khi chạy sau proxy, nếu không mọi client chung một bộ đếm (IP của proxy)                                                         |
-| `AUTH_RATE_LIMIT`        | `10`     | Đăng nhập / đăng ký / đổi mật khẩu tối đa / IP / phút; đồng thời số lần đăng nhập / tài khoản / 15 phút (throttler `account`, `auth/login-throttler.ts`, đếm theo `login` dù đến từ IP nào) |
+| Biến                     | Mặc định | Ý nghĩa                                                                                                                             |
+| ------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `RATE_LIMIT`             | `100`    | Số request tối đa / IP / cửa sổ (mức `default`)                                                                                     |
+| `RATE_LIMIT_TTL_SECONDS` | `60`     | Độ dài cửa sổ; vượt limit thì IP bị chặn thêm đúng khoảng này                                                                       |
+| `TRUST_PROXY`            | `0`      | Số proxy phía trước (load balancer, ingress). **Phải đặt** khi chạy sau proxy, nếu không mọi client chung một bộ đếm (IP của proxy) |
 
 Sau Caddy (prod): `TRUST_PROXY=1`. Caddy đặt `X-Forwarded-For` = IP client (bỏ giá trị client tự gửi). Web gọi api trực tiếp (`API_URL` nội bộ, không qua Caddy) từ Server Components, Server Actions và `proxy.ts`, nên chuyển tiếp `X-Forwarded-For` nó nhận (`lib/api-server.ts`); thiếu bước này mọi user chung bộ đếm của IP container web. Vì web tin header này, cổng web chỉ được mở cho Caddy (`APP_BIND=127.0.0.1`, mặc định của `deploy/docker-compose.yml`); mở web ra ngoài thì client tự đặt `X-Forwarded-For` để né rate limit.
 
@@ -90,6 +89,7 @@ flowchart LR
 
 - **SSR của web dùng chung một bộ đếm**: Server Component / Server Action gọi api từ IP của server Next. Trang SSR gọi nhiều → tăng limit cho route đó, hoặc `@SkipThrottle()` nếu route chỉ web server gọi.
 - **e2e / Playwright** chạy mọi request từ localhost: `RATE_LIMIT=100000` trong `apps/api/vitest.e2e.config.ts` và `apps/e2e/playwright.config.ts`. Test chạy với `APP_ENV=dev` nên chung prefix `dev:` với máy dev; thử tay ngay sau khi chạy e2e có thể bị 429 tới khi cửa sổ hết hạn.
+- **Không giới hạn đăng nhập theo tài khoản**: throttler chặn trước khi kiểm tra mật khẩu, nên ai biết email/username của người khác cũng khoá được đăng nhập mật khẩu của họ (10 request / cửa sổ). Đoán mật khẩu từ nhiều IP đã bị argon2id làm chậm; đã thử trong v0.28.1 và gỡ ở v0.28.2.
 - Thêm mức limit khác (vd. `strict` cho auth): khai báo thêm phần tử trong `throttlers` của `ThrottlerModule.forRootAsync` (`app.module.ts`). `@nestjs/throttler` áp **mọi** throttler đã khai báo cho mọi route có guard, nên route thường phải bỏ mức mới bằng `@SkipThrottle({ strict: true })` hoặc dùng `skipIf` khi khai báo.
 
 ## Vì sao opt-in (không dùng guard global)
