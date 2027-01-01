@@ -2,7 +2,6 @@ import type { PulsoIcon } from 'pulsoicon-react'
 
 import {
   CalendarCheck,
-  FilePenLine,
   Languages,
   LayoutTemplate,
   ShieldCheck,
@@ -62,18 +61,6 @@ export const APPS: AppEntry[] = [
     status: 'ready',
     href: '/lingo',
     sections: true,
-  },
-  {
-    id: 'teach',
-    name: 'Lingo Teach',
-    description:
-      'Write, generate with AI, review and publish Lingo tests for learners',
-    icon: FilePenLine,
-    tone: 'bg-rose-500/10 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
-    status: 'ready',
-    href: '/teach',
-    sections: true,
-    adminOnly: true,
   },
   {
     id: 'admin',

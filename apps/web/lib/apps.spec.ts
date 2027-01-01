@@ -26,7 +26,6 @@ describe('app registry', () => {
       'studio',
       'planner',
       'lingo',
-      'teach',
     ])
   })
 

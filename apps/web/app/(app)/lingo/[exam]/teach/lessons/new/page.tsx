@@ -1,13 +1,13 @@
-import { LessonEditor } from '@/app/(app)/teach/_components/lesson-editor'
-import { TeachHeader } from '@/app/(app)/teach/_components/teach-header'
-import { DEFAULT_EXAM } from '@/lib/lingo'
+import { LessonEditor } from '@/app/(app)/lingo/[exam]/teach/_components/lesson-editor'
+import { TeachHeader } from '@/app/(app)/lingo/[exam]/teach/_components/teach-header'
 
 export const dynamic = 'force-dynamic'
 
 export default async function NewLessonPage({
+  params,
   searchParams,
-}: PageProps<'/teach/lessons/new'>) {
-  const { module } = await searchParams
+}: PageProps<'/lingo/[exam]/teach/lessons/new'>) {
+  const [{ exam }, { module }] = await Promise.all([params, searchParams])
   return (
     <>
       <TeachHeader
@@ -15,7 +15,7 @@ export default async function NewLessonPage({
         description="Bài mới ở trạng thái nháp cho tới khi bạn chọn xuất bản."
       />
       <LessonEditor
-        exam={DEFAULT_EXAM}
+        exam={exam}
         moduleId={typeof module === 'string' ? module : undefined}
       />
     </>

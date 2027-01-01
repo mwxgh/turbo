@@ -25,9 +25,10 @@ import {
   StatusDot,
   emptyClass,
   sectionHeadingClass,
-} from '@/app/(app)/teach/_components/panel'
+} from '@/app/(app)/lingo/[exam]/teach/_components/panel'
 import { useConfirm } from '@/components/confirm-dialog'
 import { withToast } from '@/lib/action-toast'
+import { teachHref } from '@/lib/lingo'
 import {
   type LessonModuleInput,
   deleteLessonModule,
@@ -277,7 +278,10 @@ export function LessonsAdmin({ exam }: { exam: string }) {
                 nativeButton={false}
                 render={
                   <Link
-                    href={`/teach/lessons/new?module=${encodeURIComponent(module.id)}`}
+                    href={teachHref(
+                      exam,
+                      `/lessons/new?module=${encodeURIComponent(module.id)}`,
+                    )}
                   />
                 }
               >
@@ -312,7 +316,7 @@ export function LessonsAdmin({ exam }: { exam: string }) {
               {module.lessons.map((lesson) => (
                 <li key={lesson.id}>
                   <Link
-                    href={`/teach/lessons/${lesson.id}`}
+                    href={teachHref(exam, `/lessons/${lesson.id}`)}
                     className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4
                       py-3 text-sm outline-none hover:bg-muted/50
                       focus-visible:ring-3 focus-visible:ring-ring/50"

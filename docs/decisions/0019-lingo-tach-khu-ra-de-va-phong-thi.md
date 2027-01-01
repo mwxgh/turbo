@@ -1,7 +1,7 @@
 ---
 title: '0019: Lingo tách khu ra đề và phòng thi trong cùng app web'
 status: draft
-decision: accepted
+decision: superseded by 0048
 date: 2026-11-21
 ---
 
