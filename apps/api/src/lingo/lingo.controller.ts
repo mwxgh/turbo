@@ -15,10 +15,11 @@ import { type AuthUser, CurrentUser } from '@repo/nest-common/auth/nest'
 import { CardSearchService } from './card-search.service'
 import { DashboardService } from './dashboard.service'
 import { UpdateGoalDto } from './dto/goal.dto'
-import { PodcastListQueryDto } from './dto/podcasts.dto'
+import { PodcastListQueryDto, PodcastSearchQueryDto } from './dto/podcasts.dto'
 import { CardSearchQueryDto, ReviewQueueQueryDto } from './dto/vocab.dto'
 import { LessonsService } from './lessons.service'
 import { LingoService } from './lingo.service'
+import { PodcastSearchService } from './podcast-search.service'
 import { PodcastsService } from './podcasts.service'
 import { RoadmapService } from './roadmap.service'
 import { VocabService } from './vocab.service'
@@ -31,6 +32,7 @@ export class LingoController {
     private readonly lingo: LingoService,
     private readonly vocab: VocabService,
     private readonly cardSearch: CardSearchService,
+    private readonly podcastSearch: PodcastSearchService,
     private readonly roadmaps: RoadmapService,
     private readonly lessons: LessonsService,
     private readonly dashboards: DashboardService,
@@ -101,6 +103,15 @@ export class LingoController {
   @Get('podcasts/:exam/series')
   podcastSeries(@Param('exam') exam: string) {
     return this.podcasts.series(exam)
+  }
+
+  /** Episodes in which the words are said, best first, with the matching lines (before `:id`) */
+  @Get('podcasts/:exam/search')
+  searchPodcasts(
+    @Param('exam') exam: string,
+    @Query() query: PodcastSearchQueryDto,
+  ) {
+    return this.podcastSearch.search(exam, query.q)
   }
 
   /** One episode: transcript timed line by line, audio as a temporary URL */

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Optional } from '@nestjs/common'
+import { Injectable, NotFoundException } from '@nestjs/common'
 
 import {
   type Card,
@@ -14,7 +14,6 @@ import { PrismaService } from '@repo/db/nest'
 import { dayRange, toDateKey, today } from '@repo/utils'
 
 import { seededOrder } from './assemble'
-import { CardSearchService } from './card-search.service'
 import { findExam } from './specs'
 import { cardExtensionSchema } from './specs/schemas'
 
@@ -94,10 +93,7 @@ export function fromFsrsCard(card: Card, elapsedDays: number) {
 
 @Injectable()
 export class VocabService {
-  constructor(
-    private readonly prisma: PrismaService,
-    @Optional() private readonly search?: CardSearchService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /** Decks with card counts and the learner's progress. */
   async decks(userId: string, exam?: string) {
@@ -301,7 +297,6 @@ export class VocabService {
       })),
       skipDuplicates: true,
     })
-    if (count) await this.search?.reindexDecks([deck.id])
     return { deckId: deck.id, added: count, known: rows.length - count }
   }
 

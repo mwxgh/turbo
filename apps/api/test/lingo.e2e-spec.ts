@@ -314,6 +314,36 @@ describe('Lingo (e2e)', () => {
       next: null,
     })
     await as(learner).get('/podcasts/TOEIC_LR/e2e-episode').expect(404)
+
+    // Search in what is said (Elasticsearch; the import re-indexed the lines)
+    const search = async (q: string) =>
+      (
+        await as(learner)
+          .get(`/podcasts/EN_BASIC/search?q=${encodeURIComponent(q)}`)
+          .expect(200)
+      ).body as {
+        id: string
+        matches: { line: number; start: number; text: string }[]
+      }[]
+    // Stemmed: "welcomes" finds "welcome"
+    expect(await search('welcomes')).toEqual([
+      {
+        id: 'e2e-episode',
+        title: 'e2e episode 2',
+        series: 'E2E Show',
+        matches: [{ line: 0, start: 0, text: 'Hello and welcome.' }],
+      },
+    ])
+    expect((await search('"am Anna"'))[0]).toMatchObject({
+      id: 'e2e-episode',
+      matches: [{ line: 1, start: 2.5 }],
+    })
+    expect((await search('bye')).map((e) => e.id).sort()).toEqual([
+      'e2e-episode-b',
+      'e2e-other',
+    ])
+    expect(await search('zebra')).toEqual([])
+    await as(learner).get('/podcasts/EN_BASIC/search?q=a').expect(400)
     expect(
       lingoContentSchema.safeParse({
         podcasts: [
@@ -851,19 +881,17 @@ describe('Lingo (e2e)', () => {
     expect(others.map((d) => d.title)).not.toContain('Từ mở rộng của tôi')
   })
 
-  it('searches cards in Elasticsearch: accents optional, typos, own decks private', async () => {
+  it('searches cards in Postgres: accents optional, typos, own decks private', async () => {
     const search = async (auth: string, q: string) =>
       (
         await as(auth)
           .get(`/cards/search?exam=TOEIC_LR&q=${encodeURIComponent(q)}`)
           .expect(200)
       ).body as {
-        engine: string
         items: { term: string; meaningVi: string; deckTitle: string }[]
       }
 
     const exact = await search(learner, 'contract')
-    expect(exact.engine).toBe('elasticsearch')
     expect(exact.items[0]).toMatchObject({ term: 'contract' })
     // Vietnamese without accents: cards meaning "hợp đồng" come first
     const vi = (await search(learner, 'hop dong')).items

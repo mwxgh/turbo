@@ -17,6 +17,7 @@ import { GeneratorService } from './generator.service'
 import { LessonsService } from './lessons.service'
 import { LingoController } from './lingo.controller'
 import { LingoService } from './lingo.service'
+import { PodcastSearchService } from './podcast-search.service'
 import { PodcastsService } from './podcasts.service'
 import { PracticeController } from './practice.controller'
 import { PracticeService } from './practice.service'
@@ -43,6 +44,7 @@ import { VocabService } from './vocab.service'
     PracticeService,
     VocabService,
     CardSearchService,
+    PodcastSearchService,
     AdminService,
     ChatService,
     TestsService,

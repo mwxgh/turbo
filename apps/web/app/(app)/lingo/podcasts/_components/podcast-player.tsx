@@ -39,7 +39,16 @@ export function lineWords(line: PodcastLine, time: number) {
 }
 
 /** An episode: the transcript, karaoke-style, over the audio controls; ←/→ move between episodes. */
-export function PodcastPlayer({ exam, id }: { exam: string; id: string }) {
+export function PodcastPlayer({
+  exam,
+  id,
+  startAt,
+}: {
+  exam: string
+  id: string
+  /** Second to start at (a search hit) */
+  startAt?: number
+}) {
   const { data: podcast } = useQuery(podcastQueryOptions(exam, id))
   const router = useRouter()
   const audio = useRef<HTMLAudioElement>(null)
@@ -175,6 +184,11 @@ export function PodcastPlayer({ exam, id }: { exam: string; id: string }) {
           controls
           preload="metadata"
           className="w-full"
+          onLoadedMetadata={(e) => {
+            if (!startAt) return
+            e.currentTarget.currentTime = startAt
+            setTime(startAt)
+          }}
           onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
           onSeeked={(e) => setTime(e.currentTarget.currentTime)}
         />

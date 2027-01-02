@@ -11,6 +11,8 @@ import {
   podcastsQueryOptions,
 } from '@/lib/queries/lingo'
 
+import { PodcastSearch } from './podcast-search'
+
 export const LEVEL_LABEL = { EASY: 'Dễ', MEDIUM: 'Vừa', HARD: 'Khó' } as const
 
 const ROWS = 'flex flex-col divide-y rounded-xl border bg-card shadow-xs'
@@ -37,6 +39,7 @@ export function SeriesList({ exam }: { exam: string }) {
   return (
     <>
       <Intro />
+      <PodcastSearch exam={exam} />
       <ol className={ROWS}>
         {series.map((s) => (
           <li key={s.name}>
@@ -86,7 +89,10 @@ export function PodcastList({
           <h1 className="text-3xl font-medium tracking-tight">{series}</h1>
         </div>
       ) : (
-        <Intro />
+        <>
+          <Intro />
+          <PodcastSearch exam={exam} />
+        </>
       )}
       {podcasts.length ? (
         <ol className={ROWS}>
