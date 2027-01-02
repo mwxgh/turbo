@@ -58,4 +58,15 @@ describe('attachMedia', () => {
       'items P1[2].audio: unsupported file type notes.txt',
     ])
   })
+
+  it('uploads the audio of a podcast', () => {
+    const lingo = { podcasts: [{ audio: 'q1.mp3' }, { audio: 'gone.mp3' }] }
+    const { files, problems } = attachMedia(lingo, dir)
+
+    expect(lingo.podcasts[0]!.audio).toMatch(
+      /^uploads\/lingo\/[0-9a-f]{64}\.mp3$/,
+    )
+    expect(files).toHaveLength(1)
+    expect(problems).toEqual(['podcasts[1].audio: file not found gone.mp3'])
+  })
 })

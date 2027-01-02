@@ -186,6 +186,12 @@ Giống study4: chỉ chế độ **Full test** mới có điểm quy đổi. Ch
 - Mặt thẻ tuỳ ngôn ngữ: tiếng Anh có IPA; tiếng Trung có chữ Hán, **pinyin**, Hán Việt. Có audio phát âm.
 - Ôn: thẻ hiện từ, loại từ, IPA, nút nghe, nhãn "Từ mới"; lật thẻ (Space) xem nghĩa, ví dụ, từ mở rộng. Chọn **Dễ** (FSRS Easy) / **Trung bình** (Good) / **Khó** (Again, gặp lại sau 3–5 thẻ) – phím 1–3 – hoặc **Đã biết, loại khỏi danh sách ôn tập** (phím 4, `POST /lingo/cards/:id/known`: không ôn lại, tính là đã thuộc). Lịch ôn theo FSRS (`ts-fsrs`). Giới hạn thẻ mới mỗi ngày (mục tiêu, mặc định 20), nhắc ở đầu phiên. Thứ tự: thẻ đến hạn (quá 100 thẻ thì lấy thẻ quá hạn lâu nhất) và thẻ mới chọn ngẫu nhiên trong các thẻ chưa học, trộn chung theo một thứ tự ngẫu nhiên cố định cho mỗi người mỗi ngày: tải lại trang vẫn tiếp tục đúng thẻ kế tiếp, sang ngày mới thì thứ tự khác. Thẻ đã ôn hôm nay mà đến hạn lại (chấm "Khó") xếp cuối khi tải lại trang. Đánh đổi: thẻ đến hạn không còn đứng trước thẻ mới, nên dừng giữa phiên có thể để lại vài thẻ đến hạn sang hôm sau. Giới hạn thẻ mới mỗi ngày tính riêng cho từng kỳ thi. Khoá `COURSE` (Tiếng Anh cơ bản) lấy từ mới theo thứ tự bộ thẻ, từ dễ đến khó, không bốc ngẫu nhiên.
 
+### 4.5b Podcast (`/lingo/podcasts?exam=`)
+
+- Mục "Podcast" trong nhóm "Học" của mọi khoá. Mỗi tập có audio thật kèm lời, không có câu hỏi hay tiến độ.
+- Trình phát: tốc độ 0.75–1.5×, nút **Ẩn lời / Hiện lời**. Câu đang đọc được tô đậm và tự cuộn vào giữa. Bấm một câu để nghe lại từ câu đó. Cuối trang có dòng ghi nguồn (`sourceUrl`).
+- Nguồn hiện tại: kho VOA Learning English (public domain, phải ghi nguồn `learningenglish.voanews.com`), tạm thời chỉ cho `EN_BASIC`. [Unverified] VOA có vẻ đã ngừng ra bài mới từ 03/2025, nên chỉ coi là kho lưu trữ cố định. Audio được tải lên S3 khi import, không phát trực tiếp từ trang VOA.
+
 ### 4.6 Admin (role `ADMIN`)
 
 - **Nhập nội dung:** form nhập từng item, nhập file JSON (đề), nhập file CSV (thẻ từ vựng). Xem mục 5.
@@ -266,6 +272,17 @@ theo `speaker` (M, W, M2, W2, N) và `accent` (US, GB, AU, CA). Full test chỉ 
 transcript / passage. Trong file `content:import`, `image` / `audio` là đường dẫn file; script upload lên S3 của môi
 trường (ADR 0033).
 
+**Podcast (`lingo.podcasts` trong file `content:import`):** `{ slug, title, summary?, difficulty, audio, lines, sourceUrl? }`.
+`audio` là đường dẫn file mp3/m4a. `lines` là `[{ start, end, text }]`, tính bằng giây, xếp theo thời gian. Mốc thời gian
+tạo trên máy bằng Whisper, lấy `segments` làm `lines` rồi so lại với transcript gốc của VOA, sửa chữ nghe sai:
+
+```bash
+whisper episode.mp3 --model small --language en --output_format json
+jq '[.segments[] | {start, end, text: (.text | ltrimstr(" "))}]' episode.json
+```
+
+Import lại thì tập được cập nhật theo `slug`, thứ tự danh sách là thứ tự trong file.
+
 **Audio: Google Cloud Text-to-Speech** (đã chốt, chưa làm).
 
 - Script Listening (admin viết; sau này AI viết) gán mỗi người nói một vai (`speaker`, `accent`). Worker map vai sang giọng Google, ghép bằng SSML
@@ -323,6 +340,7 @@ erDiagram
 | `LingoCard`      | `deckId`, `term`, `reading?` (IPA / pinyin), `meaningVi`, `example?`, `exampleVi?`, `audioKey?`, `extra` (JSON: Hán Việt…)                                                                                        |
 | `LingoCardState` | `userId`, `cardId`, trạng thái FSRS (`due`, `stability`, `difficulty`, `reps`, `lapses`, `state`), `lastReview`                                                                                                   |
 | `LingoHighlight` | `userId`, `attemptId`, `questionId?`, `text`, `cardId?`                                                                                                                                                           |
+| `LingoPodcast`   | `exam`, `slug` (duy nhất trong exam), `title`, `summary`, `difficulty`, `audioKey`, `lines` (JSON `[{ start, end, text }]`), `sourceUrl?`, `order`                                                                |
 | `LingoBatch`     | `source` (MANUAL, IMPORT, AI), `exam`, `part?`, `fileName?`, `succeeded`, `failed`, `errors` (JSON), `meta` (JSON: model, usage khi là AI), `createdBy`                                                           |
 
 - `exam`, `section`, `part` là chuỗi mã trong `specs` (không phải enum Prisma), nên thêm kỳ thi không cần migration. Api kiểm tra mã hợp lệ bằng spec.
@@ -341,6 +359,7 @@ Mọi route cần đăng nhập. Route admin có `@Roles(Role.ADMIN)`. Controlle
 | `POST /lingo/attempts`                                                                                           | `{ exam, testId?, mode, parts?, timeLimitSec?, placement? }` → câu hỏi (không có đáp án)   |
 | `GET /lingo/roadmap/:exam`                                                                                       | Lộ trình: giai đoạn, nhiệm vụ, lịch 12 tuần (`plan`), tiến độ tính từ hoạt động            |
 | `GET /lingo/lessons/:exam`, `GET /lingo/lessons/:exam/:id`                                                       | Giáo trình: chương, bài (bản đã xuất bản), tiến độ theo dạng câu (ADR 0022, 0031)          |
+| `GET /lingo/podcasts/:exam`, `GET /lingo/podcasts/:exam/:id`                                                     | Podcast: danh sách tập, một tập có lời theo thời gian và URL audio ký tạm                  |
 | `PUT /lingo/attempts/:id/answers/:questionId`                                                                    | Tự lưu đáp án, đánh dấu                                                                    |
 | `POST /lingo/attempts/:id/submit`                                                                                | Nộp → điểm, đúng/sai, giải thích                                                           |
 | `GET /lingo/attempts` · `GET /lingo/attempts/:id`                                                                | Lịch sử (kèm tên đề), xem lại                                                              |

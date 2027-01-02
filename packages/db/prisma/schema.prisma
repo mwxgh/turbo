@@ -518,6 +518,29 @@ model LingoLesson {
   @@map("lingo_lessons")
 }
 
+/// A listening episode (VOA Learning English…) played with its transcript, line by line in time
+model LingoPodcast {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  exam       String          @db.VarChar(32)
+  /// URL key inside the exam, lowercase kebab-case
+  slug       String          @db.VarChar(80)
+  title      String          @db.VarChar(160)
+  summary    String          @default("") @db.VarChar(500)
+  difficulty LingoDifficulty
+  audioKey   String          @map("audio_key") @db.VarChar(255)
+  /// `[{ start, end, text }]`, seconds from the start of the audio, in order
+  lines      Json
+  /// Page the episode comes from, shown as its credit
+  sourceUrl  String?         @map("source_url") @db.VarChar(500)
+  order      Int             @default(0)
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([exam, slug])
+  @@index([exam, order])
+  @@map("lingo_podcasts")
+}
+
 // ─── Planner: daily / monthly schedule with a kanban board ─────────────────────────────────────
 
 /// Kanban column of a planner task

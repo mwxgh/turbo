@@ -56,6 +56,7 @@ describe('LingoNav', () => {
       'Tổng quan',
       'Lộ trình',
       'Bài học',
+      'Podcast',
       'Đề thi',
       'Luyện tập',
       'Sổ câu sai',

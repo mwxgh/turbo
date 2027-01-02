@@ -30,6 +30,7 @@ import type {
   DeckContent,
   LingoContent,
   ModuleContent,
+  PodcastContent,
   TestContent,
 } from './content-file'
 import type { CreateDeckDto } from './dto/admin.dto'
@@ -353,8 +354,8 @@ export class AdminService {
 
   /**
    * Loads a content file (`scripts/content-import.ts`): its items PUBLISHED, then each test (its
-   * items first), then the decks and the course modules. Safe to run twice: stored items, tests (by title) and cards (by
-   * term) are kept; a card, module or lesson (by slug) is updated from the file.
+   * items first), then the decks, the course modules and the podcasts. Safe to run twice: stored items, tests (by title)
+   * and cards (by term) are kept; a card, module, lesson or podcast (by slug) is updated from the file.
    */
   async importContent(userId: string, content: LingoContent) {
     const exam = getExam(content.exam)
@@ -398,6 +399,8 @@ export class AdminService {
     }
     for (const [order, module] of content.modules.entries())
       await this.importModule(exam.code, module, order)
+    for (const [order, podcast] of content.podcasts.entries())
+      await this.importPodcast(exam.code, podcast, order)
     await this.search?.reindexAll()
     for (const test of tests)
       await this.notifications?.contentPublished(`lingo-test:${test.id}`, {
@@ -406,7 +409,21 @@ export class AdminService {
         href: `/lingo/tests/${test.id}`,
       })
     const lessons = content.modules.reduce((n, m) => n + m.lessons.length, 0)
-    return { items, cards, tests, lessons }
+    return { items, cards, tests, lessons, podcasts: content.podcasts.length }
+  }
+
+  /** A podcast upserted by slug, in file order. */
+  private async importPodcast(
+    examCode: string,
+    { audio, ...podcast }: PodcastContent,
+    order: number,
+  ) {
+    const data = { ...podcast, audioKey: audio, order }
+    await this.prisma.lingoPodcast.upsert({
+      where: { exam_slug: { exam: examCode, slug: podcast.slug } },
+      create: { ...data, exam: examCode },
+      update: data,
+    })
   }
 
   /** Lesson slugs are unique across exams: refuse to take over another course's lesson. */

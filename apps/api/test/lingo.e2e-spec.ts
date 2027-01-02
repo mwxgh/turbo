@@ -92,6 +92,7 @@ describe('Lingo (e2e)', () => {
     await prisma.lingoItem.deleteMany()
     await prisma.lingoBatch.deleteMany()
     await prisma.lingoDeck.deleteMany()
+    await prisma.lingoPodcast.deleteMany()
     admin = await userToken('ADMIN')
     learner = await userToken('USER')
     other = await userToken('USER')
@@ -226,6 +227,60 @@ describe('Lingo (e2e)', () => {
     await expect(service.importContent(adminId, stolen)).rejects.toThrow(
       'Lessons of another exam',
     )
+  })
+
+  it('imports podcasts and serves their timed transcript', async () => {
+    const service = app.get(AdminService)
+    const { id: adminId } = await prisma.user.findFirstOrThrow({
+      where: { role: 'ADMIN' },
+      orderBy: { createdAt: 'desc' },
+    })
+    const podcast = (title: string) =>
+      lingoContentSchema.parse({
+        exam: 'EN_BASIC',
+        podcasts: [
+          {
+            slug: 'e2e-episode',
+            title,
+            difficulty: 'EASY',
+            audio: 'uploads/lingo/e2e-episode.mp3',
+            lines: [
+              { start: 0, end: 2.5, text: 'Hello and welcome.' },
+              { start: 2.5, end: 5, text: 'I am Anna.' },
+            ],
+            sourceUrl: 'https://learningenglish.voanews.com/a/1.html',
+          },
+        ],
+      })
+    await service.importContent(adminId, podcast('e2e episode'))
+    // A second import updates the episode in place
+    await service.importContent(adminId, podcast('e2e episode 2'))
+
+    const list = await as(learner).get('/podcasts/EN_BASIC').expect(200)
+    expect(list.body).toEqual([
+      expect.objectContaining({ id: 'e2e-episode', title: 'e2e episode 2' }),
+    ])
+    const one = await as(learner)
+      .get('/podcasts/EN_BASIC/e2e-episode')
+      .expect(200)
+    expect(one.body).toMatchObject({
+      lines: [{ text: 'Hello and welcome.' }, { start: 2.5 }],
+      audioUrl: expect.stringContaining('e2e-episode.mp3') as string,
+    })
+    await as(learner).get('/podcasts/TOEIC_LR/e2e-episode').expect(404)
+    expect(
+      lingoContentSchema.safeParse({
+        podcasts: [
+          {
+            slug: 'bad',
+            title: 'Bad',
+            difficulty: 'EASY',
+            audio: 'uploads/x.mp3',
+            lines: [{ start: 3, end: 1, text: 'Backwards' }],
+          },
+        ],
+      }).success,
+    ).toBe(false)
   })
 
   it('runs the daily session of a course, step by step', async () => {
