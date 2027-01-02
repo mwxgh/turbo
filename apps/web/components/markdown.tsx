@@ -1,10 +1,16 @@
-import ReactMarkdown, { type Components } from 'react-markdown'
+import ReactMarkdown, {
+  type Components,
+  defaultUrlTransform,
+} from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
 import remarkGfm from 'remark-gfm'
 
 import { cn } from '@repo/ui/lib/utils'
 
 import { CodeTabs, remarkCodeTabs } from '@/components/code-tabs'
+import { SayWord } from '@/components/say-word'
+
+const SAY = 'say:'
 
 /** Tailwind styles per element (no typography plugin): readable lessons and AI answers. */
 const components: Components = {
@@ -27,14 +33,24 @@ const components: Components = {
     <ol className="flex list-decimal flex-col gap-1.5 pl-5" {...props} />
   ),
   li: ({ node: _, ...props }) => <li className="leading-relaxed" {...props} />,
-  a: ({ node: _, ...props }) => (
-    <a
-      className="font-medium underline underline-offset-4 hover:text-primary"
-      target={props.href?.startsWith('/') ? undefined : '_blank'}
-      rel="noreferrer"
-      {...props}
-    />
-  ),
+  a: ({ node: _, ...props }) =>
+    props.href?.startsWith(SAY) ? (
+      <SayWord
+        text={
+          decodeURIComponent(props.href.slice(SAY.length)) ||
+          (typeof props.children === 'string' ? props.children : '')
+        }
+      >
+        {props.children}
+      </SayWord>
+    ) : (
+      <a
+        className="font-medium underline underline-offset-4 hover:text-primary"
+        target={props.href?.startsWith('/') ? undefined : '_blank'}
+        rel="noreferrer"
+        {...props}
+      />
+    ),
   blockquote: ({ node: _, ...props }) => (
     <blockquote
       className="border-l-2 pl-4 text-muted-foreground italic"
@@ -95,6 +111,7 @@ const components: Components = {
 /**
  * GitHub-flavoured Markdown with highlighted code. Raw HTML in the source is not rendered.
  * Adjacent fences marked `tab` (```go tab) render as one tab group.
+ * A `say:` link is read aloud when clicked: `[ship /ʃɪp/](say:ship)` (empty after `say:` reads the link text).
  */
 export function Markdown({
   children,
@@ -109,6 +126,9 @@ export function Markdown({
         remarkPlugins={[remarkGfm, remarkCodeTabs]}
         rehypePlugins={[[rehypeHighlight, { detect: false }]]}
         components={components}
+        urlTransform={(url) =>
+          url.startsWith(SAY) ? url : defaultUrlTransform(url)
+        }
       >
         {children}
       </ReactMarkdown>
