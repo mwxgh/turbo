@@ -287,6 +287,14 @@ export type PodcastSummary = Pick<
 > & { id: string }
 
 /** GET /lingo/podcasts/:exam/series: a show with its episode count and levels. */
+/** Episodes in which the searched words are said, with the matching lines. */
+export interface PodcastSearchHit {
+  id: string
+  title: string
+  series: string
+  matches: { line: number; start: number; text: string }[]
+}
+
 export interface PodcastSeries {
   name: string
   count: number
@@ -382,6 +390,8 @@ export const lingoKeys = {
   review: (exam?: string) =>
     [...lingoKeys.all, 'review', exam ?? 'all'] as const,
   decks: (exam?: string) => [...lingoKeys.all, 'decks', exam ?? 'all'] as const,
+  podcastSearch: (code: string, q: string) =>
+    [...lingoKeys.all, 'podcasts', code, 'search', q] as const,
   cardSearch: (q: string, exam?: string) =>
     [...lingoKeys.all, 'cards', 'search', exam ?? 'all', q] as const,
   mistakes: (code: string) => [...lingoKeys.all, 'mistakes', code] as const,
@@ -487,7 +497,7 @@ export const cardSearchQueryOptions = (q: string, exam?: string) =>
   queryOptions({
     queryKey: lingoKeys.cardSearch(q, exam),
     queryFn: () =>
-      get<{ engine: string; items: CardHit[] }>(
+      get<{ items: CardHit[] }>(
         `/lingo/cards/search?${new URLSearchParams({ q, ...(exam && { exam }) })}`,
       ),
     enabled: q.length >= 2,
@@ -540,6 +550,16 @@ export const podcastSeriesQueryOptions = (code: string) =>
       get<PodcastSeries[]>(
         `/lingo/podcasts/${encodeURIComponent(code)}/series`,
       ),
+  })
+
+export const podcastSearchQueryOptions = (code: string, q: string) =>
+  queryOptions({
+    queryKey: lingoKeys.podcastSearch(code, q),
+    queryFn: () =>
+      get<PodcastSearchHit[]>(
+        `/lingo/podcasts/${code}/search?${new URLSearchParams({ q })}`,
+      ),
+    enabled: q.length >= 2,
   })
 
 export const podcastQueryOptions = (code: string, id: string) =>

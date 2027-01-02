@@ -132,7 +132,7 @@ export async function importItems(input: {
   return run(() => post<ImportResult>('/lingo/admin/items/import', input))
 }
 
-export async function reindexCardSearch() {
+export async function reindexPodcastSearch() {
   return run(() => post<{ engine: string }>('/lingo/admin/search/reindex', {}))
 }
 

@@ -43,8 +43,9 @@ export const partLabel = (code: string) =>
 export const lessonsHref = (exam: string, lesson?: string) =>
   `/lingo/lessons${lesson ? `/${lesson}` : ''}?exam=${exam}` as const
 
-export const podcastsHref = (exam: string, podcast?: string) =>
-  `/lingo/podcasts${podcast ? `/${podcast}` : ''}?exam=${exam}` as const
+/** The podcasts of a course, or one episode (`at`: start at that second). */
+export const podcastsHref = (exam: string, podcast?: string, at?: number) =>
+  `/lingo/podcasts${podcast ? `/${podcast}` : ''}?exam=${exam}${at === undefined ? '' : `&t=${Math.floor(at)}`}` as const
 
 /** The episodes of one podcast series. */
 export const podcastSeriesHref = (exam: string, series: string) =>

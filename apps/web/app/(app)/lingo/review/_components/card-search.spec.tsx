@@ -8,7 +8,6 @@ import { CardSearch } from './card-search'
 
 const apiFetch = vi.fn((_path: string, _init?: unknown) =>
   Promise.resolve({
-    engine: 'elasticsearch',
     items: [
       {
         id: 'c1',

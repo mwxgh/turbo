@@ -1,19 +1,22 @@
 ---
-title: Tìm kiếm full-text (Elasticsearch)
+title: Tìm kiếm (Elasticsearch và Postgres)
 status: draft
 ---
 
-# Tìm kiếm full-text (Elasticsearch)
+# Tìm kiếm (Elasticsearch và Postgres)
 
-Lý do chọn: [ADR 0025](../decisions/0025-tim-kiem-full-text-bang-elasticsearch.md).
+Lý do: [ADR 0025](../decisions/0025-tim-kiem-full-text-bang-elasticsearch.md) (hạ tầng), [ADR 0050](../decisions/0050-elasticsearch-chi-cho-loi-podcast.md) (dùng cho việc gì).
+
+Postgres giữ dữ liệu gốc. Elasticsearch chỉ là chỉ mục dẫn xuất cho văn bản dài, nhiều: hiện chỉ có **lời podcast**. Dữ liệu ngắn, ít (thẻ từ vựng) tìm thẳng trong Postgres.
 
 ## Thành phần
 
 | Phần                        | Ở đâu                                                         | Việc                                                                        |
 | --------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `@repo/infra/elasticsearch` | `packages/infra/src/elasticsearch`                            | Client dùng chung cho app Nest, `SearchIndex` (tiền tố index), probe health |
-| Tìm thẻ Lingo               | `apps/api/src/lingo/card-search.service.ts`                   | Index `lingo-cards-v1`, `GET /api/lingo/cards/search?q=&exam=`              |
-| Ô tìm từ                    | `apps/web/app/(app)/lingo/review/_components/card-search.tsx` | Gõ → chờ 250 ms → gọi api, hiện từ, nghĩa, ví dụ, bài                       |
+| Tìm trong lời podcast       | `apps/api/src/lingo/podcast-search.service.ts`                | Index `lingo-podcast-lines-v1`, `GET /api/lingo/podcasts/:exam/search?q=`   |
+| Tra thẻ từ vựng (Postgres)  | `apps/api/src/lingo/card-search.service.ts`                   | `GET /api/lingo/cards/search?q=&exam=`, không dùng Elasticsearch            |
+| Ô tìm từ                    | `apps/web/app/(app)/lingo/review/_components/card-search.tsx` | Gõ → chờ 250 ms → gọi api                                                   |
 | Elasticsearch local         | `deploy/docker-compose.yml` (`pnpm infra:up`)                 | 1 node, tắt security, chỉ bind `127.0.0.1:9200`, heap 512 MB                |
 
 ## Dùng trong app Nest
@@ -24,20 +27,28 @@ ElasticsearchModule.forRoot({ node: env.ELASTICSEARCH_URL, indexPrefix: env.elas
 
 // service
 constructor(@Optional() private readonly index?: SearchIndex) {}
-await index.ensure('lingo-cards-v1', CARD_INDEX)          // tạo nếu chưa có
-await index.upsert('lingo-cards-v1', docs, true)          // bulk, refresh
-await index.search<CardHit>('lingo-cards-v1', { query })  // hit có id + score
+await index.ensure('lingo-podcast-lines-v1', PODCAST_LINE_INDEX) // true khi vừa tạo
+await index.upsert('lingo-podcast-lines-v1', docs, true)          // bulk, refresh
+await index.search<LineHit>('lingo-podcast-lines-v1', { query })  // hit có id + score
 ```
 
 - Mọi index qua `SearchIndex`, tên gốc không có tiền tố; tiền tố mặc định `<APP_ENV>-` (`dev-`, `prod-`), e2e dùng `e2e-`, Playwright `pw-`. Không `new Client()` trong app.
-- Đổi mapping (`CARD_INDEX`) → **tăng phiên bản** tên index (`lingo-cards-v2`): index mới được dựng khi api khởi động; xoá index cũ bằng tay khi không cần.
+- Đổi mapping → **tăng phiên bản** tên index (`-v2`): index mới được tạo và nạp khi api khởi động; xoá index cũ bằng tay.
+- Index là dữ liệu dẫn xuất: lỗi Elasticsearch chỉ ghi log, không làm hỏng thao tác ghi; khi tìm mà Elasticsearch lỗi thì rơi về Postgres.
+- Thêm một index mới chỉ khi dữ liệu là văn bản dài / nhiều, cần stemming, cụm từ, xếp hạng (ADR 0050).
 
-## Index thẻ Lingo
+## Index lời podcast
 
-- Trường tìm: `term` (cả `term.prefix` edge n-gram 2–20 và `term.exact` nguyên từ), `meaningVi`, từ mở rộng (gộp thành text), `example`. Analyzer `folded` = `lowercase` + `asciifolding`: "hop dong" khớp "hợp đồng", "đ" khớp "d".
-- Truy vấn: `multi_match` (`term^4`, `term.prefix^2`, `meaningVi^2`, từ mở rộng, `example^0.5`), `fuzziness: AUTO` (gõ sai 1–2 ký tự vẫn ra), cộng điểm lớn khi khớp nguyên từ. Lọc: bộ hệ thống (`ownerId` trống) + bộ của chính người tìm, theo `exam` nếu có. Tối đa 20 kết quả.
-- Đồng bộ: dựng lại toàn bộ khi api khởi động (chạy nền) và sau "Nạp dữ liệu mẫu"; cập nhật theo bộ khi nhập CSV / AI sinh thẻ / học từ mở rộng. Index là dữ liệu dẫn xuất: lỗi Elasticsearch chỉ ghi log, không làm hỏng thao tác ghi; lần khởi động sau tự khớp lại.
-- Không có `ELASTICSEARCH_URL`: tìm bằng Postgres (`contains`, không bỏ dấu, không chịu lỗi gõ). Kết quả trả `engine: "elasticsearch" | "database"`.
+- Một tài liệu mỗi câu lời (`<podcastId>:<câu>`): `text` (analyzer `english_folded`: possessive, lowercase, asciifolding, stemmer tiếng Anh: "run" khớp "running"), `exam`, `podcastId`; lưu kèm `slug`, `title`, `series`, `line`, `start` để trả kết quả không cần hỏi lại Postgres.
+- Truy vấn: mọi chữ phải có (`operator: and`), cộng điểm khi đứng gần nhau (`match_phrase`, slop 2); `"trong ngoặc kép"` = đúng cụm. Lọc theo `exam`. Gom theo tập: tối đa 20 tập, mỗi tập 3 câu, theo thứ tự câu tốt nhất.
+- Đồng bộ: tạo và nạp khi api khởi động nếu index chưa có; nạp lại toàn bộ từ `/admin/system` › "Dựng lại index" (bắt buộc sau `content:import` podcast, vì script không chạm Elasticsearch) và sau nhập nội dung có podcast trong api.
+- Không có `ELASTICSEARCH_URL` hoặc Elasticsearch lỗi: tìm bằng Postgres (`LIKE` trên từng câu của `lines`, không stemming).
+
+## Tra thẻ từ vựng (Postgres)
+
+- Bỏ dấu bằng `translate(lower(...))` với cùng bảng chữ như `fold()` ở JS ("hop dong" khớp "hợp đồng", "đ" khớp "d").
+- Điểm: nguyên từ 100 > đầu từ 60 > đầu một chữ trong cụm 40 > nghĩa 30 > từ mở rộng 15 > ví dụ 5 > gõ sai (`similarity` của `pg_trgm` ≥ 0,45, từ 4 chữ cái) tối đa 20. Lọc bộ hệ thống + bộ của chính người tìm, theo `exam`. Tối đa 20 kết quả.
+- Không có index: thẻ mới tìm được ngay, không cần dựng lại gì.
 
 ## Môi trường
 

@@ -24,7 +24,6 @@ import {
   toDateKey,
 } from '@repo/utils'
 
-import { CardSearchService } from './card-search.service'
 import { itemCreateData, itemHash } from './content'
 import type {
   DeckContent,
@@ -35,6 +34,7 @@ import type {
 } from './content-file'
 import type { CreateDeckDto } from './dto/admin.dto'
 import { itemListSpec } from './lingo.list-spec'
+import { PodcastSearchService } from './podcast-search.service'
 import { findPart, getExam, getPart } from './specs'
 import { parseCsv } from './specs/csv'
 import { cardRowSchema, issueLines, itemSchema } from './specs/schemas'
@@ -58,7 +58,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     // Absent in scripts (content-import): the api re-indexes at start or from /admin/system
-    @Optional() private readonly search?: CardSearchService,
+    @Optional() private readonly search?: PodcastSearchService,
     @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
@@ -270,7 +270,7 @@ export class AdminService {
     return paginated(items, total, query)
   }
 
-  /** Rebuilds the card search index: `content:import` writes straight to the database and cannot reach it. */
+  /** Rebuilds the podcast search index: `content:import` writes straight to the database and cannot reach it. */
   async reindexSearch() {
     await this.search?.reindexAll()
     return { engine: this.search?.engine ?? 'database' }
@@ -401,7 +401,7 @@ export class AdminService {
       await this.importModule(exam.code, module, order)
     for (const [order, podcast] of content.podcasts.entries())
       await this.importPodcast(exam.code, podcast, order)
-    await this.search?.reindexAll()
+    if (content.podcasts.length) await this.search?.reindexAll()
     for (const test of tests)
       await this.notifications?.contentPublished(`lingo-test:${test.id}`, {
         title: `Đề mới: ${test.title}`,
@@ -580,7 +580,6 @@ export class AdminService {
       data: valid.map((row) => ({ ...row, deckId })),
       skipDuplicates: true,
     })
-    if (count) await this.search?.reindexDecks([deckId])
     return {
       succeeded: count,
       duplicates: valid.length - count,

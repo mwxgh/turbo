@@ -7,6 +7,8 @@ date: 2026-11-23
 
 # 0025: Tìm kiếm full-text bằng Elasticsearch qua @repo/elasticsearch
 
+> Từ ADR 0050: tra thẻ từ vựng chuyển về Postgres; Elasticsearch chỉ còn dùng để tìm trong lời podcast.
+
 > Từ ADR 0028: `@repo/redis` / `@repo/elasticsearch` là subpath `@repo/infra/redis` / `@repo/infra/elasticsearch` của một package `@repo/infra`.
 
 ## Bối cảnh
