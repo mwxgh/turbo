@@ -16,7 +16,9 @@ Tập thể dục (gym) là **app riêng** về sau (vd. `Fit`, `/fit`), không 
 > **Trạng thái:** đã làm giai đoạn 1, đủ 7 Part TOEIC, bộ đề trong DB, AI sinh câu / đề / thẻ (BytePlus, ADR 0017).
 > Phần Nghe tạm đọc bằng giọng của trình duyệt; TTS thật (mục 5.3) chưa làm.
 
-**Tiếng Anh cơ bản** (`EN_BASIC`, A1–A2, ADR 0044): khoá không phải kỳ thi. Có giáo trình, luyện tập theo ba kỹ năng (Ngữ pháp, Nghe, Đọc) và từ vựng; không có đề thi, điểm dự đoán hay lộ trình. Nội dung nạp bằng `content:import` (`exam: "EN_BASIC"`, bài học nằm trong `modules`), chưa sửa được ở `/teach`.
+**Tiếng Anh cơ bản** (`EN_BASIC`, A1–A2, ADR 0044): khoá không phải kỳ thi. Có giáo trình, luyện tập theo bốn phần (Ngữ pháp, Nghe, Phát âm, Đọc) và từ vựng; không có đề thi, điểm dự đoán hay lộ trình. Nội dung nạp bằng `content:import` (`exam: "EN_BASIC"`, bài học nằm trong `modules`), chưa sửa được ở `/teach`.
+
+**Phát âm (`PRONUNCIATION`):** nghe rồi chọn (giọng trình duyệt đọc `transcript`, một dòng): "Bạn nghe thấy từ nào?" giữa các từ chỉ khác một âm (ship / sheep / chip), hoặc "Từ nào có âm /θ/?"; đáp án ghi cả IPA. Skill tag `pron.*` (IPA, nguyên âm ngắn – dài, nguyên âm đôi, /θ/ /ð/, phụ âm dễ nhầm, âm cuối, đuôi -s / -ed, trọng âm) nối với chương "Phát âm & phiên âm" của giáo trình. Trong Markdown của bài học, link `say:` đọc to từ khi bấm: `[sheep /ʃiːp/](say:sheep)` (để trống sau `say:` thì đọc chữ của link). Chưa chấm giọng người học nói.
 
 **Buổi học hôm nay** (`/lingo/today`, ADR 0045): khoảng 15 phút, chỉ cho khoá này. Bốn phần: ôn từ bằng cách gõ, nghe hoặc đọc một đoạn, nói/viết 2–3 câu có AI sửa, sửa câu từng sai. Thoát giữa chừng thì lần sau học tiếp từ phần đang dở. Vào từ menu hoặc nút ở trang tổng quan.
 

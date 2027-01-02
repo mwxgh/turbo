@@ -33,6 +33,7 @@ export function duration(ms: number) {
 const NAMED_PARTS: Record<string, string> = {
   GRAMMAR: 'Ngữ pháp',
   LISTENING: 'Nghe',
+  PRONUNCIATION: 'Phát âm',
   READING: 'Đọc',
 }
 export const partLabel = (code: string) =>
