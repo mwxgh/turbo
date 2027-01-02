@@ -13,7 +13,7 @@ import {
 } from '@/app/(app)/admin/_components/status'
 import { useAdminAction } from '@/app/(app)/admin/_components/use-admin-action'
 import { DashboardGrid, EmptyState, Panel } from '@/components/dashboard'
-import { reindexCardSearch } from '@/lib/lingo-actions'
+import { reindexPodcastSearch } from '@/lib/lingo-actions'
 import { adminSystemQueryOptions } from '@/lib/queries/admin'
 
 /** Services alive, this api's dependencies, and every cron job with its last run. */
@@ -23,8 +23,8 @@ export function SystemView() {
   const [reindexing, setReindexing] = useState(false)
   async function reindex() {
     setReindexing(true)
-    await act(reindexCardSearch(), {
-      success: 'Đã dựng lại index tìm thẻ',
+    await act(reindexPodcastSearch(), {
+      success: 'Đã dựng lại index tìm podcast',
       error: 'Không dựng lại được index',
     })
     setReindexing(false)
@@ -56,11 +56,12 @@ export function SystemView() {
           ))}
         </ul>
       </Panel>
-      <Panel title="Tìm thẻ Lingo">
+      <Panel title="Tìm trong lời podcast">
         <div className="flex flex-col items-start gap-3">
           <p className="text-sm text-muted-foreground">
-            Sau khi nhập nội dung bằng <code>content:import</code>, dựng lại
-            index để tìm thấy thẻ mới.
+            Sau khi nhập podcast bằng <code>content:import</code>, dựng lại
+            index (Elasticsearch) để tìm thấy tập mới. Tìm thẻ từ vựng chạy
+            thẳng trên Postgres, không cần index.
           </p>
           <Button
             variant="outline"

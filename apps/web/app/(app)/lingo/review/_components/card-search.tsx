@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Search } from 'pulsoicon-react'
@@ -8,20 +8,11 @@ import { Search } from 'pulsoicon-react'
 import { Input } from '@repo/ui/components/input'
 
 import { cardSearchQueryOptions } from '@/lib/queries/lingo'
-
-/** Waits until typing pauses before searching. */
-function useDebounced(value: string, ms = 250) {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), ms)
-    return () => clearTimeout(id)
-  }, [value, ms])
-  return debounced
-}
+import { useDebounced } from '@/lib/use-debounced'
 
 /**
  * Looks up a word in every deck the learner can see: English term, Vietnamese meaning (accents
- * optional) or từ mở rộng; typos are tolerated when the api runs Elasticsearch.
+ * optional) or từ mở rộng; small typos in the English term are tolerated.
  */
 export function CardSearch({ exam }: { exam?: string }) {
   const [text, setText] = useState('')
