@@ -51,14 +51,25 @@ const moduleSchema = z.object({
     .min(1),
 })
 
-/** One line of a podcast transcript, in seconds from the start of the audio. */
+/**
+ * One line of a podcast transcript, in seconds from the start of the audio;
+ * `words` (optional) is the start of each space-separated word of `text`, for karaoke.
+ */
 const podcastLineSchema = z
   .object({
     start: z.number().min(0),
     end: z.number().min(0),
     text: z.string().trim().min(1).max(1000),
+    words: z.array(z.number().min(0)).max(300).optional(),
   })
   .refine((l) => l.end > l.start, 'end must be after start')
+  .refine(
+    (l) =>
+      !l.words ||
+      (l.words.length === l.text.split(/\s+/).length &&
+        l.words.every((w, i) => i === 0 || w >= l.words![i - 1]!)),
+    'words must give one start per word of text, in time order',
+  )
 
 /** A listening episode with its timed transcript; `audio` is a file path or a storage key. */
 const podcastSchema = z.object({

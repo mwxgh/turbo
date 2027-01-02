@@ -1,11 +1,14 @@
 import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { type Podcast, podcastQueryOptions } from '@/lib/queries/lingo'
 import { createTestQueryClient, renderWithQuery } from '@/lib/test-utils'
 
-import { PodcastPlayer, activeLine } from './podcast-player'
+import { PodcastPlayer, activeLine, lineWords } from './podcast-player'
+
+const push = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 
 const podcast: Podcast = {
   id: 'hello',
@@ -15,10 +18,12 @@ const podcast: Podcast = {
   sourceUrl: 'https://learningenglish.voanews.com/a/1.html',
   audioUrl: 'https://storage.test/hello.mp3',
   lines: [
-    { start: 1, end: 3, text: 'Hello and welcome.' },
+    { start: 1, end: 3, text: 'Hello and welcome.', words: [1, 1.5, 2] },
     { start: 3, end: 6, text: 'I am Anna.' },
     { start: 8, end: 10, text: 'Goodbye.' },
   ],
+  prev: null,
+  next: { id: 'bye', title: 'Bye' },
 }
 
 function renderPlayer() {
@@ -43,7 +48,31 @@ describe('activeLine', () => {
   })
 })
 
+describe('lineWords', () => {
+  it('lights the words heard so far, or the whole line without word times', () => {
+    expect(lineWords(podcast.lines[0]!, 1.6).map((w) => w.lit)).toEqual([
+      true,
+      true,
+      false,
+    ])
+    expect(lineWords(podcast.lines[1]!, 3).every((w) => w.lit)).toBe(true)
+  })
+})
+
 describe('PodcastPlayer', () => {
+  it('links to the neighbouring episodes, also with the arrow keys', async () => {
+    renderPlayer()
+    expect(screen.getByRole('link', { name: 'Tập sau' })).toHaveAttribute(
+      'href',
+      '/lingo/podcasts/bye?exam=EN_BASIC',
+    )
+    expect(screen.queryByRole('link', { name: 'Tập trước' })).toBeNull()
+    await userEvent.keyboard('{ArrowLeft}{ArrowRight}')
+    expect(push).toHaveBeenCalledExactlyOnceWith(
+      '/lingo/podcasts/bye?exam=EN_BASIC',
+    )
+  })
+
   it('follows the audio and seeks to a clicked line', async () => {
     const { container } = renderPlayer()
     const audio = container.querySelector('audio')!

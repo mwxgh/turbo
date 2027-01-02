@@ -41,6 +41,17 @@ export class PodcastsService {
     })
     if (!podcast) throw new NotFoundException('Podcast not found')
     const { slug: id, audioKey, ...rest } = podcast
-    return { id, ...rest, audioUrl: await this.files.readUrl(audioKey) }
+    // shortcut: reads the whole episode list for the neighbours, fine for a few hundred episodes.
+    const all = await this.list(code)
+    const at = all.findIndex((p) => p.id === id)
+    const link = (p?: { id: string; title: string }) =>
+      p ? { id: p.id, title: p.title } : null
+    return {
+      id,
+      ...rest,
+      audioUrl: await this.files.readUrl(audioKey),
+      prev: link(all[at - 1]),
+      next: link(all[at + 1]),
+    }
   }
 }
