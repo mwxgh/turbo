@@ -17,6 +17,7 @@ import { GeneratorService } from './generator.service'
 import { LessonsService } from './lessons.service'
 import { LingoController } from './lingo.controller'
 import { LingoService } from './lingo.service'
+import { PodcastsService } from './podcasts.service'
 import { PracticeController } from './practice.controller'
 import { PracticeService } from './practice.service'
 import { RoadmapService } from './roadmap.service'
@@ -52,6 +53,7 @@ import { VocabService } from './vocab.service'
     AdminLessonsService,
     DashboardService,
     DailyService,
+    PodcastsService,
   ],
 })
 export class LingoModule {}

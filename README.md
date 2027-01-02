@@ -110,7 +110,7 @@ Tài liệu dự án (quy trình, yêu cầu, kiến trúc, ADR) ở [`docs/`](d
   - `GET …/health/live` – **liveness**: chỉ báo process còn phục vụ HTTP, không gọi DB/Redis. Dùng cho probe có quyền restart (Kubernetes `livenessProbe`): DB/Redis sự cố không làm restart hàng loạt instance.
   - `GET …/health/ready` (alias `GET …/health`) – **readiness**: ping DB (api) + Redis với timeout 2s → `503` khi một dependency lỗi. Dùng cho load balancer, `readinessProbe`, Docker Compose `healthcheck` / `service_healthy`.
 
-Thêm feature trong api: **`pnpm gen resource`** sinh sẵn cả bộ dưới đây (kèm model Prisma, test và trang web – xem [Sinh code](#sinh-code-generators)). Cấu trúc:
+Thêm feature trong api: chép theo một feature có sẵn (vd. `apps/api/src/planner`) rồi sửa theo nghiệp vụ. Cấu trúc:
 
 ```text
 apps/api/src/<feature>/
@@ -124,7 +124,7 @@ apps/api/src/<feature>/
 
 rồi import module vào `app.module.ts`. DTO là nguồn duy nhất cho input; Swagger (`/api/docs-json`) mô tả cả input lẫn output.
 
-Mẫu tham khảo: `pnpm gen resource` sinh một CRUD đầy đủ (model Prisma + module Nest + trang list/form); code thật cùng dạng: `apps/api/src/planner` (`planner.controller.ts`, `planner.list-spec.ts`):
+Mẫu tham khảo CRUD đầy đủ: `apps/api/src/planner` (`planner.controller.ts`, `planner.list-spec.ts`):
 
 | Method   | Path                                         | Mô tả                  |
 | -------- | -------------------------------------------- | ---------------------- |
@@ -454,7 +454,7 @@ Dữ liệu: **đọc** qua TanStack Query (server prefetch, sau đó trình duy
 
 ### Internal packages
 
-Hai nhóm workspace: `apps/` (app chạy được) và `packages/`. Trong `packages/`: thư viện app import khi chạy ở `packages/<tên>`, client tới dịch vụ hạ tầng cho app Nest ở **một** package `packages/infra` (`@repo/infra/<dịch vụ>`: Redis, Elasticsearch, Queue – thêm dịch vụ bằng `pnpm gen infra`, ADR 0028), nghiệp vụ api và worker cùng cần ở `packages/agenda`, cấu hình và công cụ dùng chung ở `packages/tooling/` (eslint, typescript, vitest, tailwind – sau này thêm generator, script… cũng đặt ở đây). Tên package không phụ thuộc thư mục (`@repo/eslint-config`…).
+Hai nhóm workspace: `apps/` (app chạy được) và `packages/`. Trong `packages/`: thư viện app import khi chạy ở `packages/<tên>`, client tới dịch vụ hạ tầng cho app Nest ở **một** package `packages/infra` (`@repo/infra/<dịch vụ>`: Redis, Elasticsearch, Queue – thêm dịch vụ theo dạng của dịch vụ có sẵn, ADR 0028), nghiệp vụ api và worker cùng cần ở `packages/agenda`, cấu hình và công cụ dùng chung ở `packages/tooling/` (eslint, typescript, vitest, tailwind). Tên package không phụ thuộc thư mục (`@repo/eslint-config`…).
 
 `@repo/utils`, `@repo/nest-common`, `@repo/socket-events`, `@repo/db`, `@repo/infra`, `@repo/agenda` là compiled package (tsc → `dist/`); `@repo/ui`, `@repo/types` export source TS (web dùng `transpilePackages`). Task `dev`/`build`/`test` trong `turbo.json` đều `dependsOn: ["^build"]` nên package luôn được build trước app.
 
@@ -606,25 +606,6 @@ GitHub Actions (`.github/workflows/ci.yml`, CI đang dùng) và GitLab CI (`.git
 `deploy/turbo-cache/` là compose riêng cho Turborepo Remote Cache (xem [ci-cache.md](docs/process/ci-cache.md)). Compose của prod nằm trên server, không nằm trong repo ([deploy.md](docs/process/deploy.md)). Cấu hình port/URL trong `deploy/.env`. Môi trường của stack: `APP_ENV` trong `deploy/.env` (mặc định `dev`).
 
 Package nội bộ khai báo `"files": ["dist", …]` để `pnpm deploy` đóng gói code đã build.
-
-## Sinh code (generators)
-
-Generator của Turborepo (`turbo gen`, Plop) ở `turbo/generators/` – template theo đúng code mẫu trong repo, sinh xong tự chạy Prettier.
-
-| Lệnh                | Sinh ra                                                                                                                                                                                                                                                                     |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm gen resource` | CRUD cho một resource, chọn tầng: `db` (model trong `schema.prisma` + `db:generate` + `db:types`), `api` (module/controller/service/DTO/list spec/test, tự đăng ký vào `app.module.ts`), `web` (`app/<resource>`: bảng, form, server actions + `lib/queries/<resource>.ts`) |
-| `pnpm gen infra`    | Client dịch vụ hạ tầng mới trong `@repo/infra` (`packages/infra/src/<dịch vụ>`, subpath `@repo/infra/<dịch vụ>`), ADR 0028                                                                                                                                                  |
-| `pnpm gen package`  | Package `@repo/<tên>` trong `packages/`: `node` (tsc → `dist/`, như `@repo/utils`) hoặc `react` (source TSX, như `@repo/ui`); thêm scope commitlint, chạy `pnpm install`                                                                                                    |
-
-```bash
-pnpm gen resource                                   # hỏi từng bước
-pnpm gen resource --args order-items OrderItem db,api,web
-pnpm infra:up && pnpm db:migrate --name add_order_items
-pnpm turbo run build lint check-types test --filter=api --filter=web
-```
-
-Model sinh ra có `id`, `name`, `createdAt`, `updatedAt` – sửa field trong `schema.prisma`, DTO, list spec, form theo nghiệp vụ. Sửa template: `turbo/generators/templates/**` (`.hbs`, Prettier bỏ qua thư mục này); `pnpm check-types:scripts` type-check `config.ts` và `scripts/*.ts` (có trong CI).
 
 ## Dùng làm base cho dự án mới
 

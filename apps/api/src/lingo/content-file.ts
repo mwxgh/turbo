@@ -51,9 +51,37 @@ const moduleSchema = z.object({
     .min(1),
 })
 
+/** One line of a podcast transcript, in seconds from the start of the audio. */
+const podcastLineSchema = z
+  .object({
+    start: z.number().min(0),
+    end: z.number().min(0),
+    text: z.string().trim().min(1).max(1000),
+  })
+  .refine((l) => l.end > l.start, 'end must be after start')
+
+/** A listening episode with its timed transcript; `audio` is a file path or a storage key. */
+const podcastSchema = z.object({
+  slug,
+  title: z.string().trim().min(1).max(160),
+  summary: z.string().trim().max(500).default(''),
+  difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']),
+  audio: z.string().startsWith('uploads/').max(255),
+  lines: z
+    .array(podcastLineSchema)
+    .min(1)
+    .max(2000)
+    .refine(
+      (lines) =>
+        lines.every((l, i) => i === 0 || l.start >= lines[i - 1]!.start),
+      'lines must be in time order',
+    ),
+  sourceUrl: z.url().max(500).optional(),
+})
+
 /**
  * Lingo content written outside the app (`scripts/content-import.ts`): published items, system
- * decks, published tests and course modules of one exam.
+ * decks, published tests, course modules and podcasts of one exam.
  */
 export const lingoContentSchema = z.object({
   exam: z.string().default('TOEIC_LR'),
@@ -61,12 +89,14 @@ export const lingoContentSchema = z.object({
   decks: z.array(deckSchema).default([]),
   tests: z.array(testSchema).default([]),
   modules: z.array(moduleSchema).default([]),
+  podcasts: z.array(podcastSchema).default([]),
 })
 
 export type LingoContent = z.infer<typeof lingoContentSchema>
 export type DeckContent = z.infer<typeof deckSchema>
 export type TestContent = z.infer<typeof testSchema>
 export type ModuleContent = z.infer<typeof moduleSchema>
+export type PodcastContent = z.infer<typeof podcastSchema>
 
 /** Every invalid item of the file as `where: issue` lines (an unknown exam or part throws). */
 export function contentIssues(content: LingoContent): string[] {

@@ -11,6 +11,7 @@ import type {
   LingoItem,
   LingoLesson,
   LingoLessonModule,
+  LingoPodcast,
   LingoQuestion,
   LingoTest,
 } from '@repo/types'
@@ -279,6 +280,26 @@ export interface Lesson extends LessonSummary {
   next: { id: string; title: string } | null
 }
 
+/** GET /lingo/podcasts/:exam: one episode of the list; the slug is the id. */
+export type PodcastSummary = Pick<
+  LingoPodcast,
+  'title' | 'summary' | 'difficulty'
+> & { id: string }
+
+/** One transcript line, in seconds from the start of the audio. */
+export interface PodcastLine {
+  start: number
+  end: number
+  text: string
+}
+
+/** GET /lingo/podcasts/:exam/:id */
+export type Podcast = PodcastSummary &
+  Pick<LingoPodcast, 'sourceUrl'> & {
+    lines: PodcastLine[]
+    audioUrl: string
+  }
+
 /** GET /lingo/attempts: one row of the learner's history. */
 export type AttemptListItem = Omit<LingoAttempt, 'scores' | 'test'> & {
   scores: Attempt['scores']
@@ -358,6 +379,9 @@ export const lingoKeys = {
   lessons: (code: string) => [...lingoKeys.all, 'lessons', code] as const,
   lesson: (code: string, id: string) =>
     [...lingoKeys.all, 'lessons', code, id] as const,
+  podcasts: (code: string) => [...lingoKeys.all, 'podcasts', code] as const,
+  podcast: (code: string, id: string) =>
+    [...lingoKeys.all, 'podcasts', code, id] as const,
   attempts: (query: ListQuery) =>
     [...lingoKeys.all, 'attempts', query] as const,
   adminItems: (query: ListQuery) =>
@@ -484,6 +508,22 @@ export const lessonQueryOptions = (code: string, id: string) =>
     queryFn: () =>
       get<Lesson>(
         `/lingo/lessons/${encodeURIComponent(code)}/${encodeURIComponent(id)}`,
+      ),
+  })
+
+export const podcastsQueryOptions = (code: string) =>
+  queryOptions({
+    queryKey: lingoKeys.podcasts(code),
+    queryFn: () =>
+      get<PodcastSummary[]>(`/lingo/podcasts/${encodeURIComponent(code)}`),
+  })
+
+export const podcastQueryOptions = (code: string, id: string) =>
+  queryOptions({
+    queryKey: lingoKeys.podcast(code, id),
+    queryFn: () =>
+      get<Podcast>(
+        `/lingo/podcasts/${encodeURIComponent(code)}/${encodeURIComponent(id)}`,
       ),
   })
 

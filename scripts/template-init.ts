@@ -10,7 +10,6 @@
  *   --dry-run         print what would change, touch nothing
  *   --force           run on a dirty git working tree
  *
- * New features afterwards: `pnpm gen resource` / `pnpm gen package`.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -142,8 +141,7 @@ function main() {
 ✔ Done. Next:
   1. Review: git status && git diff
   2. Check: pnpm turbo run build lint check-types test
-  3. Update README.md / docs/ for the new project, then commit.
-  New features: pnpm gen resource · new packages: pnpm gen package`)
+  3. Update README.md / docs/ for the new project, then commit.`)
 }
 
 main()

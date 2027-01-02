@@ -12,6 +12,7 @@ import {
   FilePenLine,
   FilePlus2,
   FileStack,
+  Headphones,
   History,
   Languages,
   LayoutDashboard,
@@ -30,6 +31,7 @@ import {
   LAST_COURSE_COOKIE,
   dailyHref,
   lessonsHref,
+  podcastsHref,
   teachHref,
 } from '@/lib/lingo'
 import type { ExamSummary } from '@/lib/queries/lingo'
@@ -56,6 +58,7 @@ function courseGroups({ code, kind }: ExamSummary): SectionGroup[] {
               },
             ]),
         { href: lessonsHref(code), label: 'Bài học', icon: BookOpen },
+        { href: podcastsHref(code), label: 'Podcast', icon: Headphones },
       ],
     },
     {
