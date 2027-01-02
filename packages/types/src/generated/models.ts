@@ -329,10 +329,12 @@ export interface LingoPodcast {
   /** URL key inside the exam, lowercase kebab-case */
   slug: string
   title: string
+  /** The show the episode belongs to ("" = none); the list groups by it */
+  series: string
   summary: string
   difficulty: LingoDifficulty
   audioKey: string
-  /** `[{ start, end, text }]`, seconds from the start of the audio, in order */
+  /** `[{ start, end, text, words? }]`, seconds from the start of the audio, in order */
   lines: JsonValue
   /** Page the episode comes from, shown as its credit */
   sourceUrl: string | null

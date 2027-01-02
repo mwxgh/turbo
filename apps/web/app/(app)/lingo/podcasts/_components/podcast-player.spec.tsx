@@ -13,6 +13,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 const podcast: Podcast = {
   id: 'hello',
   title: 'Hello',
+  series: 'Stories',
   summary: 'Meeting people',
   difficulty: 'EASY',
   sourceUrl: 'https://learningenglish.voanews.com/a/1.html',
@@ -67,6 +68,10 @@ describe('PodcastPlayer', () => {
       '/lingo/podcasts/bye?exam=EN_BASIC',
     )
     expect(screen.queryByRole('link', { name: 'Tập trước' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Stories' })).toHaveAttribute(
+      'href',
+      '/lingo/podcasts?exam=EN_BASIC&series=Stories',
+    )
     await userEvent.keyboard('{ArrowLeft}{ArrowRight}')
     expect(push).toHaveBeenCalledExactlyOnceWith(
       '/lingo/podcasts/bye?exam=EN_BASIC',

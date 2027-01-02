@@ -15,6 +15,7 @@ import { type AuthUser, CurrentUser } from '@repo/nest-common/auth/nest'
 import { CardSearchService } from './card-search.service'
 import { DashboardService } from './dashboard.service'
 import { UpdateGoalDto } from './dto/goal.dto'
+import { PodcastListQueryDto } from './dto/podcasts.dto'
 import { CardSearchQueryDto, ReviewQueueQueryDto } from './dto/vocab.dto'
 import { LessonsService } from './lessons.service'
 import { LingoService } from './lingo.service'
@@ -87,10 +88,19 @@ export class LingoController {
     return this.lessons.get(user.id, exam, id)
   }
 
-  /** Listening episodes of the course */
+  /** Listening episodes of the course, of one series when `series` is given */
   @Get('podcasts/:exam')
-  podcastList(@Param('exam') exam: string) {
-    return this.podcasts.list(exam)
+  podcastList(
+    @Param('exam') exam: string,
+    @Query() query: PodcastListQueryDto,
+  ) {
+    return this.podcasts.list(exam, query.series)
+  }
+
+  /** The series of the course's podcasts, with their episode count (before `:id`, which would take it) */
+  @Get('podcasts/:exam/series')
+  podcastSeries(@Param('exam') exam: string) {
+    return this.podcasts.series(exam)
   }
 
   /** One episode: transcript timed line by line, audio as a temporary URL */

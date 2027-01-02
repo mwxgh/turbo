@@ -242,6 +242,7 @@ describe('Lingo (e2e)', () => {
           {
             slug: 'e2e-episode',
             title,
+            series: 'E2E Show',
             difficulty: 'EASY',
             audio: 'uploads/lingo/e2e-episode.mp3',
             lines: [
@@ -258,7 +259,16 @@ describe('Lingo (e2e)', () => {
           {
             slug: 'e2e-episode-b',
             title: 'e2e episode b',
+            series: 'E2E Show',
             difficulty: 'EASY',
+            audio: 'uploads/lingo/e2e-episode-b.mp3',
+            lines: [{ start: 0, end: 1, text: 'Bye.' }],
+          },
+          {
+            slug: 'e2e-other',
+            title: 'e2e other show',
+            series: 'Other Show',
+            difficulty: 'HARD',
             audio: 'uploads/lingo/e2e-episode-b.mp3',
             lines: [{ start: 0, end: 1, text: 'Bye.' }],
           },
@@ -269,9 +279,20 @@ describe('Lingo (e2e)', () => {
     await service.importContent(adminId, podcast('e2e episode 2'))
 
     const list = await as(learner).get('/podcasts/EN_BASIC').expect(200)
-    expect(list.body).toEqual([
+    expect(list.body).toHaveLength(3)
+    const show = await as(learner)
+      .get('/podcasts/EN_BASIC?series=E2E%20Show')
+      .expect(200)
+    expect(show.body).toEqual([
       expect.objectContaining({ id: 'e2e-episode', title: 'e2e episode 2' }),
-      expect.objectContaining({ id: 'e2e-episode-b' }),
+      expect.objectContaining({ id: 'e2e-episode-b', series: 'E2E Show' }),
+    ])
+    const series = await as(learner)
+      .get('/podcasts/EN_BASIC/series')
+      .expect(200)
+    expect(series.body).toEqual([
+      { name: 'E2E Show', count: 2, difficulties: ['EASY'] },
+      { name: 'Other Show', count: 1, difficulties: ['HARD'] },
     ])
     const one = await as(learner)
       .get('/podcasts/EN_BASIC/e2e-episode')
