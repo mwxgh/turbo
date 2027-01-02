@@ -45,6 +45,10 @@ export const lessonsHref = (exam: string, lesson?: string) =>
 export const podcastsHref = (exam: string, podcast?: string) =>
   `/lingo/podcasts${podcast ? `/${podcast}` : ''}?exam=${exam}` as const
 
+/** The episodes of one podcast series. */
+export const podcastSeriesHref = (exam: string, series: string) =>
+  `/lingo/podcasts?exam=${exam}&series=${encodeURIComponent(series)}` as const
+
 /** The teacher pages of a course (admins): `/lingo/<exam>/teach<path>`. */
 export const teachHref = (exam: string, path = '') =>
   `/lingo/${exam}/teach${path}` as const

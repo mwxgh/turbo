@@ -11,7 +11,7 @@ import { ChevronLeft, ChevronRight } from 'pulsoicon-react'
 import { Button, buttonVariants } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
 
-import { podcastsHref } from '@/lib/lingo'
+import { podcastSeriesHref, podcastsHref } from '@/lib/lingo'
 import {
   type Podcast,
   type PodcastLine,
@@ -87,12 +87,16 @@ export function PodcastPlayer({ exam, id }: { exam: string; id: string }) {
     <>
       <div className="flex items-center justify-between gap-2 text-sm">
         <Link
-          href={podcastsHref(exam)}
+          href={
+            podcast.series
+              ? podcastSeriesHref(exam, podcast.series)
+              : podcastsHref(exam)
+          }
           className="flex items-center gap-1 text-muted-foreground
             hover:text-foreground"
         >
           <ChevronLeft aria-hidden className="size-4" />
-          Podcast
+          {podcast.series || 'Podcast'}
         </Link>
         <nav aria-label="Chuyển tập" className="flex gap-1">
           <EpisodeLink exam={exam} to={podcast.prev} dir="prev" />

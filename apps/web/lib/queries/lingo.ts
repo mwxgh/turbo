@@ -283,8 +283,15 @@ export interface Lesson extends LessonSummary {
 /** GET /lingo/podcasts/:exam: one episode of the list; the slug is the id. */
 export type PodcastSummary = Pick<
   LingoPodcast,
-  'title' | 'summary' | 'difficulty'
+  'title' | 'series' | 'summary' | 'difficulty'
 > & { id: string }
+
+/** GET /lingo/podcasts/:exam/series: a show with its episode count and levels. */
+export interface PodcastSeries {
+  name: string
+  count: number
+  difficulties: LingoPodcast['difficulty'][]
+}
 
 /** One transcript line, in seconds from the start of the audio; `words` = start of each word of `text`. */
 export interface PodcastLine {
@@ -382,7 +389,10 @@ export const lingoKeys = {
   lessons: (code: string) => [...lingoKeys.all, 'lessons', code] as const,
   lesson: (code: string, id: string) =>
     [...lingoKeys.all, 'lessons', code, id] as const,
-  podcasts: (code: string) => [...lingoKeys.all, 'podcasts', code] as const,
+  podcasts: (code: string, series?: string) =>
+    [...lingoKeys.all, 'podcasts', code, { series }] as const,
+  podcastSeries: (code: string) =>
+    [...lingoKeys.all, 'podcast-series', code] as const,
   podcast: (code: string, id: string) =>
     [...lingoKeys.all, 'podcasts', code, id] as const,
   attempts: (query: ListQuery) =>
@@ -514,11 +524,22 @@ export const lessonQueryOptions = (code: string, id: string) =>
       ),
   })
 
-export const podcastsQueryOptions = (code: string) =>
+export const podcastsQueryOptions = (code: string, series?: string) =>
   queryOptions({
-    queryKey: lingoKeys.podcasts(code),
+    queryKey: lingoKeys.podcasts(code, series),
     queryFn: () =>
-      get<PodcastSummary[]>(`/lingo/podcasts/${encodeURIComponent(code)}`),
+      get<PodcastSummary[]>(
+        `/lingo/podcasts/${encodeURIComponent(code)}${series === undefined ? '' : `?series=${encodeURIComponent(series)}`}`,
+      ),
+  })
+
+export const podcastSeriesQueryOptions = (code: string) =>
+  queryOptions({
+    queryKey: lingoKeys.podcastSeries(code),
+    queryFn: () =>
+      get<PodcastSeries[]>(
+        `/lingo/podcasts/${encodeURIComponent(code)}/series`,
+      ),
   })
 
 export const podcastQueryOptions = (code: string, id: string) =>
