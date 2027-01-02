@@ -1,17 +1,22 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft } from 'pulsoicon-react'
+import { ChevronLeft, ChevronRight } from 'pulsoicon-react'
 
-import { Button } from '@repo/ui/components/button'
+import { Button, buttonVariants } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
 
 import { podcastsHref } from '@/lib/lingo'
-import { type PodcastLine, podcastQueryOptions } from '@/lib/queries/lingo'
+import {
+  type Podcast,
+  type PodcastLine,
+  podcastQueryOptions,
+} from '@/lib/queries/lingo'
 import { SPEEDS } from '@/lib/speech'
 
 import { LEVEL_LABEL } from './podcast-list'
@@ -26,9 +31,17 @@ export function activeLine(lines: PodcastLine[], time: number) {
   return found
 }
 
-/** An episode: the audio with its transcript, shown on demand and followed as it plays. */
+/** The words of `line` as rendered: each lit once heard (all of them when the line has no word times). */
+export function lineWords(line: PodcastLine, time: number) {
+  return line.text
+    .split(/\s+/)
+    .map((text, i) => ({ text, lit: (line.words?.[i] ?? line.start) <= time }))
+}
+
+/** An episode: the transcript, karaoke-style, over the audio controls; ←/→ move between episodes. */
 export function PodcastPlayer({ exam, id }: { exam: string; id: string }) {
   const { data: podcast } = useQuery(podcastQueryOptions(exam, id))
+  const router = useRouter()
   const audio = useRef<HTMLAudioElement>(null)
   const [time, setTime] = useState(0)
   const [speed, setSpeed] = useState(1)
@@ -42,6 +55,24 @@ export function PodcastPlayer({ exam, id }: { exam: string; id: string }) {
       ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
   }, [active, shown])
 
+  const prev = podcast?.prev
+  const next = podcast?.next
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest('input, textarea, audio')
+      )
+        return
+      const to =
+        e.key === 'ArrowLeft' ? prev : e.key === 'ArrowRight' ? next : null
+      if (to) router.push(podcastsHref(exam, to.id))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [exam, prev, next, router])
+
   if (!podcast) return <p className="text-muted-foreground">Đang tải…</p>
 
   function seek(start: number) {
@@ -54,14 +85,20 @@ export function PodcastPlayer({ exam, id }: { exam: string; id: string }) {
 
   return (
     <>
-      <Link
-        href={podcastsHref(exam)}
-        className="flex w-fit items-center gap-1 text-sm text-muted-foreground
-          hover:text-foreground"
-      >
-        <ChevronLeft aria-hidden className="size-4" />
-        Podcast
-      </Link>
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <Link
+          href={podcastsHref(exam)}
+          className="flex items-center gap-1 text-muted-foreground
+            hover:text-foreground"
+        >
+          <ChevronLeft aria-hidden className="size-4" />
+          Podcast
+        </Link>
+        <nav aria-label="Chuyển tập" className="flex gap-1">
+          <EpisodeLink exam={exam} to={podcast.prev} dir="prev" />
+          <EpisodeLink exam={exam} to={podcast.next} dir="next" />
+        </nav>
+      </div>
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-medium tracking-tight">{podcast.title}</h1>
         <p className="text-sm text-muted-foreground">
@@ -70,9 +107,63 @@ export function PodcastPlayer({ exam, id }: { exam: string; id: string }) {
         </p>
       </div>
 
+      {shown ? (
+        <ol id="podcast-lines" className="flex flex-col gap-2 pb-[40vh]">
+          {podcast.lines.map((line, i) => (
+            <li key={i} id={`line-${i}`} className="scroll-mt-24">
+              <button
+                type="button"
+                aria-current={i === active ? 'true' : undefined}
+                onClick={() => seek(line.start)}
+                className={cn(
+                  `w-full rounded-lg px-3 py-2 text-left text-2xl font-semibold
+                    tracking-tight text-pretty transition-colors outline-none
+                    hover:bg-muted/50 focus-visible:bg-muted/50 sm:text-3xl`,
+                  i === active ? 'text-foreground' : 'text-muted-foreground/60',
+                )}
+              >
+                {i === active
+                  ? lineWords(line, time).map((w, j) => (
+                      <Fragment key={j}>
+                        {j > 0 && ' '}
+                        <span
+                          className={cn(
+                            'transition-colors duration-200',
+                            !w.lit && 'text-muted-foreground/60',
+                          )}
+                        >
+                          {w.text}
+                        </span>
+                      </Fragment>
+                    ))
+                  : line.text}
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="py-16 text-center text-muted-foreground">
+          Lời đang ẩn. Nghe trước, rồi bấm “Hiện lời” để đối chiếu.
+        </p>
+      )}
+
+      {podcast.sourceUrl && (
+        <p className="text-sm text-muted-foreground">
+          Nguồn:{' '}
+          <a
+            href={podcast.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-4"
+          >
+            {new URL(podcast.sourceUrl).hostname}
+          </a>
+        </p>
+      )}
+
       <div
-        className="sticky top-0 z-10 flex flex-col gap-3 rounded-xl border
-          bg-card p-3 shadow-xs"
+        className="sticky bottom-4 z-10 flex flex-col gap-3 rounded-xl border
+          bg-card/95 p-3 shadow-md backdrop-blur"
       >
         <audio
           ref={audio}
@@ -114,44 +205,46 @@ export function PodcastPlayer({ exam, id }: { exam: string; id: string }) {
           </Button>
         </div>
       </div>
-
-      {shown && (
-        <ol id="podcast-lines" className="flex flex-col gap-1">
-          {podcast.lines.map((line, i) => (
-            <li key={i} id={`line-${i}`}>
-              <button
-                type="button"
-                aria-current={i === active ? 'true' : undefined}
-                onClick={() => seek(line.start)}
-                className={cn(
-                  `w-full rounded-lg px-3 py-2 text-left text-lg
-                  transition-colors outline-none hover:bg-muted/50
-                  focus-visible:bg-muted/50`,
-                  i === active
-                    ? 'font-medium text-foreground'
-                    : 'text-muted-foreground',
-                )}
-              >
-                {line.text}
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
-
-      {podcast.sourceUrl && (
-        <p className="text-sm text-muted-foreground">
-          Nguồn:{' '}
-          <a
-            href={podcast.sourceUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-4"
-          >
-            {new URL(podcast.sourceUrl).hostname}
-          </a>
-        </p>
-      )}
     </>
+  )
+}
+
+function EpisodeLink({
+  exam,
+  to,
+  dir,
+}: {
+  exam: string
+  to: Podcast['prev']
+  dir: 'prev' | 'next'
+}) {
+  const label = dir === 'prev' ? 'Tập trước' : 'Tập sau'
+  const content =
+    dir === 'prev' ? (
+      <>
+        <ChevronLeft aria-hidden className="size-4" />
+        {label}
+      </>
+    ) : (
+      <>
+        {label}
+        <ChevronRight aria-hidden className="size-4" />
+      </>
+    )
+  const className = buttonVariants({ variant: 'ghost', size: 'sm' })
+  if (!to)
+    return (
+      <span aria-disabled className={cn(className, 'opacity-50')}>
+        {content}
+      </span>
+    )
+  return (
+    <Link
+      href={podcastsHref(exam, to.id)}
+      title={to.title}
+      className={className}
+    >
+      {content}
+    </Link>
   )
 }

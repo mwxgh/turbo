@@ -245,10 +245,22 @@ describe('Lingo (e2e)', () => {
             difficulty: 'EASY',
             audio: 'uploads/lingo/e2e-episode.mp3',
             lines: [
-              { start: 0, end: 2.5, text: 'Hello and welcome.' },
+              {
+                start: 0,
+                end: 2.5,
+                text: 'Hello and welcome.',
+                words: [0, 0.6, 1.2],
+              },
               { start: 2.5, end: 5, text: 'I am Anna.' },
             ],
             sourceUrl: 'https://learningenglish.voanews.com/a/1.html',
+          },
+          {
+            slug: 'e2e-episode-b',
+            title: 'e2e episode b',
+            difficulty: 'EASY',
+            audio: 'uploads/lingo/e2e-episode-b.mp3',
+            lines: [{ start: 0, end: 1, text: 'Bye.' }],
           },
         ],
       })
@@ -259,13 +271,26 @@ describe('Lingo (e2e)', () => {
     const list = await as(learner).get('/podcasts/EN_BASIC').expect(200)
     expect(list.body).toEqual([
       expect.objectContaining({ id: 'e2e-episode', title: 'e2e episode 2' }),
+      expect.objectContaining({ id: 'e2e-episode-b' }),
     ])
     const one = await as(learner)
       .get('/podcasts/EN_BASIC/e2e-episode')
       .expect(200)
     expect(one.body).toMatchObject({
-      lines: [{ text: 'Hello and welcome.' }, { start: 2.5 }],
+      lines: [
+        { text: 'Hello and welcome.', words: [0, 0.6, 1.2] },
+        { start: 2.5 },
+      ],
       audioUrl: expect.stringContaining('e2e-episode.mp3') as string,
+      prev: null,
+      next: { id: 'e2e-episode-b', title: 'e2e episode b' },
+    })
+    const last = await as(learner)
+      .get('/podcasts/EN_BASIC/e2e-episode-b')
+      .expect(200)
+    expect(last.body).toMatchObject({
+      prev: { id: 'e2e-episode' },
+      next: null,
     })
     await as(learner).get('/podcasts/TOEIC_LR/e2e-episode').expect(404)
     expect(
@@ -277,6 +302,19 @@ describe('Lingo (e2e)', () => {
             difficulty: 'EASY',
             audio: 'uploads/x.mp3',
             lines: [{ start: 3, end: 1, text: 'Backwards' }],
+          },
+        ],
+      }).success,
+    ).toBe(false)
+    expect(
+      lingoContentSchema.safeParse({
+        podcasts: [
+          {
+            slug: 'bad',
+            title: 'Bad',
+            difficulty: 'EASY',
+            audio: 'uploads/x.mp3',
+            lines: [{ start: 0, end: 1, text: 'Two words', words: [0] }],
           },
         ],
       }).success,

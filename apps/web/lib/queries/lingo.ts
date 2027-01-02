@@ -286,18 +286,21 @@ export type PodcastSummary = Pick<
   'title' | 'summary' | 'difficulty'
 > & { id: string }
 
-/** One transcript line, in seconds from the start of the audio. */
+/** One transcript line, in seconds from the start of the audio; `words` = start of each word of `text`. */
 export interface PodcastLine {
   start: number
   end: number
   text: string
+  words?: number[]
 }
 
-/** GET /lingo/podcasts/:exam/:id */
+/** GET /lingo/podcasts/:exam/:id; `prev` / `next` are the neighbouring episodes. */
 export type Podcast = PodcastSummary &
   Pick<LingoPodcast, 'sourceUrl'> & {
     lines: PodcastLine[]
     audioUrl: string
+    prev: Pick<PodcastSummary, 'id' | 'title'> | null
+    next: Pick<PodcastSummary, 'id' | 'title'> | null
   }
 
 /** GET /lingo/attempts: one row of the learner's history. */
