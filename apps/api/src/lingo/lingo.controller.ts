@@ -18,6 +18,7 @@ import { UpdateGoalDto } from './dto/goal.dto'
 import { CardSearchQueryDto, ReviewQueueQueryDto } from './dto/vocab.dto'
 import { LessonsService } from './lessons.service'
 import { LingoService } from './lingo.service'
+import { PodcastsService } from './podcasts.service'
 import { RoadmapService } from './roadmap.service'
 import { VocabService } from './vocab.service'
 
@@ -32,6 +33,7 @@ export class LingoController {
     private readonly roadmaps: RoadmapService,
     private readonly lessons: LessonsService,
     private readonly dashboards: DashboardService,
+    private readonly podcasts: PodcastsService,
   ) {}
 
   @Get('exams')
@@ -83,6 +85,18 @@ export class LingoController {
     @Param('id') id: string,
   ) {
     return this.lessons.get(user.id, exam, id)
+  }
+
+  /** Listening episodes of the course */
+  @Get('podcasts/:exam')
+  podcastList(@Param('exam') exam: string) {
+    return this.podcasts.list(exam)
+  }
+
+  /** One episode: transcript timed line by line, audio as a temporary URL */
+  @Get('podcasts/:exam/:id')
+  podcast(@Param('exam') exam: string, @Param('id') id: string) {
+    return this.podcasts.get(exam, id)
   }
 
   @Get('decks')

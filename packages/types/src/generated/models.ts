@@ -322,6 +322,25 @@ export interface LingoLesson {
   updatedAt: string
 }
 
+/** A listening episode (VOA Learning English…) played with its transcript, line by line in time */
+export interface LingoPodcast {
+  id: string
+  exam: string
+  /** URL key inside the exam, lowercase kebab-case */
+  slug: string
+  title: string
+  summary: string
+  difficulty: LingoDifficulty
+  audioKey: string
+  /** `[{ start, end, text }]`, seconds from the start of the audio, in order */
+  lines: JsonValue
+  /** Page the episode comes from, shown as its credit */
+  sourceUrl: string | null
+  order: number
+  createdAt: string
+  updatedAt: string
+}
+
 /** One job on a user's planner: shown on the board (by `status`) and, when `date` is set, on the
  * calendar (all day, or at `startMinute` for `durationMinutes` when it has a time). */
 export interface PlannerTask {
