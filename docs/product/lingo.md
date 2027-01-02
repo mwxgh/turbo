@@ -189,7 +189,7 @@ Giống study4: chỉ chế độ **Full test** mới có điểm quy đổi. Ch
 ### 4.5b Podcast (`/lingo/podcasts?exam=`)
 
 - Mục "Podcast" trong nhóm "Học" của mọi khoá. Mỗi tập có audio thật kèm lời, không có câu hỏi hay tiến độ.
-- Trình phát: tốc độ 0.75–1.5×, nút **Ẩn lời / Hiện lời**. Câu đang đọc được tô đậm và tự cuộn vào giữa. Bấm một câu để nghe lại từ câu đó. Cuối trang có dòng ghi nguồn (`sourceUrl`).
+- Trình phát kiểu lời bài hát: lời chữ to chiếm trang, thanh audio dính ở đáy (tốc độ 0.75–1.5×, nút **Ẩn lời / Hiện lời**). Câu đang đọc sáng lên và tự cuộn vào giữa; trong câu, từ đã đọc sáng dần theo `words` (câu không có `words` thì sáng cả câu). Bấm một câu để nghe lại từ câu đó. Nút **Tập trước / Tập sau** (và phím ←/→) theo thứ tự danh sách. Cuối trang có dòng ghi nguồn (`sourceUrl`).
 - Nguồn hiện tại: kho VOA Learning English (public domain, phải ghi nguồn `learningenglish.voanews.com`), tạm thời chỉ cho `EN_BASIC`. [Unverified] VOA có vẻ đã ngừng ra bài mới từ 03/2025, nên chỉ coi là kho lưu trữ cố định. Audio được tải lên S3 khi import, không phát trực tiếp từ trang VOA.
 
 ### 4.6 Admin (role `ADMIN`)
@@ -273,7 +273,7 @@ transcript / passage. Trong file `content:import`, `image` / `audio` là đườ
 trường (ADR 0033).
 
 **Podcast (`lingo.podcasts` trong file `content:import`):** `{ slug, title, summary?, difficulty, audio, lines, sourceUrl? }`.
-`audio` là đường dẫn file mp3/m4a. `lines` là `[{ start, end, text }]`, tính bằng giây, xếp theo thời gian. Mốc thời gian
+`audio` là đường dẫn file mp3/m4a. `lines` là `[{ start, end, text, words? }]`, tính bằng giây, xếp theo thời gian; `words` (tuỳ chọn) là giây bắt đầu của từng từ trong `text` (tách theo khoảng trắng, đủ số từ) cho hiệu ứng karaoke, lấy từ `word_timestamps` của Whisper. Mốc thời gian
 tạo trên máy bằng Whisper, lấy `segments` làm `lines` rồi so lại với transcript gốc của VOA, sửa chữ nghe sai:
 
 ```bash
@@ -340,7 +340,7 @@ erDiagram
 | `LingoCard`      | `deckId`, `term`, `reading?` (IPA / pinyin), `meaningVi`, `example?`, `exampleVi?`, `audioKey?`, `extra` (JSON: Hán Việt…)                                                                                        |
 | `LingoCardState` | `userId`, `cardId`, trạng thái FSRS (`due`, `stability`, `difficulty`, `reps`, `lapses`, `state`), `lastReview`                                                                                                   |
 | `LingoHighlight` | `userId`, `attemptId`, `questionId?`, `text`, `cardId?`                                                                                                                                                           |
-| `LingoPodcast`   | `exam`, `slug` (duy nhất trong exam), `title`, `summary`, `difficulty`, `audioKey`, `lines` (JSON `[{ start, end, text }]`), `sourceUrl?`, `order`                                                                |
+| `LingoPodcast`   | `exam`, `slug` (duy nhất trong exam), `title`, `summary`, `difficulty`, `audioKey`, `lines` (JSON `[{ start, end, text, words? }]`), `sourceUrl?`, `order`                                                        |
 | `LingoBatch`     | `source` (MANUAL, IMPORT, AI), `exam`, `part?`, `fileName?`, `succeeded`, `failed`, `errors` (JSON), `meta` (JSON: model, usage khi là AI), `createdBy`                                                           |
 
 - `exam`, `section`, `part` là chuỗi mã trong `specs` (không phải enum Prisma), nên thêm kỳ thi không cần migration. Api kiểm tra mã hợp lệ bằng spec.
@@ -359,7 +359,7 @@ Mọi route cần đăng nhập. Route admin có `@Roles(Role.ADMIN)`. Controlle
 | `POST /lingo/attempts`                                                                                           | `{ exam, testId?, mode, parts?, timeLimitSec?, placement? }` → câu hỏi (không có đáp án)   |
 | `GET /lingo/roadmap/:exam`                                                                                       | Lộ trình: giai đoạn, nhiệm vụ, lịch 12 tuần (`plan`), tiến độ tính từ hoạt động            |
 | `GET /lingo/lessons/:exam`, `GET /lingo/lessons/:exam/:id`                                                       | Giáo trình: chương, bài (bản đã xuất bản), tiến độ theo dạng câu (ADR 0022, 0031)          |
-| `GET /lingo/podcasts/:exam`, `GET /lingo/podcasts/:exam/:id`                                                     | Podcast: danh sách tập, một tập có lời theo thời gian và URL audio ký tạm                  |
+| `GET /lingo/podcasts/:exam`, `GET /lingo/podcasts/:exam/:id`                                                     | Podcast: danh sách tập, một tập có lời theo thời gian, URL audio ký tạm, `prev`/`next`     |
 | `PUT /lingo/attempts/:id/answers/:questionId`                                                                    | Tự lưu đáp án, đánh dấu                                                                    |
 | `POST /lingo/attempts/:id/submit`                                                                                | Nộp → điểm, đúng/sai, giải thích                                                           |
 | `GET /lingo/attempts` · `GET /lingo/attempts/:id`                                                                | Lịch sử (kèm tên đề), xem lại                                                              |
