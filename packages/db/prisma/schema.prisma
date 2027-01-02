@@ -525,10 +525,12 @@ model LingoPodcast {
   /// URL key inside the exam, lowercase kebab-case
   slug       String          @db.VarChar(80)
   title      String          @db.VarChar(160)
+  /// The show the episode belongs to ("" = none); the list groups by it
+  series     String          @default("") @db.VarChar(80)
   summary    String          @default("") @db.VarChar(500)
   difficulty LingoDifficulty
   audioKey   String          @map("audio_key") @db.VarChar(255)
-  /// `[{ start, end, text }]`, seconds from the start of the audio, in order
+  /// `[{ start, end, text, words? }]`, seconds from the start of the audio, in order
   lines      Json
   /// Page the episode comes from, shown as its credit
   sourceUrl  String?         @map("source_url") @db.VarChar(500)

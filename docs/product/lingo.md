@@ -189,8 +189,9 @@ Giống study4: chỉ chế độ **Full test** mới có điểm quy đổi. Ch
 ### 4.5b Podcast (`/lingo/podcasts?exam=`)
 
 - Mục "Podcast" trong nhóm "Học" của mọi khoá. Mỗi tập có audio thật kèm lời, không có câu hỏi hay tiến độ.
-- Trình phát kiểu lời bài hát: lời chữ to chiếm trang, thanh audio dính ở đáy (tốc độ 0.75–1.5×, nút **Ẩn lời / Hiện lời**). Câu đang đọc sáng lên và tự cuộn vào giữa; trong câu, từ đã đọc sáng dần theo `words` (câu không có `words` thì sáng cả câu). Bấm một câu để nghe lại từ câu đó. Nút **Tập trước / Tập sau** (và phím ←/→) theo thứ tự danh sách. Cuối trang có dòng ghi nguồn (`sourceUrl`).
-- Nguồn hiện tại: kho VOA Learning English (public domain, phải ghi nguồn `learningenglish.voanews.com`), tạm thời chỉ cho `EN_BASIC`. [Unverified] VOA có vẻ đã ngừng ra bài mới từ 03/2025, nên chỉ coi là kho lưu trữ cố định. Audio được tải lên S3 khi import, không phát trực tiếp từ trang VOA.
+- Tập thuộc một **chuỗi** (`series`). Khoá có từ 2 chuỗi trở lên thì trang Podcast liệt kê các chuỗi (số tập, mức), bấm vào để xem tập (`?series=`); chỉ một chuỗi thì hiện thẳng danh sách tập.
+- Trình phát kiểu lời bài hát: lời chữ to chiếm trang, thanh audio dính ở đáy (tốc độ 0.75–1.5×, nút **Ẩn lời / Hiện lời**). Câu đang đọc sáng lên và tự cuộn vào giữa; trong câu, từ đã đọc sáng dần theo `words` (câu không có `words` thì sáng cả câu). Bấm một câu để nghe lại từ câu đó. Nút **Tập trước / Tập sau** (và phím ←/→) theo thứ tự danh sách trong cùng chuỗi; link quay lại về trang chuỗi. Cuối trang có dòng ghi nguồn (`sourceUrl`).
+- Nguồn hiện tại: kho VOA Learning English, tạm thời chỉ cho `EN_BASIC`: các chuỗi audio mức **Intermediate** (mức Vừa) và **Advanced** (mức Khó) theo cách VOA tự xếp. Chỉ dùng bài do VOA tự làm (public domain theo Terms of Use của VOA, phải ghi nguồn `learningenglish.voanews.com`); bài ghi nguồn AP / Reuters / AFP bị loại vì không thuộc public domain, kể cả khi VOA viết lại. [Unverified] VOA có vẻ đã ngừng ra bài mới từ 03/2025, nên chỉ coi là kho lưu trữ cố định. Audio được tải lên S3 khi import, không phát trực tiếp từ trang VOA.
 
 ### 4.6 Admin (role `ADMIN`)
 
@@ -272,14 +273,10 @@ theo `speaker` (M, W, M2, W2, N) và `accent` (US, GB, AU, CA). Full test chỉ 
 transcript / passage. Trong file `content:import`, `image` / `audio` là đường dẫn file; script upload lên S3 của môi
 trường (ADR 0033).
 
-**Podcast (`lingo.podcasts` trong file `content:import`):** `{ slug, title, summary?, difficulty, audio, lines, sourceUrl? }`.
-`audio` là đường dẫn file mp3/m4a. `lines` là `[{ start, end, text, words? }]`, tính bằng giây, xếp theo thời gian; `words` (tuỳ chọn) là giây bắt đầu của từng từ trong `text` (tách theo khoảng trắng, đủ số từ) cho hiệu ứng karaoke, lấy từ `word_timestamps` của Whisper. Mốc thời gian
-tạo trên máy bằng Whisper, lấy `segments` làm `lines` rồi so lại với transcript gốc của VOA, sửa chữ nghe sai:
+**Podcast (`lingo.podcasts` trong file `content:import`):** `{ slug, title, series?, summary?, difficulty, audio, lines, sourceUrl? }`.
+`audio` là đường dẫn file mp3/m4a. `lines` là `[{ start, end, text, words? }]`, tính bằng giây, xếp theo thời gian; `words` (tuỳ chọn) là giây bắt đầu của từng từ trong `text` (tách theo khoảng trắng, đủ số từ) cho hiệu ứng karaoke. `series` (tuỳ chọn) là tên chuỗi.
 
-```bash
-whisper episode.mp3 --model small --language en --output_format json
-jq '[.segments[] | {start, end, text: (.text | ltrimstr(" "))}]' episode.json
-```
+Lời tạo trên máy, không chạy trên server: audio là chuẩn, transcript trên trang nguồn thường thiếu hoặc thừa câu so với audio. Nhận dạng giọng nói bằng [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) (Apache-2.0, có dấu câu và mốc từng từ; gợi ý tên riêng bằng transcript nguồn), rồi ghép với transcript nguồn: chỗ hai bên khớp lấy chính tả và tên người nói của nguồn, câu chỉ có trong audio giữ chữ TinyASR, câu nguồn không có trong audio bị bỏ. Soát lại những chỗ chỉ có chữ TinyASR trước khi nhập.
 
 Import lại thì tập được cập nhật theo `slug`, thứ tự danh sách là thứ tự trong file.
 
@@ -340,7 +337,7 @@ erDiagram
 | `LingoCard`      | `deckId`, `term`, `reading?` (IPA / pinyin), `meaningVi`, `example?`, `exampleVi?`, `audioKey?`, `extra` (JSON: Hán Việt…)                                                                                        |
 | `LingoCardState` | `userId`, `cardId`, trạng thái FSRS (`due`, `stability`, `difficulty`, `reps`, `lapses`, `state`), `lastReview`                                                                                                   |
 | `LingoHighlight` | `userId`, `attemptId`, `questionId?`, `text`, `cardId?`                                                                                                                                                           |
-| `LingoPodcast`   | `exam`, `slug` (duy nhất trong exam), `title`, `summary`, `difficulty`, `audioKey`, `lines` (JSON `[{ start, end, text, words? }]`), `sourceUrl?`, `order`                                                        |
+| `LingoPodcast`   | `exam`, `slug` (duy nhất trong exam), `title`, `summary`, `difficulty`, `series`, `audioKey`, `lines` (JSON `[{ start, end, text, words? }]`), `sourceUrl?`, `order`                                              |
 | `LingoBatch`     | `source` (MANUAL, IMPORT, AI), `exam`, `part?`, `fileName?`, `succeeded`, `failed`, `errors` (JSON), `meta` (JSON: model, usage khi là AI), `createdBy`                                                           |
 
 - `exam`, `section`, `part` là chuỗi mã trong `specs` (không phải enum Prisma), nên thêm kỳ thi không cần migration. Api kiểm tra mã hợp lệ bằng spec.
@@ -350,35 +347,35 @@ erDiagram
 
 Mọi route cần đăng nhập. Route admin có `@Roles(Role.ADMIN)`. Controller có `ThrottlerGuard`. `:exam` là mã trong spec.
 
-| Method + path                                                                                                    | Việc                                                                                       |
-| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `GET /lingo/exams`                                                                                               | Danh sách kỳ thi đang mở (từ spec)                                                         |
-| `GET/PUT /lingo/goals/:exam`                                                                                     | Mục tiêu, ngày thi, cài đặt                                                                |
-| `GET /lingo/dashboard/:exam`                                                                                     | Dashboard: số liệu, câu mỗi ngày, lộ trình, giáo trình                                     |
-| `GET /lingo/:exam/tests` · `GET /lingo/tests/:id`                                                                | Thư viện đề (`ListQueryDto`), chi tiết đề                                                  |
-| `POST /lingo/attempts`                                                                                           | `{ exam, testId?, mode, parts?, timeLimitSec?, placement? }` → câu hỏi (không có đáp án)   |
-| `GET /lingo/roadmap/:exam`                                                                                       | Lộ trình: giai đoạn, nhiệm vụ, lịch 12 tuần (`plan`), tiến độ tính từ hoạt động            |
-| `GET /lingo/lessons/:exam`, `GET /lingo/lessons/:exam/:id`                                                       | Giáo trình: chương, bài (bản đã xuất bản), tiến độ theo dạng câu (ADR 0022, 0031)          |
-| `GET /lingo/podcasts/:exam`, `GET /lingo/podcasts/:exam/:id`                                                     | Podcast: danh sách tập, một tập có lời theo thời gian, URL audio ký tạm, `prev`/`next`     |
-| `PUT /lingo/attempts/:id/answers/:questionId`                                                                    | Tự lưu đáp án, đánh dấu                                                                    |
-| `POST /lingo/attempts/:id/submit`                                                                                | Nộp → điểm, đúng/sai, giải thích                                                           |
-| `GET /lingo/attempts` · `GET /lingo/attempts/:id`                                                                | Lịch sử (kèm tên đề), xem lại                                                              |
-| `GET /lingo/:exam/mistakes`                                                                                      | Sổ câu sai                                                                                 |
-| `POST /lingo/highlights`                                                                                         | Lưu highlight, tuỳ chọn tạo thẻ                                                            |
-| `GET/POST /lingo/decks` · `POST /lingo/decks/:id/cards`                                                          | Bộ thẻ, thêm thẻ                                                                           |
-| `POST /lingo/cards/:id/extensions`                                                                               | "Học từ mở rộng": từ mở rộng của thẻ thành thẻ trong bộ "Từ mở rộng của tôi" của người học |
-| `GET /lingo/review` · `POST /lingo/cards/:id/review`                                                             | Hàng ôn hôm nay, chấm thẻ                                                                  |
-| `POST /lingo/questions/:id/report`                                                                               | Báo câu sai                                                                                |
-| `POST /lingo/admin/imports` · `POST /lingo/admin/decks/:id/import`                                               | Nhập file JSON đề / CSV từ vựng → kết quả từng dòng                                        |
-| `/lingo/admin/items`, `PUT /lingo/admin/items/:id/image`                                                         | Item: danh sách, duyệt, gắn ảnh Part 1                                                     |
-| `GET /lingo/admin/dashboard/:exam`                                                                               | Dashboard khu ra đề: câu / đề / bài theo trạng thái, học viên hoạt động, bài nộp mỗi ngày  |
-| `GET /lingo/exams/:exam/tests` · `GET /lingo/tests/:id`                                                          | Thư viện đề (đã xuất bản), chi tiết đề + lần làm của tôi                                   |
-| `GET/POST /lingo/admin/tests` · `POST .../tests/:id/status`                                                      | Danh sách đề, ghép đề từ câu đã duyệt, xuất bản / gỡ (`DELETE` xoá)                        |
-| `GET /lingo/admin/courses/:exam` · `/lingo/admin/lesson-modules`, `/lingo/admin/lessons` (`POST`/`PUT`/`DELETE`) | Giáo trình: module và bài (cả bản nháp), soạn Markdown (ADR 0031)                          |
-| `POST /lingo/admin/generate/items` · `.../generate/test`                                                         | AI sinh câu / trọn đề, chạy nền → 202 + batch                                              |
-| `POST /lingo/admin/decks/:id/generate`                                                                           | AI điền thẻ từ danh sách từ                                                                |
-| `GET/POST /lingo/chats` · `GET/DELETE /lingo/chats/:id`                                                          | Hội thoại với AI tutor (`ListQueryDto`)                                                    |
-| `POST /lingo/chats/:id/messages`                                                                                 | `{ text }` → câu trả lời stream `text/plain` (20 lần / phút)                               |
+| Method + path                                                                                                    | Việc                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /lingo/exams`                                                                                               | Danh sách kỳ thi đang mở (từ spec)                                                                                                              |
+| `GET/PUT /lingo/goals/:exam`                                                                                     | Mục tiêu, ngày thi, cài đặt                                                                                                                     |
+| `GET /lingo/dashboard/:exam`                                                                                     | Dashboard: số liệu, câu mỗi ngày, lộ trình, giáo trình                                                                                          |
+| `GET /lingo/:exam/tests` · `GET /lingo/tests/:id`                                                                | Thư viện đề (`ListQueryDto`), chi tiết đề                                                                                                       |
+| `POST /lingo/attempts`                                                                                           | `{ exam, testId?, mode, parts?, timeLimitSec?, placement? }` → câu hỏi (không có đáp án)                                                        |
+| `GET /lingo/roadmap/:exam`                                                                                       | Lộ trình: giai đoạn, nhiệm vụ, lịch 12 tuần (`plan`), tiến độ tính từ hoạt động                                                                 |
+| `GET /lingo/lessons/:exam`, `GET /lingo/lessons/:exam/:id`                                                       | Giáo trình: chương, bài (bản đã xuất bản), tiến độ theo dạng câu (ADR 0022, 0031)                                                               |
+| `GET /lingo/podcasts/:exam[?series=]`, `GET /lingo/podcasts/:exam/series`, `GET /lingo/podcasts/:exam/:id`       | Podcast: danh sách tập (của một chuỗi), các chuỗi kèm số tập và mức, một tập có lời theo thời gian, URL audio ký tạm, `prev`/`next` trong chuỗi |
+| `PUT /lingo/attempts/:id/answers/:questionId`                                                                    | Tự lưu đáp án, đánh dấu                                                                                                                         |
+| `POST /lingo/attempts/:id/submit`                                                                                | Nộp → điểm, đúng/sai, giải thích                                                                                                                |
+| `GET /lingo/attempts` · `GET /lingo/attempts/:id`                                                                | Lịch sử (kèm tên đề), xem lại                                                                                                                   |
+| `GET /lingo/:exam/mistakes`                                                                                      | Sổ câu sai                                                                                                                                      |
+| `POST /lingo/highlights`                                                                                         | Lưu highlight, tuỳ chọn tạo thẻ                                                                                                                 |
+| `GET/POST /lingo/decks` · `POST /lingo/decks/:id/cards`                                                          | Bộ thẻ, thêm thẻ                                                                                                                                |
+| `POST /lingo/cards/:id/extensions`                                                                               | "Học từ mở rộng": từ mở rộng của thẻ thành thẻ trong bộ "Từ mở rộng của tôi" của người học                                                      |
+| `GET /lingo/review` · `POST /lingo/cards/:id/review`                                                             | Hàng ôn hôm nay, chấm thẻ                                                                                                                       |
+| `POST /lingo/questions/:id/report`                                                                               | Báo câu sai                                                                                                                                     |
+| `POST /lingo/admin/imports` · `POST /lingo/admin/decks/:id/import`                                               | Nhập file JSON đề / CSV từ vựng → kết quả từng dòng                                                                                             |
+| `/lingo/admin/items`, `PUT /lingo/admin/items/:id/image`                                                         | Item: danh sách, duyệt, gắn ảnh Part 1                                                                                                          |
+| `GET /lingo/admin/dashboard/:exam`                                                                               | Dashboard khu ra đề: câu / đề / bài theo trạng thái, học viên hoạt động, bài nộp mỗi ngày                                                       |
+| `GET /lingo/exams/:exam/tests` · `GET /lingo/tests/:id`                                                          | Thư viện đề (đã xuất bản), chi tiết đề + lần làm của tôi                                                                                        |
+| `GET/POST /lingo/admin/tests` · `POST .../tests/:id/status`                                                      | Danh sách đề, ghép đề từ câu đã duyệt, xuất bản / gỡ (`DELETE` xoá)                                                                             |
+| `GET /lingo/admin/courses/:exam` · `/lingo/admin/lesson-modules`, `/lingo/admin/lessons` (`POST`/`PUT`/`DELETE`) | Giáo trình: module và bài (cả bản nháp), soạn Markdown (ADR 0031)                                                                               |
+| `POST /lingo/admin/generate/items` · `.../generate/test`                                                         | AI sinh câu / trọn đề, chạy nền → 202 + batch                                                                                                   |
+| `POST /lingo/admin/decks/:id/generate`                                                                           | AI điền thẻ từ danh sách từ                                                                                                                     |
+| `GET/POST /lingo/chats` · `GET/DELETE /lingo/chats/:id`                                                          | Hội thoại với AI tutor (`ListQueryDto`)                                                                                                         |
+| `POST /lingo/chats/:id/messages`                                                                                 | `{ text }` → câu trả lời stream `text/plain` (20 lần / phút)                                                                                    |
 
 Đáp án và giải thích không trả về trước khi câu đó được nộp.
 

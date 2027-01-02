@@ -75,6 +75,7 @@ const podcastLineSchema = z
 const podcastSchema = z.object({
   slug,
   title: z.string().trim().min(1).max(160),
+  series: z.string().trim().max(80).default(''),
   summary: z.string().trim().max(500).default(''),
   difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']),
   audio: z.string().startsWith('uploads/').max(255),
